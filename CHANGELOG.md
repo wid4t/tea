@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The Explorer now has a collapsible **Outline** section for navigating symbols in the active editor, with selection highlighting and a draggable divider.
+
 - **File → Save Workspace As** and **Open Workspace** save and reopen local project folder lists as `.mayoi-workspace` files.
 
 - Choose **Ayu Mirage** for a dark blue-grey theme with warm syntax colors.

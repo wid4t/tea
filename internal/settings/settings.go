@@ -540,6 +540,7 @@ type Layout struct {
 	SidebarView   string  `json:"sidebarView,omitempty"`
 	SidebarClosed bool    `json:"sidebarClosed,omitempty"`
 	SidebarWidth  float32 `json:"sidebarWidth,omitempty"`
+	OutlineHeight float32 `json:"outlineHeight,omitempty"`
 	PanelHeight   float32 `json:"panelHeight,omitempty"`
 	PanelWidth    float32 `json:"panelWidth,omitempty"`
 	// CommitFilesOpen shows the panel of the files of a commit's tab, hidden

@@ -180,14 +180,42 @@ func (a *app) sidebar(c *ui.Context) {
 					a.files.Open.Clear()
 				}
 			})
-			if t := a.tree; len(a.window.AdditionalRoots) == 0 && t.Loaded(a.root) && len(t.Children(a.root)) == 0 {
-				a.emptyFolder(c)
-			}
-			if a.conn != nil && !a.tree.Loaded(a.root) {
-				a.remoteTreeWaits(c)
-				return
-			}
-			a.fileTree(c)
+			body := ui.Column(c.Key("explorer-body")).Height(0).Grow(1).MinHeight(0)
+			body.Children(func() {
+				height := body.Bounds().H
+				if height <= 0 {
+					_, height = c.Size()
+					height = max(height-100, 1)
+				}
+				minimum := min(float32(80), height/3)
+				outlineHeight := a.window.OutlineHeight
+				if outlineHeight <= 0 {
+					outlineHeight = 204
+				}
+				outlineHeight = clamp(outlineHeight, minimum, height-minimum)
+				if a.outlineClosed {
+					outlineHeight = min(24, height)
+				}
+				ui.Column(c.Key("explorer-tree-pane")).Height(0).Grow(1).MinHeight(0).Children(func() {
+					if t := a.tree; len(a.window.AdditionalRoots) == 0 && t.Loaded(a.root) && len(t.Children(a.root)) == 0 {
+						a.emptyFolder(c)
+					}
+					if a.conn != nil && !a.tree.Loaded(a.root) {
+						a.remoteTreeWaits(c)
+					} else {
+						a.fileTree(c)
+					}
+				})
+				pane := ui.Column(c.Key("explorer-outline-pane")).Height(outlineHeight).Shrink(0).MinHeight(0)
+				pane.Children(func() {
+					a.sidebarOutline(c)
+					if !a.outlineClosed {
+						a.splitter(c.Key("outline-splitter"), edgeTop, func(delta float32) {
+							a.window.OutlineHeight = clamp(pane.Bounds().H-delta, minimum, height-minimum)
+						}).Label("Resize Outline")
+					}
+				})
+			})
 		})
 	})
 }

@@ -224,9 +224,15 @@ type app struct {
 	connUnsub func()
 	// indexed is when the files of a remote folder were last listed,
 	// which is done again at most every remoteIndexEvery.
-	indexed  time.Time
-	files    ui.OutlineState[string]
-	explorer explorerTree
+	indexed         time.Time
+	files           ui.OutlineState[string]
+	explorer        explorerTree
+	outline         ui.OutlineState[int]
+	outlineRow      int
+	outlineEditor   *editor
+	outlineVersion  uint64
+	outlineMarkdown bool
+	outlineClosed   bool
 	// crumbs is the box a folder of the breadcrumbs opens.
 	crumbs  crumbsPicker
 	fileRow int
@@ -491,7 +497,7 @@ const (
 )
 
 func newApp(h host, s *settings.Settings, w *settings.Window) *app {
-	a := &app{host: h, settings: s, window: w, fileRow: -1}
+	a := &app{host: h, settings: s, window: w, fileRow: -1, outlineRow: -1}
 	setHCConfig(s.Prefs)
 	w.Normalize(settings.DefaultLayout)
 	a.scm.row, a.inFiles.row = -1, -1
