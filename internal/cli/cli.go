@@ -18,7 +18,7 @@ import (
 )
 
 // bundleID is the app's identifier, as mygo.json gives it.
-const bundleID = "dev.mayoi.editor"
+const bundleID = "dev.tea.editor"
 
 // scriptMark is text in the mayoi command, by which uninstalling knows it.
 const scriptMark = "Installed by Mayoi: File > Install 'mayoi' Command."
@@ -49,14 +49,18 @@ exit /b %ERRORLEVEL%
 # mayoi [options] [folder or file]... opens them in Mayoi: mayoi --help says more.
 # ` + scriptMark + `
 app=` + shellQuote(app) + `
-if [ ! -x "$app/Contents/MacOS/Mayoi" ]; then
+if [ ! -x "$app/Contents/MacOS/Tea" ] && [ ! -x "$app/Contents/MacOS/Mayoi" ]; then
 	app=$(mdfind "kMDItemCFBundleIdentifier == '` + bundleID + `'" 2>/dev/null | head -n 1)
 fi
-if [ ! -x "$app/Contents/MacOS/Mayoi" ]; then
-	echo "mayoi: Mayoi.app is not found" >&2
+if [ -x "$app/Contents/MacOS/Tea" ]; then
+	exe="$app/Contents/MacOS/Tea"
+elif [ -x "$app/Contents/MacOS/Mayoi" ]; then
+	exe="$app/Contents/MacOS/Mayoi"
+else
+	echo "mayoi: Tea.app is not found" >&2
 	exit 1
 fi
-MAYOI_CLI=1 exec "$app/Contents/MacOS/Mayoi" "$@"
+MAYOI_CLI=1 exec "$exe" "$@"
 `
 }
 

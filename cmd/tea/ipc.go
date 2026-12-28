@@ -86,7 +86,7 @@ func (m *mayoi) serve(req cli.Request, reply func(cli.Reply)) {
 		plugins.reg.SetSafe(true)
 		go plugins.reloadAll()
 		if len(req.Paths) == 0 && req.Run == nil && !req.List && req.Diff == nil && req.Merge == nil && req.Remote == "" {
-			reply(cli.Reply{Output: "Plugins are off until Mayoi starts again.\n"})
+			reply(cli.Reply{Output: "Plugins are off until Tea starts again.\n"})
 			return
 		}
 	}

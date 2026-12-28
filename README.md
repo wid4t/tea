@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="resources/icon.png" width="128" height="128" alt="Mayoi icon">
+  <img src="resources/icon.png" width="128" height="128" alt="Tea icon">
 </p>
 
-<h1 align="center">Mayoi</h1>
+<h1 align="center">Tea</h1>
 
-<p align="center">迷い — a small, fast code editor written in Go. It draws a native UI on the GPU with
+<p align="center">A small, fast code editor written in Go, based on Mayoi. It draws a native UI on the GPU with
 <a href="https://github.com/egoist/mygo">MyGo</a>, with no webview and no Electron, and the packaged app is about 18 MB.</p>
 
-<p align="center"><a href="https://usemayoi.com">usemayoi.com</a></p>
+Tea is a fork of [Mayoi](https://github.com/sorrycc/Mayoi), originally created by chencheng (sorrycc). Tea builds on Mayoi's source code and is maintained independently. See [LICENSE](LICENSE) for the original copyright notice and MIT license.
 
 https://github.com/user-attachments/assets/673e7907-2b2c-4ed6-9093-1ba9633cd61c
 
@@ -100,15 +100,15 @@ source and how fast it runs, and [CONTRIBUTING.md](CONTRIBUTING.md) to build, te
 Requires macOS 13 or later. Install with [Homebrew](https://brew.sh) on Apple Silicon or Intel:
 
 ```sh
-brew tap --custom-remote sorrycc/mayoi https://github.com/sorrycc/Mayoi.git
-brew trust sorrycc/mayoi
+brew tap --custom-remote wid4t/tea https://github.com/wid4t/tea.git
+brew trust wid4t/tea
 brew install --cask mayoi
 ```
 
 Recent Homebrew refuses to load casks from a tap you haven't trusted, which `brew trust` allows once. On an older
 Homebrew without that command, skip that line.
 
-Or download the DMG for your Mac from [Releases](https://github.com/sorrycc/Mayoi/releases/latest) and drag
+Or download the DMG for your Mac from [Releases](https://github.com/wid4t/tea/releases/latest) and drag
 **Mayoi** to Applications. Both methods install the signed, notarized app.
 
 Open **Mayoi** from Applications, or run `mayoi .` or `mayoi <file>` in a shell.
@@ -119,14 +119,14 @@ If you already installed the command through Mayoi, choose **File → Uninstall 
 installing with Homebrew, so only one `mayoi` command is on your `PATH`.
 
 Mayoi checks for updates automatically. To upgrade with Homebrew, run `brew update && brew upgrade --cask mayoi`;
-if it refuses to load the cask from an untrusted tap, run `brew trust sorrycc/mayoi` first.
+if it refuses to load the cask from an untrusted tap, run `brew trust wid4t/tea` first.
 
 ### Linux
 
 Requires GTK 3, such as on Ubuntu 22.04 or later:
 
 ```sh
-curl -fsSL https://github.com/sorrycc/Mayoi/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/wid4t/tea/releases/latest/download/install.sh | sh
 ```
 
 The installer adds Mayoi to `~/.local`, with the `mayoi` command and an entry in the applications menu.
@@ -140,7 +140,7 @@ Download the installer for your architecture from [Releases](https://github.com/
 Requires Go 1.27 or later; Linux also needs GTK 3. From the repository:
 
 ```sh
-go run ./cmd/mayoi ~/some/project    # open a folder or a file
+go run ./cmd/tea ~/some/project    # open a folder or a file
 go tool mygo build                   # build build/darwin-arm64/Mayoi.app and a .dmg
 ```
 
@@ -148,28 +148,28 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development and testing.
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-|---|---|
-| ⌘P / ⇧⌘O / ⌃G | Quick open / go to symbol / go to line |
-| F12 or ⌘-click / ⌃- / ⌃⇧- | Go to definition / go back / go forward |
-| ⌘K ⌘I | Show hover; again to scroll it with the arrows |
-| ⌘F / ⌥⌘F / ⌘G | Find / replace / next match |
-| ⇧⌘F / ⇧⌘H | Find in files / replace in files |
-| ⌘S / ⇧⌘S / ⌥⌘S | Save / save as / save all |
-| ⌘O / ⌥⌘O / ⌃R | Open folder / open folder in a new window / open recent |
-| ⌘N / ⌘W / ⌘1…9 / ⌃Tab | New file / close tab / go to tab / next tab |
-| ⇧⌘] / ⇧⌘[ / ⌃⌘1…9 | Next / previous / go to project, with project tabs |
-| ⌘\\ / ⌥⌘→ / ⌥⌘← | Split right / next column / previous column |
-| ⌘B / ⌃\` / ⌃⇧\` | Toggle sidebar / toggle terminal panel / new terminal |
-| ⌘Z / ⇧⌘Z | Undo / redo |
-| Tab / ⇧Tab, ⌘] / ⌘[ | Indent / outdent |
-| ⌘/ | Toggle line comment |
-| ⌥↑ / ⌥↓, ⇧⌥↑ / ⇧⌥↓ | Move line / copy line |
-| ⇧⌘K / ⌘↵ / ⇧⌘↵ | Delete line / insert line below / insert line above |
-| ⌘L / ⇧⌘\\ | Select line / go to bracket |
-| ⌘= / ⌘- / ⌘0 | Zoom the whole window in / out / reset |
-| ⇧⌘V | Toggle SVG preview |
-| ⌥Z | Toggle word wrap for the current tab |
+| Shortcut                  | Action                                                  |
+| ------------------------- | ------------------------------------------------------- |
+| ⌘P / ⇧⌘O / ⌃G             | Quick open / go to symbol / go to line                  |
+| F12 or ⌘-click / ⌃- / ⌃⇧- | Go to definition / go back / go forward                 |
+| ⌘K ⌘I                     | Show hover; again to scroll it with the arrows          |
+| ⌘F / ⌥⌘F / ⌘G             | Find / replace / next match                             |
+| ⇧⌘F / ⇧⌘H                 | Find in files / replace in files                        |
+| ⌘S / ⇧⌘S / ⌥⌘S            | Save / save as / save all                               |
+| ⌘O / ⌥⌘O / ⌃R             | Open folder / open folder in a new window / open recent |
+| ⌘N / ⌘W / ⌘1…9 / ⌃Tab     | New file / close tab / go to tab / next tab             |
+| ⇧⌘] / ⇧⌘[ / ⌃⌘1…9         | Next / previous / go to project, with project tabs      |
+| ⌘\\ / ⌥⌘→ / ⌥⌘←           | Split right / next column / previous column             |
+| ⌘B / ⌃\` / ⌃⇧\`           | Toggle sidebar / toggle terminal panel / new terminal   |
+| ⌘Z / ⇧⌘Z                  | Undo / redo                                             |
+| Tab / ⇧Tab, ⌘] / ⌘[       | Indent / outdent                                        |
+| ⌘/                        | Toggle line comment                                     |
+| ⌥↑ / ⌥↓, ⇧⌥↑ / ⇧⌥↓        | Move line / copy line                                   |
+| ⇧⌘K / ⌘↵ / ⇧⌘↵            | Delete line / insert line below / insert line above     |
+| ⌘L / ⇧⌘\\                 | Select line / go to bracket                             |
+| ⌘= / ⌘- / ⌘0              | Zoom the whole window in / out / reset                  |
+| ⇧⌘V                       | Toggle SVG preview                                      |
+| ⌥Z                        | Toggle word wrap for the current tab                    |
 
 ## Privacy
 

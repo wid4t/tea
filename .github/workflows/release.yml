@@ -1,6 +1,5 @@
-# Builds Mayoi for macOS, Windows and Linux when a v* tag is pushed
-# (scripts/bump.sh pushes one), uploads the apps and their signed updates to
-# the release of the tag, and publishes it, which installed apps update to.
+# Release automation is disabled until Tea distribution is configured.
+# The workflow below describes the former Mayoi release process.
 name: Release
 
 on:
@@ -13,7 +12,10 @@ permissions:
 concurrency: release
 
 jobs:
+  # Disabled until Tea has its own release destination, update signing key,
+  # and Homebrew cask. The existing cask describes published Mayoi releases.
   draft-release:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -30,7 +32,7 @@ jobs:
           if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-              --draft --verify-tag --title "Mayoi ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+              --draft --verify-tag --title "Tea ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
           fi
 
   build:
@@ -41,9 +43,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS, os: macos-latest, platform: "darwin/arm64,darwin/amd64" }
-          - { name: Windows, os: ubuntu-latest, platform: "windows/amd64,windows/arm64" }
-          - { name: Linux, os: ubuntu-latest, platform: "linux/amd64,linux/arm64" }
+          - {
+              name: macOS,
+              os: macos-latest,
+              platform: "darwin/arm64,darwin/amd64",
+            }
+          - {
+              name: Windows,
+              os: ubuntu-latest,
+              platform: "windows/amd64,windows/arm64",
+            }
+          - {
+              name: Linux,
+              os: ubuntu-latest,
+              platform: "linux/amd64,linux/arm64",
+            }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6

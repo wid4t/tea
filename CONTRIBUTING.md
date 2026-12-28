@@ -4,14 +4,14 @@
 
 ```sh
 scripts/dev.sh                                              # run Mayoi Dev with live reload, with its own settings
-scripts/test.sh                                             # the tests, cmd/mayoi's over every core, as CI runs them
+scripts/test.sh                                             # the tests, cmd/tea's over every core, as CI runs them
 scripts/test.sh -full                                       # and the tests that start a shell
-RUN=TestMerge scripts/test.sh                               # only cmd/mayoi's tests whose names match
+RUN=TestMerge scripts/test.sh                               # only cmd/tea's tests whose names match
 sh scripts/lint.sh                                          # gofmt, go vet, staticcheck, CHANGELOG.md, source tests
 sh scripts/lint.sh --install-hook                           # run it on each commit and push, and check messages
 go test ./...                                               # headless UI tests, one after another
 go test -short ./...                                        # skip the tests that start a shell
-go test -short -run XXX -bench Frame ./cmd/mayoi            # benchmark an editor frame
+go test -short -run XXX -bench Frame ./cmd/tea            # benchmark an editor frame
 scripts/screenshots/shoot.sh                                # redraw the README screenshots
 go run ./tools/icongen                                      # redraw resources/icon.png
 ```
@@ -19,7 +19,7 @@ go run ./tools/icongen                                      # redraw resources/i
 `scripts/screenshots/shoot.sh` takes every feature, in dark and light, into `build/screenshots/raw`, frames them on
 gradients in `build/screenshots/framed`, and puts the README's, 1600 pixels wide, in `docs/screenshots`. It needs
 macOS, Python with Pillow and `pngquant`. To take one feature's shots, run
-`FSHOTS=<dir> go test -run TestFeatColumns ./cmd/mayoi`.
+`FSHOTS=<dir> go test -run TestFeatColumns ./cmd/tea`.
 
 ## Pull requests
 

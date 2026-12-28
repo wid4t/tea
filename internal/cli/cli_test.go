@@ -19,10 +19,10 @@ func TestScript(t *testing.T) {
 	}
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "bin")
-	app := filepath.Join(dir, "My Mayoi.app")
+	app := filepath.Join(dir, "My Tea.app")
 	moved := filepath.Join(dir, "Moved.app")
 	for _, a := range []string{app, moved} {
-		exe := filepath.Join(a, "Contents", "MacOS", "Mayoi")
+		exe := filepath.Join(a, "Contents", "MacOS", "Tea")
 		os.MkdirAll(filepath.Dir(exe), 0o755)
 		os.WriteFile(exe, []byte("#!/bin/sh\necho \"$0\" \"$MAYOI_CLI\"\nfor a in \"$@\"; do echo \"$a\"; done\n"), 0o755)
 	}
@@ -30,7 +30,7 @@ func TestScript(t *testing.T) {
 		t.Fatal(err)
 	}
 	// mdfind knows the app that moved.
-	os.WriteFile(filepath.Join(bin, "mdfind"), []byte("#!/bin/sh\necho '"+moved+"'\n"), 0o755)
+	os.WriteFile(filepath.Join(bin, "mdfind"), []byte("#!/bin/sh\n[ \"$1\" = \"kMDItemCFBundleIdentifier == 'dev.tea.editor'\" ] || exit 1\necho "+shellQuote(moved)+"\n"), 0o755)
 	run := func(args ...string) []string {
 		cmd := exec.Command(filepath.Join(bin, "mayoi"), args...)
 		cmd.Dir = dir
@@ -41,7 +41,7 @@ func TestScript(t *testing.T) {
 		}
 		return strings.Split(strings.TrimSuffix(string(out), "\n"), "\n")
 	}
-	exe := filepath.Join(app, "Contents", "MacOS", "Mayoi")
+	exe := filepath.Join(app, "Contents", "MacOS", "Tea")
 	if got := run(); !slices.Equal(got, []string{exe + " 1"}) {
 		t.Errorf("no args: %v", got)
 	}
@@ -51,8 +51,18 @@ func TestScript(t *testing.T) {
 	}
 	os.RemoveAll(app)
 	got = run("x")
-	if want := []string{filepath.Join(moved, "Contents", "MacOS", "Mayoi") + " 1", "x"}; !slices.Equal(got, want) {
+	if want := []string{filepath.Join(moved, "Contents", "MacOS", "Tea") + " 1", "x"}; !slices.Equal(got, want) {
 		t.Errorf("moved: got %v, want %v", got, want)
+	}
+	legacy := filepath.Join(app, "Contents", "MacOS", "Mayoi")
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacy, []byte("#!/bin/sh\necho \"$0\" \"$MAYOI_CLI\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := run(); !slices.Equal(got, []string{legacy + " 1"}) {
+		t.Errorf("legacy app: %v", got)
 	}
 }
 

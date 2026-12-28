@@ -443,7 +443,7 @@ func claudeThemeOf(p *palette, previous string) claudetheme.Theme {
 		}
 		out[k] = hexColor(c)
 	}
-	return claudetheme.Theme{Name: "Mayoi", Base: base, Overrides: out}
+	return claudetheme.Theme{Name: "Tea", Base: base, Overrides: out}
 }
 
 // legibleAt is legible for a contrast of ratio on back: col itself when

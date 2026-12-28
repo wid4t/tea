@@ -1,11 +1,11 @@
-// Command icongen places Mayoi's app icon art, cmd/mayoi/icon-art.png, on
+// Command icongen places Mayoi's app icon art, cmd/tea/icon-art.png, on
 // the macOS icon grid and writes resources/icon.png, and the Default the
-// settings put back on Windows and Linux, cmd/mayoi/appicon-default.png:
+// settings put back on Windows and Linux, cmd/tea/appicon-default.png:
 //
 //	go run ./tools/icongen
 //
 // With -amber, it places the art of the Amber icon, a tile already drawn
-// with rounder corners, on the same grid as cmd/mayoi/appicon-amber.png:
+// with rounder corners, on the same grid as cmd/tea/appicon-amber.png:
 //
 //	go run ./tools/icongen -amber 04-Amber.png
 package main
@@ -31,10 +31,10 @@ func main() {
 	if *amber != "" {
 		art := decode(*amber)
 		// The size the Dock draws it at most, on a Retina display.
-		write("cmd/mayoi/appicon-amber.png", ui.Render(grid(ui.NewBitmap(tile(art)), amberRadius), 1024, 1024, 0.5))
+		write("cmd/tea/appicon-amber.png", ui.Render(grid(ui.NewBitmap(tile(art)), amberRadius), 1024, 1024, 0.5))
 		return
 	}
-	art := decode("cmd/mayoi/icon-art.png")
+	art := decode("cmd/tea/icon-art.png")
 	// macOS 26 shrinks an icon that does not fit its rounded tile onto a
 	// gray frame, and the art's tile has square, stepped corners. So the
 	// border is cropped off and the inside clipped to the tile instead.
@@ -45,7 +45,7 @@ func main() {
 	view := grid(ui.NewBitmap(inside), 185)
 	write("resources/icon.png", ui.Render(view, 1024, 1024, 1))
 	// Large enough for a taskbar's and a title bar's icons.
-	write("cmd/mayoi/appicon-default.png", ui.Render(view, 1024, 1024, 0.25))
+	write("cmd/tea/appicon-default.png", ui.Render(view, 1024, 1024, 0.25))
 }
 
 // amberRadius is the radius of the corners of the Amber art's own tile, a

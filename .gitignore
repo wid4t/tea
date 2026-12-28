@@ -2,7 +2,7 @@
 /.mygo/
 mygo_windows_*.syso
 /mayoi
-/cmd/mayoi/mayoi
+/cmd/tea/mayoi
 *.test
 /.agents/
 /.claude/worktrees/

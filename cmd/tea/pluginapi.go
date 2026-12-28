@@ -584,7 +584,7 @@ func (h *pluginHost) Call(p *plugin.Plugin, generation uint64, method string, ra
 		v, err := main(func(a *app) (any, error) {
 			client := a.host.ai()
 			if client == nil {
-				return nil, errors.New("sign in to Mayoi to use AI")
+				return nil, errors.New("sign in to Tea to use AI")
 			}
 			return client, nil
 		})

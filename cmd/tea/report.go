@@ -18,7 +18,7 @@ func (a *app) reportProblem(title, details string) {
 // reportURL is the address of a new issue of title, its body details and
 // the version and system Mayoi runs on.
 func reportURL(title, details string) string {
-	body := "Mayoi " + appVersion() + " on " + runtime.GOOS + "/" + runtime.GOARCH + "\n\n"
+	body := "Tea (based on Mayoi) " + appVersion() + " on " + runtime.GOOS + "/" + runtime.GOARCH + "\n\n"
 	if details != "" {
 		body += details + "\n\n"
 	}

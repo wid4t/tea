@@ -5,7 +5,7 @@ package main
 // its budget. The budgets leave room for a slower machine than the
 // M-series Mac docs/ARCHITECTURE.md's figures come from, as CI's; they
 // catch a regression, not noise. Run
-// MAYOI_BUDGETS=1 go test -run TestBudgets ./cmd/mayoi
+// MAYOI_BUDGETS=1 go test -run TestBudgets ./cmd/tea
 // The terminal's budget starts a shell, which -short skips.
 
 import (

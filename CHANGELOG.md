@@ -5,6 +5,10 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The source command package is now `cmd/tea`; use `go run ./cmd/tea` to run it.
+
+- The app is now called Tea and has a new tea-leaf icon.
+
 - The Explorer now has a collapsible **Outline** section for navigating symbols in the active editor, with selection highlighting and a draggable divider.
 
 - **File → Save Workspace As** and **Open Workspace** save and reopen local project folder lists as `.mayoi-workspace` files.

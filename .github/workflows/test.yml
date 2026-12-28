@@ -2,7 +2,7 @@
 # of 22.04 too for pushes to main, and on macOS and Windows, as pushes to
 # main and pull requests come. A pull request pushed again stops the run
 # of what it had before. Each system's tests are shared out over five
-# runners, which take a fifth of cmd/mayoi's tests and of the other
+# runners, which take a fifth of cmd/tea's tests and of the other
 # packages each (see scripts/test.sh), and the first of them go vet.
 # Changes only to Markdown, docs, the license or the website run nothing;
 # the pre-commit hook of scripts/lint.sh checks CHANGELOG.md alone.
@@ -129,7 +129,7 @@ jobs:
             ~/go/pkg/mod
           key: go-${{ matrix.os }}-${{ hashFiles('go.sum') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-  # The latency budgets (cmd/mayoi/budget_test.go), on a Mac as the
+  # The latency budgets (cmd/tea/budget_test.go), on a Mac as the
   # published figures are, with the terminal's that starts a shell.
   budgets:
     name: Budgets
@@ -140,7 +140,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - run: go test -run TestBudgets -v ./cmd/mayoi
+      - run: go test -run TestBudgets -v ./cmd/tea
         env:
           MAYOI_BUDGETS: "1"
 

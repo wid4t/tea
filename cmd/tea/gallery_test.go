@@ -4,7 +4,7 @@ package main
 // light and dark, and every language, side by side on one page, to review
 // a change of look across all of them at once and to catch what clips in
 // one language or theme alone. Run
-// GALLERY=<dir> go test -run TestGallery ./cmd/mayoi
+// GALLERY=<dir> go test -run TestGallery ./cmd/tea
 // and open <dir>/index.html.
 
 import (

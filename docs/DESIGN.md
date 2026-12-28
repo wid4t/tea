@@ -7,7 +7,7 @@ The order: it works, then it is easy, then it looks good. Polish never covers a 
 
 ## Motion
 
-- Lengths come from the tokens of `cmd/mayoi/motion.go` (`TestMotionUsesTokens`).
+- Lengths come from the tokens of `cmd/tea/motion.go` (`TestMotionUsesTokens`).
 - What a person does a hundred times a day does not move: a dialog opened by a key shows at once (`keyedOpen`), by
   the pointer it fades in over `motionShow`.
 - Motion says where something came from, or that a state changed. Looking nice is not a reason.
@@ -29,12 +29,12 @@ The order: it works, then it is easy, then it looks good. Polish never covers a 
 ## States
 
 - Each surface shows each of its states: empty, loading, error, offline or reconnecting, and with no permission.
-- Add a state to `galleryStates` when you add a surface; `GALLERY=<dir> go test -run TestGallery ./cmd/mayoi` renders
+- Add a state to `galleryStates` when you add a surface; `GALLERY=<dir> go test -run TestGallery ./cmd/tea` renders
   them all into `<dir>/index.html`; `galleryPrefs` shows the settings window's.
 
 ## Speed
 
-`TestBudgets` (`cmd/mayoi/budget_test.go`) holds the cost of a frame. A change that needs more raises a budget in
+`TestBudgets` (`cmd/tea/budget_test.go`) holds the cost of a frame. A change that needs more raises a budget in
 the same commit and says why.
 
 ## Failure

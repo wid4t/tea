@@ -2,7 +2,7 @@ package main
 
 // Screenshots of every feature, in a dark and a light window at 2×, for the
 // README. Run scripts/screenshots/shoot.sh, or
-// FSHOTS=<dir> go test -run TestFeat ./cmd/mayoi
+// FSHOTS=<dir> go test -run TestFeat ./cmd/tea
 
 import (
 	"errors"
@@ -165,15 +165,15 @@ func featBoth(t *testing.T, f func(t *testing.T, dark bool)) {
 func TestFeatHero(t *testing.T) {
 	featShell(t)
 	featBoth(t, func(t *testing.T, dark bool) {
-		hs := featHarness(t, dark, featOpts{expanded: []string{"cmd", "cmd/mayoi"}})
+		hs := featHarness(t, dark, featOpts{expanded: []string{"cmd", "cmd/tea"}})
 		a := hs.a
-		a.openFile(hs.path("cmd/mayoi/editor.go"), true)
+		a.openFile(hs.path("cmd/tea/editor.go"), true)
 		hs.settle()
 		d := a.activeEditor()
 		hs.scrollTo(d, "func newCodeFont", 4)
 		hs.caretAt(d, "func newCodeFont", 5, 11)
 		a.run("view.splitRight")
-		a.openFile(hs.path("cmd/mayoi/wrap.go"), true)
+		a.openFile(hs.path("cmd/tea/wrap.go"), true)
 		hs.settle()
 		a.run("view.terminal")
 		hs.settle()
@@ -205,7 +205,7 @@ func editFile(t *testing.T, path string, f func(string) string) {
 // featChanges changes the work tree in each way source control lists.
 func featChanges(t *testing.T, root string) {
 	p := func(rel string) string { return filepath.Join(root, filepath.FromSlash(rel)) }
-	editFile(t, p("cmd/mayoi/wrap.go"), func(s string) string {
+	editFile(t, p("cmd/tea/wrap.go"), func(s string) string {
 		s = strings.Replace(s, "// wraps reports whether an editor wraps its lines: as its tab chose, or\n// else as the settings say.\n",
 			"// wraps reports whether an editor wraps its lines.\n//\n// A tab's own choice, made with ⌥Z, wins over the settings until\n// they change again.\n", 1)
 		s = strings.Replace(s, "\ts.WordWrap = !s.WordWrap\n", "\ts.WordWrap = !s.WordWrap\n\ta.toast(\"Word wrap \" + onOff(s.WordWrap))\n", 1)
@@ -244,7 +244,7 @@ func TestFeatReadingAids(t *testing.T) {
 	featBoth(t, func(t *testing.T, dark bool) {
 		hs := featHarness(t, dark, featOpts{})
 		a := hs.a
-		a.openFile(hs.path("cmd/mayoi/editor.go"), true)
+		a.openFile(hs.path("cmd/tea/editor.go"), true)
 		hs.settle()
 		d := a.activeEditor()
 		hs.scrollTo(d, "func newCodeFont", 6)
@@ -260,7 +260,7 @@ func TestFeatSticky(t *testing.T) {
 	featBoth(t, func(t *testing.T, dark bool) {
 		hs := featHarness(t, dark, featOpts{})
 		a := hs.a
-		a.openFile(hs.path("cmd/mayoi/editor.go"), true)
+		a.openFile(hs.path("cmd/tea/editor.go"), true)
 		hs.settle()
 		d := a.activeEditor()
 		hs.caretAt(d, "for _, w := range deco.words", 0, 0)
@@ -291,7 +291,7 @@ func TestFeatVim(t *testing.T) {
 		hs := featHarness(t, dark, featOpts{})
 		a := hs.a
 		a.toggleVim()
-		a.openFile(hs.path("cmd/mayoi/wrap.go"), true)
+		a.openFile(hs.path("cmd/tea/wrap.go"), true)
 		hs.settle()
 		d := a.activeEditor()
 		hs.caretAt(d, "func (a *app) toggleWordWrap", 0, 0)
@@ -332,7 +332,7 @@ func TestFeatGutter(t *testing.T) {
 		featChanges(t, root)
 		hs := featHarness(t, dark, featOpts{root: root})
 		a := hs.a
-		a.openFile(hs.path("cmd/mayoi/wrap.go"), true)
+		a.openFile(hs.path("cmd/tea/wrap.go"), true)
 		hs.settleGit()
 		d := a.activeEditor()
 		hs.caretAt(d, "return a.settings.WordWrap", 0, 0)
@@ -358,7 +358,7 @@ func TestFeatSourceControl(t *testing.T) {
 		a.run("view.scm")
 		hs.settleGit()
 		a.git.message = "Say what word wrap does as it toggles"
-		a.showChanges(diffTarget{path: hs.path("cmd/mayoi/wrap.go"), base: diffIndex}, true)
+		a.showChanges(diffTarget{path: hs.path("cmd/tea/wrap.go"), base: diffIndex}, true)
 		hs.settleGit()
 		hs.settle()
 		a.setDiffLayout(a.activeTab().diff, layoutInline)
@@ -366,7 +366,7 @@ func TestFeatSourceControl(t *testing.T) {
 		hs.fshot("08-scm-diff-inline", dark)
 		if v := a.activeTab().diff; v != nil {
 			for i, r := range v.rows {
-				if r.changed() && v.files[r.file].path == hs.path("cmd/mayoi/wrap.go") {
+				if r.changed() && v.files[r.file].path == hs.path("cmd/tea/wrap.go") {
 					y := titleBarH + tabStripH + crumbsH + editorPadY + float32(v.tops[i])*a.font.lineH - v.scroll.Y + a.font.lineH/2
 					hs.tt.Move(a.window.SidebarWidth+400, y)
 					break
@@ -391,11 +391,11 @@ func featHistory(t *testing.T, root string) {
 	p := func(rel string) string { return filepath.Join(root, filepath.FromSlash(rel)) }
 	gitIn(t, root, "tag", "v1.0.0")
 	gitIn(t, root, "switch", "-q", "-c", "feature/minimap")
-	editFile(t, p("cmd/mayoi/decorations.go"), func(s string) string {
+	editFile(t, p("cmd/tea/decorations.go"), func(s string) string {
 		return s + "\n// minimap draws the file small, along the right edge.\nfunc minimap() {}\n"
 	})
 	gitIn(t, root, "commit", "-qam", "Draw a minimap along the right edge")
-	editFile(t, p("cmd/mayoi/decorations.go"), func(s string) string {
+	editFile(t, p("cmd/tea/decorations.go"), func(s string) string {
 		return s + "\n// minimapWidth is the minimap's width, in points.\nconst minimapWidth = 80\n"
 	})
 	gitIn(t, root, "commit", "-qam", "Make the minimap 80 points wide")
@@ -409,7 +409,7 @@ func featHistory(t *testing.T, root string) {
 	for _, b := range []string{"fix/scroll-jump", "feature/lsp", "release/1.1"} {
 		gitIn(t, root, "branch", b, "HEAD~2")
 	}
-	editFile(t, p("cmd/mayoi/wrap.go"), func(s string) string {
+	editFile(t, p("cmd/tea/wrap.go"), func(s string) string {
 		return strings.Replace(s, "// else as the settings say.", "// else as the settings say, in every column.", 1)
 	})
 	gitIn(t, root, "commit", "-qam", "Wrap the lines of every column alike\n\nA tab's own choice still wins until the setting changes.")
@@ -502,8 +502,8 @@ func TestFeatColumns(t *testing.T) {
 		hs := featHarness(t, dark, featOpts{w: 1680, h: 900})
 		a := hs.a
 		a.run("view.sidebar")
-		for _, f := range []string{"cmd/mayoi/columns.go", "internal/linediff/linediff.go", "internal/settings/settings.go"} {
-			if f != "cmd/mayoi/columns.go" {
+		for _, f := range []string{"cmd/tea/columns.go", "internal/linediff/linediff.go", "internal/settings/settings.go"} {
+			if f != "cmd/tea/columns.go" {
 				a.run("view.splitRight")
 			}
 			a.openFile(hs.path(f), true)
@@ -544,7 +544,7 @@ func TestFeatQuickOpen(t *testing.T) {
 	featBoth(t, func(t *testing.T, dark bool) {
 		hs := featHarness(t, dark, featOpts{})
 		a := hs.a
-		a.openFile(hs.path("cmd/mayoi/editor.go"), true)
+		a.openFile(hs.path("cmd/tea/editor.go"), true)
 		hs.settle()
 		a.openQuick("view")
 		hs.settle()
@@ -570,7 +570,7 @@ func TestFeatFind(t *testing.T) {
 	featBoth(t, func(t *testing.T, dark bool) {
 		hs := featHarness(t, dark, featOpts{})
 		a := hs.a
-		a.openFile(hs.path("cmd/mayoi/editor.go"), true)
+		a.openFile(hs.path("cmd/tea/editor.go"), true)
 		hs.settle()
 		d := a.activeEditor()
 		hs.scrollTo(d, "func newCodeFont", 4)
@@ -652,7 +652,7 @@ func TestFeatProjectTabs(t *testing.T) {
 		a.window.Expanded = []string{"cmd"}
 		h := &harness{t: t, a: a, tt: tt, root: dirs[0]}
 		h.settle()
-		a.openFile(filepath.Join(dirs[0], "cmd/mayoi/projects.go"), true)
+		a.openFile(filepath.Join(dirs[0], "cmd/tea/projects.go"), true)
 		h.settle()
 		a.focusColumn()
 		hs[2].a.alert = "Bell from zsh"
@@ -792,13 +792,13 @@ func TestFeatThemes(t *testing.T) {
 		{themePumpkin, true, "pumpkin"}, {themeWitchsBrew, true, "witchsbrew"}, {themeBloodMoon, true, "bloodmoon"},
 		{themeGTAVI, true, "gtavi"},
 	} {
-		hs := featHarness(t, tc.dark, featOpts{theme: tc.theme, expanded: []string{"cmd", "cmd/mayoi"}})
+		hs := featHarness(t, tc.dark, featOpts{theme: tc.theme, expanded: []string{"cmd", "cmd/tea"}})
 		a := hs.a
 		for range 20 {
 			hs.settle()
 		}
 		hs.shotAs("21-theme-" + tc.name + "-welcome")
-		a.openFile(hs.path("cmd/mayoi/theme.go"), true)
+		a.openFile(hs.path("cmd/tea/theme.go"), true)
 		hs.settle()
 		d := a.activeEditor()
 		hs.scrollTo(d, "func paletteFor", 3)

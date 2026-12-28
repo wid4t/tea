@@ -24,7 +24,7 @@ func TestShotProgramStatus(t *testing.T) {
 		{"progress", []terminal.StatusRecord{{State: terminal.StatusWorking, App: "cargo", Message: "Compiling mayoi v0.16.2", Progress: 42}}},
 		{"blocked", []terminal.StatusRecord{{State: terminal.StatusBlocked, Kind: terminal.KindPermission, App: "claude-code", Progress: -1}}},
 		{"many", []terminal.StatusRecord{
-			{ID: "", State: terminal.StatusWorking, App: "codex", Title: "Refactor the renderer to batch glyph uploads across frames", Message: "Reading cmd/mayoi/termstatus.go and twenty other files in the project before it writes anything", Progress: 87},
+			{ID: "", State: terminal.StatusWorking, App: "codex", Title: "Refactor the renderer to batch glyph uploads across frames", Message: "Reading cmd/tea/termstatus.go and twenty other files in the project before it writes anything", Progress: 87},
 			{ID: "a", State: terminal.StatusWorking, App: "codex", Progress: -1},
 			{ID: "b", State: terminal.StatusIdle, App: "codex", Progress: -1},
 		}},

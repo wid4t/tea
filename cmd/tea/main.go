@@ -419,7 +419,14 @@ func main() {
 	// hand its arguments to the running Mayoi, or leave without bridging.
 	// It does not set MAYOI_CLI and it does not open a window.
 	remote.HandleBridge(os.Args)
+	// Keep existing data when changing the name MyGo uses for display.
 	mygo.App.SetName("Mayoi")
+	if os.Getenv("MAYOI_DATA_DIR") == "" {
+		if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
+			mygo.App.SetPath(mygo.PathUserData, dir)
+		}
+	}
+	mygo.App.SetName("Tea")
 	keyRepeat()
 	// MAYOI_DATA_DIR keeps the settings and window state elsewhere, such as
 	// scripts/dev.sh's Mayoi-dev, so a development app leaves Mayoi's alone.

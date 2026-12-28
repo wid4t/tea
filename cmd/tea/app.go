@@ -1116,7 +1116,7 @@ func (a *app) windowTitle() string {
 		}
 	}
 	if len(parts) == 0 {
-		return "Mayoi"
+		return "Tea"
 	}
 	return strings.Join(parts, " — ")
 }

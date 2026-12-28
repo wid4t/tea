@@ -153,7 +153,7 @@
   --stage-dot: #2b2366;
 }
 
-/* Mayoi's own theme palettes, read from cmd/mayoi/theme.go, for the live theme preview.
+/* Mayoi's own theme palettes, read from cmd/tea/theme.go, for the live theme preview.
    --th-<palette>-<role>; translucent roles are flattened over the editor. */
 :root {
   /* blood */

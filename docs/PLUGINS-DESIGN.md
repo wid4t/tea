@@ -435,11 +435,11 @@ New:
 | `internal/plugin/api.go`      | the `mayoi` module, calling a `Host` interface that the app implements                |
 | `internal/plugin/install.go`  | install, update, remove, `plugins.json`                                               |
 | `internal/plugin/types/`      | `mayoi.d.ts`, generated, and `go generate` for it                                     |
-| `cmd/mayoi/plugins.go`        | the `Host`: commands, editors, documents, notifications, through `a.post`            |
-| `cmd/mayoi/pluginview.go`     | drawing declarative views                                                             |
-| `cmd/mayoi/pluginweb.go`      | webview panels                                                                         |
-| `cmd/mayoi/problems.go`       | diagnostics in the editor and the Problems view                                       |
-| `cmd/mayoi/pluginlog.go`      | the Plugin Log tab and Show Running Plugins                                           |
+| `cmd/tea/plugins.go`        | the `Host`: commands, editors, documents, notifications, through `a.post`            |
+| `cmd/tea/pluginview.go`     | drawing declarative views                                                             |
+| `cmd/tea/pluginweb.go`      | webview panels                                                                         |
+| `cmd/tea/problems.go`       | diagnostics in the editor and the Problems view                                       |
+| `cmd/tea/pluginlog.go`      | the Plugin Log tab and Show Running Plugins                                           |
 | `plugins/`                    | bundled plugins, embedded                                                              |
 | `docs/PLUGINS.md`             | the author's guide                                                                    |
 
@@ -448,15 +448,15 @@ Changed:
 | Path                                 | Change                                                                       |
 | ------------------------------------ | ---------------------------------------------------------------------------- |
 | `go.mod`                             | moejs v0.1.0                                                                  |
-| `cmd/mayoi/commands.go`              | plugin commands in `commandsIn`; Reload Plugins, Open Plugins Folder, Show Running Plugins, Run Selection as Script |
-| `cmd/mayoi/commandpalette.go`        | `commandGroup` for plugin and script ids                                     |
-| `cmd/mayoi/keymap.go`                | plugin keybindings between the defaults and the user's                       |
-| `cmd/mayoi/platform.go`              | the Plugins menu and context-menu items                                      |
-| `cmd/mayoi/app.go`                   | `saveDoc` waits for `willSave`; open and change events                       |
-| `cmd/mayoi/view.go`, `sidebar.go`    | plugin status items and sidebar slots                                        |
-| `cmd/mayoi/decorations.go`           | diagnostic underlines                                                         |
-| `cmd/mayoi/main.go`                  | start the registry; `--disable-plugins`                                      |
-| `cmd/mayoi/prefswindow.go`           | plugin settings sections; the Plugins page in phase 4                       |
+| `cmd/tea/commands.go`              | plugin commands in `commandsIn`; Reload Plugins, Open Plugins Folder, Show Running Plugins, Run Selection as Script |
+| `cmd/tea/commandpalette.go`        | `commandGroup` for plugin and script ids                                     |
+| `cmd/tea/keymap.go`                | plugin keybindings between the defaults and the user's                       |
+| `cmd/tea/platform.go`              | the Plugins menu and context-menu items                                      |
+| `cmd/tea/app.go`                   | `saveDoc` waits for `willSave`; open and change events                       |
+| `cmd/tea/view.go`, `sidebar.go`    | plugin status items and sidebar slots                                        |
+| `cmd/tea/decorations.go`           | diagnostic underlines                                                         |
+| `cmd/tea/main.go`                  | start the registry; `--disable-plugins`                                      |
+| `cmd/tea/prefswindow.go`           | plugin settings sections; the Plugins page in phase 4                       |
 | `internal/cli/request.go`            | the `plugin` subcommand                                                      |
 | `internal/settings`                  | `Plugins`, `FormatOnSave` in `Prefs`; schema of plugin settings             |
 | `internal/cloudsync`                 | `plugins.json` (phase 4)                                                     |

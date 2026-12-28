@@ -19,7 +19,7 @@ import (
 	"testing"
 )
 
-// The tests of cmd/mayoi spend most of their time waiting, for the git
+// The tests of cmd/tea spend most of their time waiting, for the git
 // and the shells they start and for their background work, one after
 // another. splitTests runs them in worker processes of this binary beside
 // each other instead: each process has its own globals (the system the

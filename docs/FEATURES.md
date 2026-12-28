@@ -440,7 +440,7 @@ it goes to the agent, and clears them. **Copy Review Items** copies them instead
 them, as a diff when it was made in one, then the comment, numbered when there are more than one:
 
 ````
-cmd/mayoi/diffview.go:1228-1229
+cmd/tea/diffview.go:1228-1229
 ```diff
 -	if ev.Kind != ui.InputKeyDown || ev.Mods&^ui.Shift != 0 {
 +	if ev.Kind != ui.InputKeyDown {

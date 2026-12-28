@@ -304,7 +304,7 @@ func (a *app) commandsIn(t locales.Messages) []command {
 		{"view.appearance.light", t.CmdViewAppearanceLight(), "", func() { a.setAppearance("light") }},
 		{"view.appearance.dark", t.CmdViewAppearanceDark(), "", func() { a.setAppearance("dark") }},
 		{"view.selectTheme", t.CmdViewSelectTheme(), "", a.openThemePicker},
-		{"view.theme.mayoi", "Mayoi", "", func() { a.setTheme("") }},
+		{"view.theme.mayoi", "Tea", "", func() { a.setTheme("") }},
 		{"view.theme.matrix", t.CmdViewThemeMatrix(), "", func() { a.setTheme(themeMatrix) }},
 		{"view.theme.claude", "Claude", "", func() { a.setTheme(themeClaude) }},
 		{"view.theme.qoder", "Qoder", "", func() { a.setTheme(themeQoder) }},
@@ -316,7 +316,7 @@ func (a *app) commandsIn(t locales.Messages) []command {
 		{"view.theme.witchsbrew", t.CmdViewThemeWitchsBrew(), "", func() { a.setTheme(themeWitchsBrew) }},
 		{"view.theme.bloodmoon", t.CmdViewThemeBloodMoon(), "", func() { a.setTheme(themeBloodMoon) }},
 		{"view.theme.gtavi", "GTA VI", "", func() { a.setTheme(themeGTAVI) }},
-		{"view.iconTheme.mayoi", "Mayoi", "", func() { a.setIconTheme("") }},
+		{"view.iconTheme.mayoi", "Tea", "", func() { a.setIconTheme("") }},
 		{localeCommand + "system", t.CmdViewLocaleSystem(), "", func() { a.setLocale("") }},
 	}
 	// The languages, each named in itself.

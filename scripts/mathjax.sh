@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bundles MathJax, which draws TeX math, into cmd/mayoi/mathjax.js.gz:
+# Bundles MathJax, which draws TeX math, into cmd/tea/mathjax.js.gz:
 # one ES2017 script, which moejs runs, that sets the global MayoiMath, its
 # render(tex, display) drawing a formula as SVG, its glyphs paths, with
 # MathJax's license at its top. Needs Node's npx.
@@ -67,5 +67,5 @@ JS
 } >banner.js
 npx --yes esbuild@0.25.0 entry.js --bundle --format=iife --global-name=MayoiMath \
 	--target=es2017 --minify --legal-comments=none --outfile=mathjax.js
-cat banner.js mathjax.js | gzip -9n >"$ROOT/cmd/mayoi/mathjax.js.gz"
-echo "MathJax $VERSION in cmd/mayoi/mathjax.js.gz ($(wc -c <"$ROOT/cmd/mayoi/mathjax.js.gz" | tr -d ' ') bytes)"
+cat banner.js mathjax.js | gzip -9n >"$ROOT/cmd/tea/mathjax.js.gz"
+echo "MathJax $VERSION in cmd/tea/mathjax.js.gz ($(wc -c <"$ROOT/cmd/tea/mathjax.js.gz" | tr -d ' ') bytes)"

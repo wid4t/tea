@@ -5,8 +5,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
 	"mayoi/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 func TestQuickPathBlockedTypingAndLatestRequest(t *testing.T) {
@@ -163,9 +164,9 @@ func TestQuickPathMissingStillMatches(t *testing.T) {
 	hs.settle()
 	a := hs.a
 	a.quick.probe.stat = func(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
-	a.openQuick("/mayoi/app")
+	a.openQuick("/tea/app")
 	hs.settle()
-	a.index = []string{"cmd/mayoi/app.go"}
+	a.index = []string{"cmd/tea/app.go"}
 	a.quick.stale = true
 	hs.settle()
 	if q := a.quick; len(q.results) != 1 || q.probe.pending || hs.tt.HasText(locales.QuickPathMissing()) {

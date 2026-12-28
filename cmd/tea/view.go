@@ -541,7 +541,7 @@ func (a *app) commandCenter(c *ui.Context) {
 		case name != "" || folder != "":
 			ui.Text(c, name+folder).FontSize(12).FontWeight(500).TextColor(p.muted).SingleLine().Shrink(1)
 		default:
-			ui.Text(c, "Mayoi").FontSize(12).FontWeight(500).TextColor(p.muted).SingleLine()
+			ui.Text(c, "Tea").FontSize(12).FontWeight(500).TextColor(p.muted).SingleLine()
 		}
 	})
 	if b.Clicked() {
@@ -1750,7 +1750,7 @@ func (a *app) welcome(c *ui.Context, scroll *ui.Handle) {
 						})
 					}
 					ui.Column(c).Gap(3).Children(func() {
-						ui.Text(c, "Mayoi").FontSize(26).FontWeight(600).LetterSpacing(-0.3).TextColor(p.text)
+						ui.Text(c, "Tea").FontSize(26).FontWeight(600).LetterSpacing(-0.3).TextColor(p.text)
 						ui.Text(c, locales.WelcomeTagline()).FontSize(13).TextColor(p.muted)
 					})
 				})

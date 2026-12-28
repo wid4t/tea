@@ -1164,7 +1164,7 @@ func (w *prefsWindow) setFolder(scope *prefFolder, key string, raw json.RawMessa
 // iconThemeSelect chooses the file icon theme: Mayoi's icons, or one a
 // plugin that is on contributes. An id no plugin has shows as it is.
 func (w *prefsWindow) iconThemeSelect(k *ui.Context, f settings.Field, v string, apply func(any)) {
-	ids, labels := []string{""}, []string{"Mayoi"}
+	ids, labels := []string{""}, []string{"Tea"}
 	for _, t := range pluginIconThemes() {
 		ids, labels = append(ids, t.contrib.ID), append(labels, t.contrib.Label)
 	}

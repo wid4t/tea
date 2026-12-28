@@ -29,7 +29,7 @@ cold-tool — picked 2026-11-09, retuned to Mayoi's icon. Why: a developer-tool 
 Passes with 0 errors / 0 warnings in light and dark at 1440/768/390, with one scoped ignore.
 
 ```gate
-ignore: R09 span.m-ln  # why: the live theme preview paints Mayoi's real palettes from cmd/mayoi/theme.go, whose gutter and
+ignore: R09 span.m-ln  # why: the live theme preview paints Mayoi's real palettes from cmd/tea/theme.go, whose gutter and
                        # comment colors are deliberately dim; the mock is role="img" with an aria-label, not text to read
 ```
 

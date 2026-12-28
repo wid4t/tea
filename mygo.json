@@ -1,20 +1,44 @@
 {
-  "name": "Mayoi",
-  "identifier": "dev.mayoi.editor",
+  "name": "Tea",
+  "identifier": "dev.tea.editor",
   "publisher": "chencheng",
   "version": "0.23.12",
-  "main": "./cmd/mayoi",
+  "main": "./cmd/tea",
   "urlSchemes": ["mayoi"],
   "fileAssociations": [
-    { "name": "Plain Text", "ext": ["txt", "text", "log"], "mimeType": "text/plain" },
-    { "name": "Markdown Document", "ext": ["md", "markdown"], "mimeType": "text/markdown" },
-    { "name": "JSON Document", "ext": ["json"], "mimeType": "application/json" },
+    {
+      "name": "Plain Text",
+      "ext": ["txt", "text", "log"],
+      "mimeType": "text/plain"
+    },
+    {
+      "name": "Markdown Document",
+      "ext": ["md", "markdown"],
+      "mimeType": "text/markdown"
+    },
+    {
+      "name": "JSON Document",
+      "ext": ["json"],
+      "mimeType": "application/json"
+    },
     { "name": "XML Document", "ext": ["xml"], "mimeType": "application/xml" },
-    { "name": "YAML Document", "ext": ["yaml", "yml"], "mimeType": "application/yaml" },
-    { "name": "HTML Document", "ext": ["html", "htm"], "mimeType": "text/html" },
+    {
+      "name": "YAML Document",
+      "ext": ["yaml", "yml"],
+      "mimeType": "application/yaml"
+    },
+    {
+      "name": "HTML Document",
+      "ext": ["html", "htm"],
+      "mimeType": "text/html"
+    },
     { "name": "CSS Stylesheet", "ext": ["css"], "mimeType": "text/css" },
     { "name": "CSV Document", "ext": ["csv"], "mimeType": "text/csv" },
-    { "name": "JavaScript Source", "ext": ["js", "mjs", "cjs"], "mimeType": "text/javascript" }
+    {
+      "name": "JavaScript Source",
+      "ext": ["js", "mjs", "cjs"],
+      "mimeType": "text/javascript"
+    }
   ],
   "out": "build",
   "i18n": {
@@ -151,18 +175,11 @@
     }
   },
   "windows": {
-    "contextMenu": "Open with Mayoi"
+    "contextMenu": "Open with Tea"
   },
   "linux": {
-    "command": "mayoi",
+    "command": "tea",
     "comment": "A small, fast code editor",
-    "categories": [
-      "Development",
-      "TextEditor"
-    ]
-  },
-  "updates": {
-    "publicKey": "kW6/B4DkWNQdyHkFOrU6tpvLfb5xGVvyYhrIQF7Bct4=",
-    "github": "sorrycc/Mayoi"
+    "categories": ["Development", "TextEditor"]
   }
 }
