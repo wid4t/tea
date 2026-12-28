@@ -152,8 +152,14 @@ func (a *app) sidebar(c *ui.Context) {
 			head.Children(func() {
 				// The folder's own name in sentence case, not recased.
 				name, size, spacing := strings.ToUpper(filepath.Base(a.root)), float32(11), float32(0.4)
+				if len(a.window.AdditionalRoots) > 0 {
+					name = locales.SidebarTitleExplorer()
+				}
 				if p.sentence {
-					name, size, spacing = filepath.Base(a.root), 12, 0
+					if len(a.window.AdditionalRoots) == 0 {
+						name = filepath.Base(a.root)
+					}
+					size, spacing = 12, 0
 				}
 				ui.Text(c, name).FontSize(size).FontWeight(700).LetterSpacing(spacing).
 					TextColor(p.text).SingleLine().Grow(1)
@@ -174,7 +180,7 @@ func (a *app) sidebar(c *ui.Context) {
 					a.files.Open.Clear()
 				}
 			})
-			if t := a.tree; t.Loaded(a.root) && len(t.Children(a.root)) == 0 {
+			if t := a.tree; len(a.window.AdditionalRoots) == 0 && t.Loaded(a.root) && len(t.Children(a.root)) == 0 {
 				a.emptyFolder(c)
 			}
 			if a.conn != nil && !a.tree.Loaded(a.root) {
@@ -303,7 +309,7 @@ func (a *app) fileTree(c *ui.Context) {
 	if activePath != a.treeSynced {
 		a.treeSynced = activePath
 		// A file outside the folder has no row: none is chosen in its place.
-		if activePath != "" && (activePath == a.root || !remote.Contains(a.root, activePath)) {
+		if activePath != "" && (activePath == a.root || a.explorerRoot(activePath) == "") {
 			a.fileRow, a.selectInTree = -1, ""
 		}
 		a.revealInTree(activePath)
@@ -406,7 +412,7 @@ func (a *app) fileTree(c *ui.Context) {
 		if !isDir {
 			value = dragItem{file: &fileDrag{path: path}, tree: src}
 		}
-		if !editing {
+		if !editing && path != a.root && !a.isAdditionalRoot(path) {
 			a.dragValue(row, value, func() []string { return []string{path} })
 		}
 		if row.Dragging() {
@@ -440,6 +446,12 @@ func (a *app) fileTree(c *ui.Context) {
 				return
 			}
 			a.filesMenuBelow = false
+			if a.isAdditionalRoot(path) {
+				if m.Item("Remove Project Folder from Workspace").Disabled(a.explorerMulti(path)).Chosen() {
+					action = func() { a.removeAdditionalRoot(path) }
+				}
+				m.Separator()
+			}
 			// The menu of a row chosen with others copies them all, and
 			// renames or deletes none; of another row, it is that row's
 			// alone, which the others stop being chosen with.
@@ -543,10 +555,10 @@ func (a *app) fileTree(c *ui.Context) {
 				}
 			}
 			m.Separator()
-			if m.Item(locales.RenameEllipsis()).Disabled(multi).Chosen() {
+			if m.Item(locales.RenameEllipsis()).Disabled(multi || path == a.root || a.isAdditionalRoot(path)).Chosen() {
 				action = func() { a.renameInTree(path) }
 			}
-			if m.Item(a.trashLabel()).Disabled(multi).Chosen() {
+			if m.Item(a.trashLabel()).Disabled(multi || path == a.root || a.isAdditionalRoot(path)).Chosen() {
 				action = func() { a.trash(path) }
 			}
 		})
@@ -864,11 +876,16 @@ func (a *app) targetDir() string {
 // revealInTree opens the folders above a file, and chooses it and scrolls
 // to it once the tree lists it.
 func (a *app) revealInTree(path string) {
-	if a.tree == nil || !remote.Contains(a.root, path) || remote.Clean(path) == remote.Clean(a.root) {
+	root := a.explorerRoot(path)
+	if a.tree == nil || root == "" || remote.Clean(path) == remote.Clean(root) {
 		return
 	}
 	a.selectInTree = path
-	for d := remote.Dir(path); d != a.root && len(d) > len(a.root); {
+	if root != a.root || len(a.window.AdditionalRoots) > 0 {
+		a.files.Open.Add(root)
+		a.tree.Load(root)
+	}
+	for d := remote.Dir(path); d != root && len(d) > len(root); {
 		a.files.Open.Add(d)
 		a.tree.Load(d)
 		next := remote.Dir(d)
@@ -1002,6 +1019,9 @@ func (a *app) trashLabel() string {
 }
 
 func (a *app) trash(path string) {
+	if path == a.root || a.isAdditionalRoot(path) {
+		return
+	}
 	if remote.Is(path) {
 		a.present(&confirm{title: locales.DeleteQuestion(filepath.Base(path)),
 			message: locales.DeleteRemoteDetail(remote.HostOf(path)),

@@ -498,7 +498,9 @@ type Session struct {
 	PanelTerm  int      `json:"panelTerm,omitempty"`
 	// Expanded are the explorer's folders showing their files, relative to
 	// the window's folder.
-	Expanded []string `json:"expanded,omitempty"`
+	Expanded           []string `json:"expanded,omitempty"`
+	AdditionalRoots    []string `json:"additionalRoots,omitempty"`
+	AdditionalExpanded []string `json:"additionalExpanded,omitempty"`
 	// Review is the review comments not sent yet.
 	Review []ReviewNote `json:"review,omitempty"`
 }

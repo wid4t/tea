@@ -50,11 +50,14 @@ type Tree struct {
 
 	post func(func()) // runs a function on the main thread
 
-	children map[string][]string // a directory's entries, sorted
-	dirs     map[string]bool     // the directories among entries
-	links    map[string]bool     // the symbolic links among entries
-	loading  map[string]bool
-	gen      int // bumped by every change of the tree
+	children        map[string][]string // a directory's entries, sorted
+	dirs            map[string]bool     // the directories among entries
+	links           map[string]bool     // the symbolic links among entries
+	loading         map[string]bool
+	reloads         map[string]uint64
+	nextReload      uint64
+	additionalRoots map[string]bool
+	gen             int // bumped by every change of the tree
 
 	watcher *fsnotify.Watcher
 	watched map[string]bool
@@ -100,6 +103,7 @@ func NewTree(root string, post func(func())) *Tree {
 		Root: root, post: post,
 		children: map[string][]string{}, dirs: map[string]bool{root: true}, links: map[string]bool{}, loading: map[string]bool{},
 		watched: map[string]bool{}, stamps: map[string]*stamp{},
+		reloads: map[string]uint64{}, additionalRoots: map[string]bool{},
 	}
 	if vfs.IsRemote(root) {
 		t.remote = true
@@ -111,6 +115,79 @@ func NewTree(root string, post func(func())) *Tree {
 		go t.watch()
 	}
 	return t
+}
+
+// AddRoot registers another local directory for explorer traversal.
+func (t *Tree) AddRoot(dir string) {
+	if t.remote || dir == "" || remote.Contains(t.Root, dir) || remote.Contains(dir, t.Root) {
+		return
+	}
+	for root := range t.additionalRoots {
+		if root != dir && (remote.Contains(root, dir) || remote.Contains(dir, root)) {
+			return
+		}
+	}
+	if t.additionalRoots == nil {
+		t.additionalRoots = map[string]bool{}
+	}
+	t.additionalRoots[dir] = true
+	t.dirs[dir] = true
+}
+
+// RemoveRoot releases an additional root's cached entries and directory watches.
+// Reads already in flight cannot repopulate the removed root, even if re-added.
+func (t *Tree) RemoveRoot(dir string) {
+	if !t.additionalRoots[dir] {
+		return
+	}
+	delete(t.additionalRoots, dir)
+	for path := range t.children {
+		if remote.Contains(dir, path) {
+			delete(t.children, path)
+		}
+	}
+	for path := range t.dirs {
+		if remote.Contains(dir, path) {
+			delete(t.dirs, path)
+		}
+	}
+	for path := range t.links {
+		if remote.Contains(dir, path) {
+			delete(t.links, path)
+		}
+	}
+	for path := range t.loading {
+		if remote.Contains(dir, path) {
+			delete(t.loading, path)
+			delete(t.reloads, path)
+		}
+	}
+	for path := range t.watched {
+		if remote.Contains(dir, path) {
+			if t.watcher != nil {
+				t.watcher.Remove(path)
+			}
+			delete(t.watched, path)
+		}
+	}
+	t.mu.Lock()
+	for path := range t.pending {
+		if remote.Contains(dir, path) {
+			delete(t.pending, path)
+		}
+	}
+	for path := range t.files {
+		if remote.Contains(dir, path) {
+			delete(t.files, path)
+		}
+	}
+	for path := range t.gone {
+		if remote.Contains(dir, path) {
+			delete(t.gone, path)
+		}
+	}
+	t.mu.Unlock()
+	t.gen++
 }
 
 // Close stops watching the tree.
@@ -248,9 +325,19 @@ func (t *Tree) readAhead(dir string) {
 
 func (t *Tree) reload(dir string) {
 	t.loading[dir] = true
+	t.nextReload++
+	id := t.nextReload
+	if t.reloads == nil {
+		t.reloads = map[string]uint64{}
+	}
+	t.reloads[dir] = id
 	bg.Go(func() {
 		entries, err := vfs.ReadDir(dir)
 		t.post(func() {
+			if t.reloads[dir] != id {
+				return
+			}
+			delete(t.reloads, dir)
 			delete(t.loading, dir)
 			if !t.dirs[dir] {
 				return // removed meanwhile

@@ -35,14 +35,14 @@ func (a *app) treeRootDrop(e ui.Element, action *func()) bool {
 // canMove reports whether s, dropped into dir, would move: it is of this
 // explorer, not in dir already, and dir is neither it nor in it.
 func (a *app) canMove(s *treeDrag, dir string) bool {
-	return s != nil && s.from == a && dir != "" && dir != s.path && dir != remote.Dir(s.path) &&
+	return s != nil && s.from == a && s.path != a.root && !a.isAdditionalRoot(s.path) && dir != "" && dir != s.path && dir != remote.Dir(s.path) &&
 		!remote.Contains(s.path, dir) && remote.HostOf(dir) == remote.HostOf(s.path)
 }
 
 // dropInTree moves s, dropped on the explorer, into dir. Dropped where it
 // is, as on its own row or among its neighbors, it stays, saying nothing.
 func (a *app) dropInTree(s *treeDrag, dir string) {
-	if s == nil || s.from != a || dir == "" || dir == s.path || dir == remote.Dir(s.path) {
+	if s == nil || s.from != a || s.path == a.root || a.isAdditionalRoot(s.path) || dir == "" || dir == s.path || dir == remote.Dir(s.path) {
 		return
 	}
 	if remote.Contains(s.path, dir) {

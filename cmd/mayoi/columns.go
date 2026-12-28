@@ -1222,14 +1222,24 @@ func (a *app) rememberTabs() {
 		a.window.FileColumn = i
 	}
 	if a.tree != nil {
-		var open []string
+		var open, additionalOpen []string
+		// A dot marks the primary root collapsed; older sessions default open.
+		if len(a.window.AdditionalRoots) > 0 && !a.files.Open.Has(a.root) {
+			open = append(open, ".")
+		}
 		for dir := range a.files.Open.All() {
+			if root := a.explorerRoot(dir); root != "" && root != a.root {
+				additionalOpen = append(additionalOpen, dir)
+				continue
+			}
 			if rel, err := filepath.Rel(a.root, dir); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
 				open = append(open, filepath.ToSlash(rel))
 			}
 		}
 		slices.Sort(open)
 		a.window.Expanded = open
+		slices.Sort(additionalOpen)
+		a.window.AdditionalExpanded = additionalOpen
 	}
 	a.window.Review = a.keptReview()
 	a.window.PanelTerms, a.window.PanelTerm = nil, 0
@@ -1263,6 +1273,9 @@ func (a *app) restoreExpanded(rels []string) {
 		return
 	}
 	for _, rel := range rels {
+		if rel == "." {
+			continue
+		}
 		// remote.Join keeps a restored remote folder on the slash path the
 		// tree stored. filepath.Join on Windows rewrites it with backslashes.
 		dir := remote.Join(a.root, rel)
@@ -1341,6 +1354,16 @@ func (a *app) restoreEditor(ed *editor, ts settings.Tab) {
 // explorer's folders that were open.
 func (a *app) restoreTabs() {
 	saved, focused, fileFocused := a.window.Columns, a.window.Column, a.window.FileColumn
+	a.restoreAdditionalRoots()
+	if a.tree != nil && len(a.window.AdditionalRoots) > 0 && !slices.Contains(a.window.Expanded, ".") {
+		a.files.Open.Add(a.root)
+	}
+	for _, dir := range a.window.AdditionalExpanded {
+		if root := a.explorerRoot(dir); a.tree != nil && root != "" && root != a.root {
+			a.files.Open.Add(dir)
+			a.tree.Load(dir)
+		}
+	}
 	a.restoreExpanded(a.window.Expanded)
 	a.restoreReview(a.window.Review)
 	// Allocate each saved column before opening tabs. Empty locked columns

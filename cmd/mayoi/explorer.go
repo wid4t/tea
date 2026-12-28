@@ -1,7 +1,10 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -30,6 +33,133 @@ type explorerRow struct {
 	first, name, parent string
 	depth               int
 	visible             bool
+}
+
+func (a *app) chooseAdditionalFolder() {
+	a.host.openFolder(func(dir string) {
+		if dir == "" {
+			return
+		}
+		if remote.Is(a.root) || remote.Is(dir) {
+			a.fail("Adding project folders is not supported for remote workspaces or remote folders.")
+			a.invalidate()
+			return
+		}
+		dir, err := filepath.Abs(dir)
+		if err != nil {
+			a.fail("Cannot add project folder: %s", err)
+			a.invalidate()
+			return
+		}
+		dir = filepath.Clean(dir)
+		info, err := os.Stat(dir)
+		if err != nil {
+			a.fail("Cannot add project folder %q: %s", dir, err)
+			a.invalidate()
+			return
+		}
+		if !info.IsDir() {
+			a.fail("Cannot add project folder %q: not a directory.", dir)
+			a.invalidate()
+			return
+		}
+		canonical, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			a.fail("Cannot resolve project folder %q: %s", dir, err)
+			a.invalidate()
+			return
+		}
+		if a.root == "" {
+			a.switchTo(dir)
+			return
+		}
+		for _, root := range append([]string{a.root}, a.window.AdditionalRoots...) {
+			resolved, err := filepath.EvalSymlinks(root)
+			if err != nil {
+				resolved = root
+			}
+			resolved, err = filepath.Abs(resolved)
+			if err != nil {
+				a.fail("Cannot resolve existing project folder %q: %s", root, err)
+				a.invalidate()
+				return
+			}
+			if localPathContains(resolved, canonical) || localPathContains(canonical, resolved) {
+				a.fail("Cannot add project folder %q: it overlaps %q.", dir, root)
+				a.invalidate()
+				return
+			}
+		}
+		if len(a.window.AdditionalRoots) == 0 {
+			a.files.Open.Add(a.root)
+		}
+		a.window.AdditionalRoots = append(a.window.AdditionalRoots, dir)
+		a.tree.AddRoot(dir)
+		a.files.Open.Add(dir)
+		a.tree.Load(dir)
+		a.settings.Changed()
+		a.invalidate()
+	})
+}
+
+func localPathContains(root, path string) bool {
+	rel, err := filepath.Rel(root, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
+}
+
+func (a *app) restoreAdditionalRoots() {
+	if a.tree == nil || remote.Is(a.root) {
+		return
+	}
+	for _, dir := range a.window.AdditionalRoots {
+		if !remote.Is(dir) && filepath.IsAbs(dir) {
+			a.tree.AddRoot(dir)
+		}
+	}
+}
+
+func (a *app) explorerRoot(path string) string {
+	for _, root := range append([]string{a.root}, a.window.AdditionalRoots...) {
+		if root != "" && remote.Contains(root, path) {
+			return root
+		}
+	}
+	return ""
+}
+
+func (a *app) isAdditionalRoot(path string) bool {
+	return slices.Contains(a.window.AdditionalRoots, path)
+}
+
+func (a *app) removeAdditionalRoot(root string) {
+	if !a.isAdditionalRoot(root) {
+		return
+	}
+	if a.tree != nil {
+		a.tree.RemoveRoot(root)
+		// Open documents still need external-change notifications.
+		for _, d := range a.docs {
+			if d.path != "" {
+				a.tree.Watch(d.path)
+			}
+		}
+		for _, v := range a.imageViewers() {
+			a.tree.Watch(v.path)
+		}
+	}
+	a.window.AdditionalRoots = slices.DeleteFunc(a.window.AdditionalRoots, func(dir string) bool { return dir == root })
+	a.window.AdditionalExpanded = slices.DeleteFunc(a.window.AdditionalExpanded, func(dir string) bool { return remote.Contains(root, dir) })
+	var open []string
+	for dir := range a.files.Open.All() {
+		if remote.Contains(root, dir) {
+			open = append(open, dir)
+		}
+	}
+	for _, dir := range open {
+		a.files.Open.Remove(dir)
+	}
+	a.settings.Changed()
+	a.invalidate()
 }
 
 func (a *app) toggleCompactFolders() {
@@ -96,9 +226,9 @@ func (a *app) explorerRows() explorerTree {
 			return nil
 		}
 		row := v.rows[parent]
-		visible := parent == a.root || row.visible && a.files.Open.Has(parent)
+		visible := parent == a.root && len(a.window.AdditionalRoots) == 0 || row.visible && a.files.Open.Has(parent)
 		depth := row.depth + 1
-		if parent == a.root {
+		if parent == a.root && len(a.window.AdditionalRoots) == 0 {
 			depth = 0
 		}
 		if visible {
@@ -154,7 +284,18 @@ func (a *app) explorerRows() explorerTree {
 		}
 		return paths
 	}
-	v.roots = v.children(a.root)
+	if len(a.window.AdditionalRoots) == 0 {
+		v.roots = v.children(a.root)
+		return v
+	}
+	for _, root := range append([]string{a.root}, a.window.AdditionalRoots...) {
+		if !t.IsDir(root) {
+			continue
+		}
+		v.rows[root] = explorerRow{first: root, name: filepath.Base(root), visible: true}
+		v.members[root] = root
+		v.roots = append(v.roots, root)
+	}
 	return v
 }
 

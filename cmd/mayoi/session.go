@@ -48,6 +48,7 @@ func (a *app) stash(ses settings.Session) {
 // window last closed it.
 func (a *app) openSession(dir string) {
 	a.openFolder(dir)
+	a.window.AdditionalRoots, a.window.AdditionalExpanded = nil, nil
 	ses := a.settings.TakeSession(dir)
 	if ses == nil {
 		return
@@ -55,6 +56,7 @@ func (a *app) openSession(dir string) {
 	// The panel and its terminals are the window's still, and the
 	// folder's layout its own.
 	a.window.Columns, a.window.Column, a.window.FileColumn, a.window.Expanded = ses.Columns, ses.Column, ses.FileColumn, ses.Expanded
+	a.window.AdditionalRoots, a.window.AdditionalExpanded = ses.AdditionalRoots, ses.AdditionalExpanded
 	a.window.Review = ses.Review
 	if ses.SidebarWidth != 0 {
 		// How wide the sidebar is and whether it is closed are every

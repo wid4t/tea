@@ -71,7 +71,10 @@ func (a *app) explorerShown() bool {
 // renameInTree edits the name of path in its row of the explorer, or asks
 // for it in a dialog where the explorer cannot show it.
 func (a *app) renameInTree(path string) {
-	if !a.explorerShown() || !remote.Contains(a.root, path) || remote.Clean(path) == remote.Clean(a.root) {
+	if a.isAdditionalRoot(path) || len(a.window.AdditionalRoots) > 0 && path == a.root {
+		return
+	}
+	if !a.explorerShown() || a.explorerRoot(path) == "" || remote.Clean(path) == remote.Clean(a.root) {
 		a.askRename(path)
 		return
 	}

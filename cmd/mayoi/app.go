@@ -671,6 +671,7 @@ func (a *app) closeFolder() {
 	a.closeAll(func() {
 		a.stash(ses)
 		a.window.Expanded = nil
+		a.window.AdditionalRoots, a.window.AdditionalExpanded = nil, nil
 		if a.tree != nil {
 			a.tree.Close()
 		}
