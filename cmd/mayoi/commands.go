@@ -34,6 +34,8 @@ func (a *app) commandsIn(t locales.Messages) []command {
 		{"file.newWindow", t.CmdFileNewWindow(), "Shift+CmdOrCtrl+N", func() { a.host.newBlankWindow() }},
 		{"file.openFolder", t.CmdFileOpenFolder(), "CmdOrCtrl+O", a.chooseFolder},
 		{"file.addProjectFolder", "Add Project Folder…", "", a.chooseAdditionalFolder},
+		{"file.openWorkspace", "Open Workspace…", "", a.chooseWorkspace},
+		{"file.saveWorkspaceAs", "Save Workspace As…", "", a.saveWorkspaceAs},
 		{"file.openFolderWindow", t.CmdFileOpenFolderWindow(), "Alt+CmdOrCtrl+O", a.chooseFolderWindow},
 		// ⌃R, which the view takes itself, so that a terminal keeps it.
 		{"file.openRecent", t.CmdFileOpenRecent(), "", a.openRecentPicker},
@@ -667,6 +669,7 @@ func (a *app) menu(cli bool, run func(id string, win *mygo.Window)) *mygo.Menu {
 	recent = append(recent, more, mygo.Separator(), forget)
 	file := []*mygo.MenuItem{
 		item("file.new"), item("file.newWindow"), item("file.openFolder"), item("file.addProjectFolder"), item("file.openFolderWindow"),
+		item("file.openWorkspace"), item("file.saveWorkspaceAs"),
 		{Label: locales.MenuOpenRecent(), Submenu: recent},
 	}
 	if remoteSupported {

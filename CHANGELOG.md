@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- **File → Save Workspace As** and **Open Workspace** save and reopen local project folder lists as `.mayoi-workspace` files.
+
 - Choose **Ayu Mirage** for a dark blue-grey theme with warm syntax colors.
 
 - **File → Add Project Folder** adds another local folder to the Explorer, with collapsible project roots; search, Git, and language services remain centered on the primary folder.
