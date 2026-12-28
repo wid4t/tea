@@ -26,6 +26,7 @@ var builtinThemes = []themeChoice{
 	{themeQoder, func() string { return "Qoder" }, locales.ThemeAboutQoder},
 	{themeGrokBot, func() string { return "Grok Bot" }, locales.ThemeAboutGrokBot},
 	{themeCursor, func() string { return "Cursor" }, locales.ThemeAboutCursor},
+	{themeAyuMirage, func() string { return "Ayu Mirage" }, locales.ThemeAboutAyuMirage},
 	{themePurpleGold, locales.CmdViewThemePurpleGold, locales.ThemeAboutPurpleGold},
 	{themePumpkin, locales.CmdViewThemePumpkin, locales.ThemeAboutPumpkin},
 	{themeWitchsBrew, locales.CmdViewThemeWitchsBrew, locales.ThemeAboutWitchsBrew},

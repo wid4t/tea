@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Choose **Ayu Mirage** for a dark blue-grey theme with warm syntax colors.
+
 - **File → Add Project Folder** adds another local folder to the Explorer, with collapsible project roots; search, Git, and language services remain centered on the primary folder.
 - The editor context menu can send a selected file and line range to the active terminal.
 - Sessions merges Claude Code accounts that share a projects folder, and remembers which account you resume each with.

@@ -971,6 +971,55 @@ func cursorDarkPalette() *palette {
 	return p
 }
 
+// ayuMiragePalette is Ayu Mirage: blue-grey surfaces with warm syntax colors.
+func ayuMiragePalette() *palette {
+	p := &palette{
+		dark:   true,
+		editor: ui.Hex("#1f2430"), chrome: ui.Hex("#191e2a"), panel: ui.Hex("#1f2430"),
+		border: ui.Hex("#303846"), hover: ui.RGBA(203, 204, 198, 0.07), active: ui.RGBA(255, 204, 102, 0.14),
+		text: ui.Hex("#cbccc6"), muted: ui.Hex("#9da5b4"), faint: ui.Hex("#707a8c"),
+		accent: ui.Hex("#ffcc66"), accentDim: ui.RGBA(255, 204, 102, 0.55),
+		line: ui.RGBA(255, 255, 255, 0.04), selection: ui.RGBA(112, 133, 160, 0.35),
+		gutter: ui.Hex("#707a8c"), gutterNow: ui.Hex("#cbccc6"),
+		status: ui.Hex("#191e2a"), statusFg: ui.Hex("#9da5b4"),
+		modified: ui.Hex("#ffcc66"), danger: ui.Hex("#f28779"),
+		match: ui.RGBA(255, 204, 102, 0.2), matchNow: ui.RGBA(255, 204, 102, 0.4), matchRing: ui.RGBA(255, 204, 102, 0.85),
+		guide: ui.RGBA(203, 204, 198, 0.08), guideNow: ui.RGBA(203, 204, 198, 0.25),
+		bracket: ui.RGBA(203, 204, 198, 0.3), word: ui.RGBA(203, 204, 198, 0.09), shadow: ui.RGBA(0, 0, 0, 0.4),
+		added: ui.Hex("#bae67e"), changed: ui.Hex("#73d0ff"), removed: ui.Hex("#f28779"),
+		fill: ui.Hex("#ffcc66"), fillText: ui.Hex("#1f2430"),
+		dangerFill: ui.Hex("#f28779"), dangerText: ui.Hex("#1f2430"),
+		surface: ui.Hex("#292f3b"), surfaceHover: ui.Hex("#343b49"), surfacePressed: ui.Hex("#3e4858"),
+		scrollbar: ui.RGBA(203, 204, 198, 0.18), inverse: ui.Hex("#343b49"), inverseText: ui.Hex("#cbccc6"),
+		ansi: [16]ui.Color{
+			ui.Hex("#191e2a"), ui.Hex("#f28779"), ui.Hex("#bae67e"), ui.Hex("#ffd580"),
+			ui.Hex("#73d0ff"), ui.Hex("#d4bfff"), ui.Hex("#95e6cb"), ui.Hex("#cbccc6"),
+			ui.Hex("#707a8c"), ui.Hex("#f28779"), ui.Hex("#bae67e"), ui.Hex("#ffd580"),
+			ui.Hex("#73d0ff"), ui.Hex("#d4bfff"), ui.Hex("#95e6cb"), ui.Hex("#ffffff"),
+		},
+	}
+	p.fillHover, p.fillPressed = p.fill.Mix(white, 0.1), p.fill.Mix(black, 0.15)
+	s := &p.syntax
+	s[highlight.Plain] = p.text
+	s[highlight.Keyword] = ui.Hex("#ffa759")
+	s[highlight.Type] = ui.Hex("#73d0ff")
+	s[highlight.Function] = ui.Hex("#ffd580")
+	s[highlight.String] = ui.Hex("#bae67e")
+	s[highlight.Number] = ui.Hex("#d4bfff")
+	s[highlight.Comment] = ui.Hex("#707a8c")
+	s[highlight.Operator] = ui.Hex("#f29e74")
+	s[highlight.Punctuation] = ui.Hex("#cbccc6")
+	s[highlight.Constant] = ui.Hex("#d4bfff")
+	s[highlight.Builtin] = ui.Hex("#ffcc66")
+	s[highlight.Tag] = ui.Hex("#5ccfe6")
+	s[highlight.Attribute] = ui.Hex("#ffd580")
+	s[highlight.Variable] = p.text
+	s[highlight.Heading] = ui.Hex("#73d0ff")
+	s[highlight.Deleted] = p.removed
+	s[highlight.Inserted] = p.added
+	return p
+}
+
 // purpleGoldPalette is Purple Gold, always dark: Porphyry, the emperor's
 // purple set in gold mosaic. Tyrian chrome around a deep purple editor, a
 // Tyrian status bar lettered in gold, and gold leaf for the accent and the
@@ -1388,6 +1437,7 @@ var (
 	cursorLightPal = cursorLightPalette().derive()
 	cursorDarkPal  = cursorDarkPalette().derive()
 
+	ayuMiragePal  = ayuMiragePalette().derive()
 	purpleGoldPal = purpleGoldPalette().derive()
 
 	pumpkinPal    = pumpkinPalette().derive()
@@ -1399,7 +1449,7 @@ var (
 
 // The Themes of the settings beside Mayoi's own, "": The Matrix, Purple
 // Gold, the Halloween themes Jack-o'-Lantern, Witch's Brew and Blood
-// Moon, and GTA VI, which are always dark, and Claude, Qoder, Grok Bot and Cursor,
+// Moon, GTA VI and Ayu Mirage, which are always dark, and Claude, Qoder, Grok Bot and Cursor,
 // light or dark as the Appearance is.
 const (
 	themeMatrix     = "matrix"
@@ -1407,6 +1457,7 @@ const (
 	themeQoder      = "qoder"
 	themeGrokBot    = "grokbot"
 	themeCursor     = "cursor"
+	themeAyuMirage  = "ayumirage"
 	themePurpleGold = "purplegold"
 	themePumpkin    = "pumpkin"
 	themeWitchsBrew = "witchsbrew"
@@ -1420,7 +1471,7 @@ func alwaysDark(theme string) bool {
 		return true
 	}
 	switch theme {
-	case themeMatrix, themePurpleGold, themePumpkin, themeWitchsBrew, themeBloodMoon, themeGTAVI:
+	case themeMatrix, themeAyuMirage, themePurpleGold, themePumpkin, themeWitchsBrew, themeBloodMoon, themeGTAVI:
 		return true
 	}
 	return false
@@ -1451,6 +1502,8 @@ func paletteFor(theme string, dark bool) *palette {
 		return cursorDarkPal
 	case theme == themeCursor:
 		return cursorLightPal
+	case theme == themeAyuMirage:
+		return ayuMiragePal
 	case theme == themePurpleGold:
 		return purpleGoldPal
 	case theme == themePumpkin:

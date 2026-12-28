@@ -814,6 +814,16 @@ func (msgs Messages) ThemeAboutClaude() string {
 	return Catalog.Format(msgs.locale, "themeAboutClaude", nil)
 }
 
+// ThemeAboutAyuMirage says "Blue-grey surfaces with warm Ayu colors"
+// in the language the app shows.
+func ThemeAboutAyuMirage() string { return In(i18n.Locale()).ThemeAboutAyuMirage() }
+
+// ThemeAboutAyuMirage says "Blue-grey surfaces with warm Ayu colors"
+// in the language of msgs.
+func (msgs Messages) ThemeAboutAyuMirage() string {
+	return Catalog.Format(msgs.locale, "themeAboutAyuMirage", nil)
+}
+
 // ThemeAboutCursor says "Cursor's greys, with its blue"
 // in the language the app shows.
 func ThemeAboutCursor() string { return In(i18n.Locale()).ThemeAboutCursor() }
