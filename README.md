@@ -11,6 +11,13 @@ Tea is a fork of [Mayoi](https://github.com/sorrycc/Mayoi), originally created b
 
 https://github.com/user-attachments/assets/673e7907-2b2c-4ed6-9093-1ba9633cd61c
 
+## What's new in Tea
+
+- **Send to terminal:** Send the selected code's file and line information to the active terminal for AI agents, inspired by Zed.
+- **Multi-root workspaces:** Open multiple project folders in one workspace, and save or reopen them using workspace files.
+- **Ayu Mirage:** Choose the Ayu Mirage color theme.
+- **Outline:** Navigate symbols in the active editor from the Explorer's collapsible Outline section.
+
 ## Features
 
 - **Editor:** tabs, Chroma syntax highlighting, indent guides, sticky scroll, breadcrumbs and word wrap
