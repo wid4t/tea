@@ -501,12 +501,14 @@ func TestExplorerMarksLinks(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.WriteFile(hs.path("real/inner/a.go"), []byte("package a\n"), 0o644)
-	if err := os.Symlink("real", hs.path("dir")); err != nil {
+	if err := os.Symlink(hs.path("real"), hs.path("dir")); err != nil {
 		t.Skip(err)
 	}
-	os.Symlink(filepath.Join("real", "inner", "a.go"), hs.path("file"))
+	if err := os.Symlink(hs.path("real/inner/a.go"), hs.path("file")); err != nil {
+		t.Fatal(err)
+	}
 	hs.a.openFolder(hs.root)
-	hs.until("the links", func() bool { return hs.tt.HasText("file") })
+	hs.until("the links", func() bool { return hs.a.tree.Loaded(hs.root) })
 	a := hs.a
 	if !a.chainLink(hs.path("dir"), hs.path("dir")) || !a.chainLink(hs.path("file"), hs.path("file")) {
 		t.Fatal("a link is not marked")
