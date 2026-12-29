@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	gitpkg "mayoi/internal/git"
+	gitpkg "tea/internal/git"
 )
 
 func TestCommitToolsMenuAndComparison(t *testing.T) {

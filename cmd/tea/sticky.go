@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
+	"tea/internal/highlight"
 )
 
 // maxSticky is the most lines that stick at the top of the editor, and

@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // sidebarOutline lists symbols of the editor currently shown beside the Explorer.

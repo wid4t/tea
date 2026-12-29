@@ -7,9 +7,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // holdReads has fetch wait until the release it returns, which the test

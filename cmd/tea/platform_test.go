@@ -14,11 +14,11 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/keymap"
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
+	"tea/internal/git"
+	"tea/internal/keymap"
+	"tea/internal/plugin"
+	"tea/internal/remote"
+	"tea/internal/settings"
 )
 
 // TestMain runs the tests with macOS's keys and names, which they are

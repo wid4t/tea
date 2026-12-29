@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 func TestPRKey(t *testing.T) {

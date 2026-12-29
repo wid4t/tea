@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // settleIgnored waits for the tree to know that Git ignores paths.

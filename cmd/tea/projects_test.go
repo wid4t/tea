@@ -19,9 +19,9 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // findProjectLogo is the first favicon or logo file in dir, or "" when it

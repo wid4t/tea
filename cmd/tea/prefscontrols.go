@@ -12,9 +12,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // The controls of the settings window beyond the theme's widgets: the

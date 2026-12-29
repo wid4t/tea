@@ -8,7 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func TestAIChatMention(t *testing.T) {

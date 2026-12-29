@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
+	"tea/internal/bg"
 )
 
 // ghAvatarPx is how many pixels across the pictures of people on GitHub

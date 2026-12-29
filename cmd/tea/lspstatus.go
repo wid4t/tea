@@ -14,11 +14,11 @@ import (
 	"strconv"
 	"strings"
 
-	"mayoi/internal/lsp"
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/lsp"
+	"tea/internal/plugin"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // What a person sees of the language servers of a folder: Show Language

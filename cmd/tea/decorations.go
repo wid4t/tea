@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/linediff"
+	"tea/internal/linediff"
 )
 
 // decorations are what the editor paints around the text of the lines in

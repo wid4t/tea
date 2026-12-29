@@ -8,9 +8,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // A file or a folder of the explorer is renamed in its row, as in VS Code

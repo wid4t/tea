@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"testing"
 
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 // While gh lists the pull requests, the box shows shapes of four rows, as

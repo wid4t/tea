@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
+	"tea/internal/bg"
+	"tea/internal/remote"
 )
 
 // livePathsIn are the bare paths of files in src[s:e], as byte offsets:

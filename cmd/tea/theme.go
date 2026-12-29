@@ -12,8 +12,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/settings"
+	"tea/internal/highlight"
+	"tea/internal/settings"
 )
 
 // palette is Mayoi's look: the colors of its chrome, of the code and of

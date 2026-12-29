@@ -9,7 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // liveCell is the cell of a table that Live Preview edits in place, in

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // moveRowAt is the middle of the explorer's row showing name, which the

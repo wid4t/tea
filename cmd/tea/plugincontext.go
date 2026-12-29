@@ -5,7 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"mayoi/internal/plugin"
+	"tea/internal/plugin"
 )
 
 var pluginWindowSeq atomic.Uint64

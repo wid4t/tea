@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // Every language labels every command, the same commands as English.

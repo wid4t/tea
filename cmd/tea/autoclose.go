@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
+	"tea/internal/highlight"
 )
 
 // The editor closes the brackets and quotes typed: an opening one puts

@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // crossFade is how a tab's cross comes and goes with the pointer.

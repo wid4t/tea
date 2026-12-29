@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // gitState is what the window knows of the Git work tree its folder is

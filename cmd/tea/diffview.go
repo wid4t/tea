@@ -16,13 +16,13 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/highlight"
-	"mayoi/internal/linediff"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/highlight"
+	"tea/internal/linediff"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // diffBase is what a diff compares: which version of a file with which.

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/settings"
-	"mayoi/internal/usage"
+	"tea/internal/settings"
+	"tea/internal/usage"
 )
 
 func TestReportUsage(t *testing.T) {

@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
+	"tea/internal/remote"
+	"tea/internal/vfs"
 )
 
 // Repo is a Git work tree. Root is spelled as the folder it was found

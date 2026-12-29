@@ -20,10 +20,10 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // With terminalBackend "hc", a terminal's shell runs in a terminal of
@@ -63,6 +63,7 @@ func setHCConfig(p settings.Prefs) {
 var hcRun = func(args ...string) ([]byte, error) {
 	var stderr bytes.Buffer
 	cmd := exec.Command(cmp.Or(hcPath(), "hc"), args...)
+	remote.HideWindow(cmd)
 	if env := hcEnv(); len(env) > 0 {
 		cmd.Env = append(os.Environ(), env...)
 	}

@@ -2,9 +2,9 @@ package main
 
 import (
 	"fmt"
-	"mayoi/locales"
 	"sort"
 	"strings"
+	"tea/locales"
 	"time"
 
 	"github.com/egoist/mygo/ui"

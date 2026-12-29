@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 // explorerRowOf returns the row of the explorer showing path, -1 for none.

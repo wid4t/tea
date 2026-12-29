@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/highlight"
+	"tea/internal/highlight"
 )
 
 const exampleGrammar = `<lexer><config><name>Example</name><alias>json</alias></config><rules><state name="root"><rule pattern="word"><token type="Keyword"/></rule></state></rules></lexer>`

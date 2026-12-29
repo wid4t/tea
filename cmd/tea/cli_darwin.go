@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mayoi/internal/cli"
+	"tea/internal/cli"
 
 	"github.com/egoist/mygo"
 )

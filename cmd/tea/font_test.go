@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // The code's font follows the settings' preferences as they change, and

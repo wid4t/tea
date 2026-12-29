@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func TestSidebarOutlineResize(t *testing.T) {

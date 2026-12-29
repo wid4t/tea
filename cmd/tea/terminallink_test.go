@@ -11,8 +11,8 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
+	"tea/internal/plugin"
+	"tea/internal/remote"
 )
 
 func TestTerminalLinkOpensFile(t *testing.T) {

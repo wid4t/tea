@@ -8,8 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // collectContext follows the empty-comment path without a pointer.

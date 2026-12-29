@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/settings"
+	"tea/locales"
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"

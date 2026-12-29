@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func editorTerminalMenu(t *testing.T, hs *harness, d *editor) {

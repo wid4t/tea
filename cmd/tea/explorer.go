@@ -8,9 +8,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // explorerTree is the visible tree. A compact row keeps the last folder's

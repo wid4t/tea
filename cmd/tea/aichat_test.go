@@ -9,8 +9,8 @@ import (
 
 	sdk "github.com/coder/acp-go-sdk"
 
-	"mayoi/internal/acp"
-	"mayoi/internal/settings"
+	"tea/internal/acp"
+	"tea/internal/settings"
 )
 
 type initialOptionsClient struct {

@@ -3,8 +3,8 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"mayoi/internal/plugin"
-	"mayoi/locales"
+	"tea/internal/plugin"
+	"tea/locales"
 )
 
 type pluginTextOptions struct {

@@ -11,9 +11,9 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 // issueHandoffs are the prompts of issues Work on Issue made a worktree

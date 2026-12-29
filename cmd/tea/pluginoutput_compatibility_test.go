@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/highlight"
+	"tea/internal/highlight"
 )
 
 func TestPluginOutputLegacyCompatibility(t *testing.T) {

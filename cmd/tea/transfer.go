@@ -12,9 +12,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // transfer is a copy to or from a host running in the background, which

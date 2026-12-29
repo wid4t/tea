@@ -8,9 +8,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/keymap"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // Fractional window zoom scales the rail and sidebar together, and their

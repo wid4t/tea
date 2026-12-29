@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 // commitsOf makes commits from lines of "hash parent…", newest first.

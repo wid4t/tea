@@ -9,9 +9,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/fold"
-	"mayoi/internal/highlight"
-	"mayoi/internal/keymap"
+	"tea/internal/fold"
+	"tea/internal/highlight"
+	"tea/internal/keymap"
 )
 
 // Code folding: the runs of lines a document folds are found off the main

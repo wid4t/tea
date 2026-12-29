@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/agents"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // The sidebar's width, whether it is closed and the scope of the Sessions

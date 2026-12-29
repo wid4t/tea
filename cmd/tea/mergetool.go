@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/vfs"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/vfs"
 )
 
 // mergeSources are the files of a merge a tool hands over: the two

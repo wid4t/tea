@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"

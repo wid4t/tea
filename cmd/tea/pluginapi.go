@@ -16,12 +16,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/cli"
-	"mayoi/internal/mon"
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/internal/workspace"
+	"tea/internal/cli"
+	"tea/internal/mon"
+	"tea/internal/plugin"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/internal/workspace"
 )
 
 // The calls plugins make to the app: plugin.Host's Call. Each runs on a

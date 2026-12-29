@@ -9,12 +9,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/symbols"
-	"mayoi/internal/vfs"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/symbols"
+	"tea/internal/vfs"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // crumb is a part of a file's path as the breadcrumbs show it: its name,

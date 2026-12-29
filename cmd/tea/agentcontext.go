@@ -5,8 +5,8 @@ import (
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/linediff"
-	"mayoi/locales"
+	"tea/internal/linediff"
+	"tea/locales"
 )
 
 // editorGutterWidth reserves an action lane clear of numbers and Git marks.

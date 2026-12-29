@@ -12,8 +12,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/claudetheme"
-	"mayoi/internal/settings"
+	"tea/internal/claudetheme"
+	"tea/internal/settings"
 )
 
 // wait waits until the sync has nothing more to do.

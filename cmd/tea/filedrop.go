@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 
 	mtransfer "github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"

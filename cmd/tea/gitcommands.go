@@ -2,7 +2,7 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 // Window commands target the selected repository. Repository controls and

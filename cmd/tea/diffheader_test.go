@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 // Long paths must not draw through the counts, or beyond the column,

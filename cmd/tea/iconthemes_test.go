@@ -5,8 +5,8 @@ import (
 	"runtime"
 	"testing"
 
-	"mayoi/internal/git"
-	"mayoi/internal/settings"
+	"tea/internal/git"
+	"tea/internal/settings"
 )
 
 const iconsPlugin = `{

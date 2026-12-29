@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func TestLSPFormatTimeout(t *testing.T) {

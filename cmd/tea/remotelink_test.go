@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 
 	"github.com/egoist/mygo/ui"
 )

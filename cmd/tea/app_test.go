@@ -4,16 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"image/png"
-	"mayoi/internal/bg"
-	"mayoi/internal/mon"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
 	"strings"
+	"tea/internal/bg"
+	"tea/internal/mon"
+	"tea/internal/remote"
+	"tea/internal/settings"
 	"testing"
 	"time"
 
@@ -388,7 +388,7 @@ func backgroundStacks() string {
 	buf = buf[:runtime.Stack(buf, true)]
 	var jobs []string
 	for _, g := range strings.Split(string(buf), "\n\n") {
-		if strings.Contains(g, "mayoi/internal/bg.") {
+		if strings.Contains(g, "tea/internal/bg.") {
 			jobs = append(jobs, g)
 		}
 	}

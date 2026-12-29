@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/locales"
+	"tea/locales"
 )
 
 type scmSection int

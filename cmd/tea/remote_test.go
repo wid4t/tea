@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/cli"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/cli"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/mon"
+	"tea/internal/mon"
 )
 
 // fakeGateway is Mon's AI gateway, answering each request with the

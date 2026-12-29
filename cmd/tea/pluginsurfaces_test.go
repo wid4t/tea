@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	bundled "mayoi/plugins"
+	bundled "tea/plugins"
 )
 
 // withBundled starts the plugins Mayoi comes with over a folder that has

@@ -11,11 +11,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/acp"
-	"mayoi/internal/lsp"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/internal/workspace"
+	"tea/internal/acp"
+	"tea/internal/lsp"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/internal/workspace"
 )
 
 type aiChatAttachment struct {

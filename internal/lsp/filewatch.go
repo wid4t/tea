@@ -13,7 +13,7 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"mayoi/internal/workspace"
+	"tea/internal/workspace"
 )
 
 const watchedFiles = "workspace/didChangeWatchedFiles"

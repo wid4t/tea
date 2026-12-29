@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/mon"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/mon"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 func TestKeepCrashes(t *testing.T) {

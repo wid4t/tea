@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/plugin"
+	"tea/internal/agents"
+	"tea/internal/plugin"
 )
 
 // The agents plugins add, as plugin.json's contributes.agents declares

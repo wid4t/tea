@@ -6,8 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // pickItem is an item of a plugin's pick box.

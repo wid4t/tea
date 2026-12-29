@@ -2,11 +2,11 @@ package main
 
 import (
 	"errors"
-	"mayoi/internal/git"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
 	"os"
+	"tea/internal/git"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // Opening an existing checkout never changes the branch in either worktree.

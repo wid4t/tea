@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
+	"tea/internal/remote"
+	"tea/internal/vfs"
 )
 
 // shellDir is the folder a terminal's shell is in. A slash path the shell

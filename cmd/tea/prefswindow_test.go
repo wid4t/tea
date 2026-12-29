@@ -13,9 +13,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/keymap"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // prefsHarness is the settings window over the window of a harness, in

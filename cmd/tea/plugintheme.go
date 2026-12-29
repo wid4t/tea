@@ -9,10 +9,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/keymap"
-	"mayoi/internal/plugin"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/internal/keymap"
+	"tea/internal/plugin"
+	"tea/locales"
 )
 
 // The themes plugins contribute: a palette in JSON, over one of Mayoi's,

@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // TestUpdateIndicator: a new version shows in the status bar and on the

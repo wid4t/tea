@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/plugin"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // startServer starts the server of id in root, as a document opening

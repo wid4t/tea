@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"mayoi/internal/workspace"
+	"tea/internal/workspace"
 )
 
 // pluginSeen is what the plugins were last told of a window: each

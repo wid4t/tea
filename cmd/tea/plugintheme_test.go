@@ -8,7 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
+	"tea/internal/highlight"
 )
 
 const nightPlugin = `{

@@ -8,8 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/symbols"
-	"mayoi/locales"
+	"tea/internal/symbols"
+	"tea/locales"
 )
 
 // headingsDoc has headings nested three deep, and enough text between

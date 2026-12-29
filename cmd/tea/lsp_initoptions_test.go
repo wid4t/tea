@@ -10,7 +10,7 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"mayoi/internal/plugin"
+	"tea/internal/plugin"
 )
 
 // The initializationOptions of settings.json lay over a server's own as a

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
+	"tea/internal/remote"
+	"tea/internal/vfs"
 )
 
 func mkfiles(t *testing.T, root string, files ...string) {

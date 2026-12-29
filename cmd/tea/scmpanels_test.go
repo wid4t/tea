@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 func settleScmPanels(t *testing.T, hs *harness) {

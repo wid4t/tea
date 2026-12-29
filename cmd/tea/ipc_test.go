@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/cli"
+	"tea/internal/bg"
+	"tea/internal/cli"
 )
 
 // A command acts on the project whose folder holds the directory it ran

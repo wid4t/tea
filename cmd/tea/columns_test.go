@@ -3,11 +3,11 @@ package main
 import (
 	"fmt"
 	"image"
-	"mayoi/internal/settings"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"tea/internal/settings"
 	"testing"
 	"time"
 

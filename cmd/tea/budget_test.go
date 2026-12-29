@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 // budgetFrames is how many frames each budget takes the median of.

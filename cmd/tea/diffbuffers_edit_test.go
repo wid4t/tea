@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func bufferEditHarness(t *testing.T, left, right string) (*harness, *diffView, [2]*colTab) {

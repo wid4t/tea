@@ -10,9 +10,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // mergeFile is a file of the command that stopped for conflicts: in

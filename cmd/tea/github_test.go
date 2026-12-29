@@ -14,9 +14,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/git"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // ghOverviewFixture is a repository's issues and pull requests as GitHub

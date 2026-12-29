@@ -15,10 +15,10 @@ import (
 	sdk "github.com/coder/acp-go-sdk"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/acp"
-	"mayoi/internal/linediff"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/acp"
+	"tea/internal/linediff"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // aiChat is the state of the AI Chat pane: the ACP client, the session,

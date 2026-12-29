@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 // prViewFixture is a pull request as gh tells of it in the tests: open,

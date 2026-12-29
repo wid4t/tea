@@ -10,11 +10,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/vfs"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/vfs"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // worktreePicker is the box that switches worktrees: the checkouts of the

@@ -3,8 +3,8 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/locales"
 )
 
 // A tab of a file goes to another project of the rail: dropped on its

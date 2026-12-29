@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 // RecordsFile is the file in the plugins folder where Mayoi notes where

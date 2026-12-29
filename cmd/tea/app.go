@@ -15,15 +15,15 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/highlight"
-	"mayoi/internal/keymap"
-	"mayoi/internal/mon"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/highlight"
+	"tea/internal/keymap"
+	"tea/internal/mon"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // remoteIndexEvery is the least time between two listings of the files of

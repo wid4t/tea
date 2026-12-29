@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/git"
+	"tea/internal/agents"
+	"tea/internal/git"
 )
 
 func TestWithoutCoAuthorLines(t *testing.T) {

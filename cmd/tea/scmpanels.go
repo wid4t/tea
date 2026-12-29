@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/locales"
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"

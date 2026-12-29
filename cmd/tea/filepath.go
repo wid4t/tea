@@ -5,7 +5,7 @@ import (
 	"runtime"
 	"strings"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 // sameDocumentPath compares spellings without touching the filesystem on

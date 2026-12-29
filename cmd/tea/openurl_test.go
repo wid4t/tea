@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/cli"
+	"tea/internal/cli"
 )
 
 func TestOpenURLTargetQuery(t *testing.T) {

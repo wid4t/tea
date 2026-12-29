@@ -10,9 +10,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/agents"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // A row's menu archives its session, which leaves the list, after the

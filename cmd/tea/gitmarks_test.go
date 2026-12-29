@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/linediff"
+	"tea/internal/linediff"
 )
 
 func TestGitMarksFollowEdits(t *testing.T) {

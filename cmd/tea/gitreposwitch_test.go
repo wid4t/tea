@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	gitpkg "mayoi/internal/git"
+	gitpkg "tea/internal/git"
 )
 
 // Wait without drawing a frame: the old result must remain queued until

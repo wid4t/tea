@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 // A diff whose files went down to fewer than those near its view, as when

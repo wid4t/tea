@@ -11,9 +11,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // sidebar is the explorer, the workspace's files in a tree, or the

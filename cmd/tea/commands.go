@@ -10,11 +10,11 @@ import (
 	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
-	"mayoi/internal/lsp"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/keymap"
+	"tea/internal/lsp"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // command is something the menus, their shortcuts and the command

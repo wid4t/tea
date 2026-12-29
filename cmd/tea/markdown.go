@@ -19,11 +19,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/highlight"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/highlight"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"

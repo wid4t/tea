@@ -1,13 +1,13 @@
 package main
 
 import (
-	"mayoi/internal/remote"
-	"mayoi/locales"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"tea/internal/remote"
+	"tea/locales"
 	"time"
 	"unicode"
 	"unicode/utf8"

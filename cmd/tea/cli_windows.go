@@ -5,7 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"mayoi/internal/cli"
+	"tea/internal/cli"
 
 	"github.com/egoist/mygo"
 	"golang.org/x/sys/windows"

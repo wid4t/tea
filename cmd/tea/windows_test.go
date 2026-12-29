@@ -8,11 +8,11 @@ import (
 	"slices"
 	"testing"
 
-	"mayoi/internal/cli"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/cli"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/internal/workspace"
+	"tea/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"

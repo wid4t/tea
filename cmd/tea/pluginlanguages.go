@@ -7,8 +7,8 @@ import (
 
 	"github.com/alecthomas/chroma/v2"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/plugin"
+	"tea/internal/highlight"
+	"tea/internal/plugin"
 )
 
 // resolvePluginLanguage finds a language by its name: one the plugin

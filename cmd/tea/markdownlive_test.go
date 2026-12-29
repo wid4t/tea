@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // liveParse parses s for Live Preview, without pictures.

@@ -15,9 +15,9 @@ import (
 	"github.com/alecthomas/chroma/v2"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/plugin"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/plugin"
+	"tea/locales"
 )
 
 // handlerRef is a function of a plugin's, as its tree names it: the

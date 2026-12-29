@@ -14,7 +14,7 @@ import (
 	"regexp"
 	"strings"
 
-	"mayoi/internal/keymap"
+	"tea/internal/keymap"
 )
 
 // ManifestFile is the name of a plugin's manifest in its folder.

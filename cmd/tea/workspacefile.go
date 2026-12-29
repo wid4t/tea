@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/workspace"
+	"tea/internal/remote"
+	"tea/internal/workspace"
 )
 
 type workspaceFile struct {

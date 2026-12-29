@@ -14,8 +14,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	gitpkg "mayoi/internal/git"
-	"mayoi/locales"
+	gitpkg "tea/internal/git"
+	"tea/locales"
 )
 
 // name is a region's ranges, as the tests read them.

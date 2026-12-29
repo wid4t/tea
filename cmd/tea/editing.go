@@ -8,8 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/locales"
 )
 
 // indentStyle is how a document indents: with tabs, or with size spaces.

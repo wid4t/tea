@@ -9,12 +9,12 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/git"
-	"mayoi/internal/highlight"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/agents"
+	"tea/internal/git"
+	"tea/internal/highlight"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // column is a column of the editor area: its tabs, and the one it shows.

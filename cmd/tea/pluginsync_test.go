@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"mayoi/internal/plugin"
+	"tea/internal/plugin"
 )
 
 func TestPluginSyncAsksBeforeInstalling(t *testing.T) {

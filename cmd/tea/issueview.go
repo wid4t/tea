@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // issueView is the tab of an issue, or of the conversation of a pull

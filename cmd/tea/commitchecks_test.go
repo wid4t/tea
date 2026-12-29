@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 func TestCommitChecksDue(t *testing.T) {

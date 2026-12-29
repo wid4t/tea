@@ -25,11 +25,11 @@ import (
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/image/draw"
 
-	"mayoi/internal/cloudsync"
-	"mayoi/internal/keymap"
-	"mayoi/internal/mon"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/cloudsync"
+	"tea/internal/keymap"
+	"tea/internal/mon"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // monURL is Mon's, the account behind settings sync, or MAYOI_MON_URL's,

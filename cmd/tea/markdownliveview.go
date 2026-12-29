@@ -16,10 +16,10 @@ import (
 
 	"golang.org/x/text/width"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/highlight"
-	"mayoi/internal/linediff"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/highlight"
+	"tea/internal/linediff"
+	"tea/locales"
 )
 
 // liveState is a document's Live Preview: its parses, and the blocks it

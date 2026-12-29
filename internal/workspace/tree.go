@@ -18,9 +18,9 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/vfs"
 )
 
 // Hidden reports whether the file tree leaves an entry out.

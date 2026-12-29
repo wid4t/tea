@@ -5,8 +5,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // diffImageMode is how a diff shows the two versions of a picture: side

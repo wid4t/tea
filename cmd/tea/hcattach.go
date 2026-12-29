@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // View → Attach to Terminal in herdr-core… shows the terminals of

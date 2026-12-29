@@ -14,9 +14,9 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/agents"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // agentHome makes a home folder of a session of Claude Code in dir, and

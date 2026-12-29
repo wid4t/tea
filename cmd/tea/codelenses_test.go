@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/plugin"
+	"tea/internal/highlight"
+	"tea/internal/plugin"
 )
 
 const lensProbe = `import {commands, editor, languages, workspace, window} from "mayoi";

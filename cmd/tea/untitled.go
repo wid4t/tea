@@ -4,9 +4,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // untitledDir is the folder beside the settings that keeps the text of

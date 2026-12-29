@@ -1,13 +1,13 @@
 package git
 
 import (
-	"mayoi/internal/cli"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"tea/internal/cli"
 	"testing"
 )
 

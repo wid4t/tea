@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // settleShown waits for the file a diff showing one file at a time shows

@@ -11,12 +11,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/gitmarks"
-	"mayoi/internal/highlight"
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/gitmarks"
+	"tea/internal/highlight"
+	"tea/internal/plugin"
+	"tea/internal/settings"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // maxOpenBytes is the largest file the editor opens.

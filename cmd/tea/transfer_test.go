@@ -13,7 +13,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 // saveRemote writes a remote document in the background, then runs done,

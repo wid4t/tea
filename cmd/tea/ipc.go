@@ -3,9 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"mayoi/internal/cli"
-	"mayoi/internal/remote"
-	"mayoi/locales"
 	"os"
 	"path"
 	"path/filepath"
@@ -13,6 +10,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"tea/internal/cli"
+	"tea/internal/remote"
+	"tea/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"

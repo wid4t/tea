@@ -2,11 +2,11 @@ package main
 
 import (
 	"fmt"
-	"mayoi/internal/bg"
-	"mayoi/locales"
 	"regexp"
 	"sort"
 	"strings"
+	"tea/internal/bg"
+	"tea/locales"
 	"time"
 	"unicode/utf8"
 

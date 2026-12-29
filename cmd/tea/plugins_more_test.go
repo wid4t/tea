@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	bundled "mayoi/plugins"
+	bundled "tea/plugins"
 )
 
 const lintPlugin = `{

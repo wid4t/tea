@@ -4,8 +4,8 @@ import (
 	"os"
 	"slices"
 
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // Go Back and Go Forward: the places that jumps to other places left, as

@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/highlight"
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/agents"
+	"tea/internal/highlight"
+	"tea/internal/plugin"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // withPlugins starts the plugins of files, a folder each by name, for the

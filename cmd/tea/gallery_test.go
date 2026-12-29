@@ -20,10 +20,10 @@ import (
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/git"
-	"mayoi/internal/lsp"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/lsp"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // galleryThemes are the themes of the gallery, "" for Mayoi's own.

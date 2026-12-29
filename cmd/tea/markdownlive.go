@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"mayoi/internal/vfs"
+	"tea/internal/vfs"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/yuin/goldmark/ast"

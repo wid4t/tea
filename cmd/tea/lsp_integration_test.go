@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/lsp"
-	"mayoi/internal/plugin"
-	"mayoi/internal/vfs"
+	"tea/internal/lsp"
+	"tea/internal/plugin"
+	"tea/internal/vfs"
 )
 
 // An opt-in acceptance test for a real resolver and server, using the same

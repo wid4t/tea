@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mayoi/internal/vfs"
+	"tea/internal/vfs"
 
 	"github.com/yuin/goldmark/ast"
 )
