@@ -166,11 +166,11 @@ func (a *app) renamedInTree(to string, reselect bool) {
 func (a *app) treeRenameField(c *ui.Context, r *treeRename, lead string) func() {
 	p := a.pal
 	if lead != "" {
-		ui.Text(c, lead).FontSize(13).SingleLine().Shrink(1).TextColor(p.muted)
+		ui.Text(c, lead).Font(monoFallback(a.settings.FontFamily)).FontSize(a.settings.FontSize).FixedLineHeight(explorerSelectionRowH).SingleLine().Shrink(1).TextColor(p.muted)
 	}
 	// Where the label was, within the field's padding and border.
 	const padY, padX = 2, 4
-	in := a.textKeys(ui.TextInputBase(c.Key("tree-rename"), &r.draft)).FontSize(13).Grow(1).Shrink(1).MinWidth(40).
+	in := a.textKeys(ui.TextInputBase(c.Key("tree-rename"), &r.draft)).Font(monoFallback(a.settings.FontFamily)).FontSize(a.settings.FontSize).FixedLineHeight(explorerSelectionRowH).Grow(1).Shrink(1).MinWidth(40).
 		Padding(padY, padX).Margin(-padY-1, 0, -padY-1, -padX-1).Radius(4).Background(p.editor).
 		Border(1, p.accent).TextColor(p.text).Label(locales.RenameTitle())
 	switch {

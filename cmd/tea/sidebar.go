@@ -267,9 +267,10 @@ func (a *app) emptyFolder(c *ui.Context) {
 // how far each level of a tree indents, the Explorer's and Source
 // Control's, as tight as VS Code's.
 const (
-	titleSpacing = 0.6
-	explorerRowH = 21
-	treeStep     = 8
+	titleSpacing          = 0.6
+	explorerRowH          = 21
+	explorerSelectionRowH = 17
+	treeStep              = 8
 )
 
 // fitTitle returns the sidebar's title, or its short form when the title
@@ -377,6 +378,7 @@ func (a *app) fileTree(c *ui.Context) {
 	base := c.Theme()
 	quiet := *base
 	quiet.Accent, quiet.AccentText, quiet.SurfaceHover = p.active, p.text, p.hover
+	quiet.Radius = 0
 	c.SetTheme(&quiet)
 	var clicked, kept string
 	// picked is a row Shift or Cmd clicked, with pickMods, which chooses
@@ -399,7 +401,7 @@ func (a *app) fileTree(c *ui.Context) {
 		isDir := t.IsDir(path)
 		entry := view.rows[path]
 		name := entry.name
-		row := ui.Row(c).Grow(1).Gap(6).AlignItems(ui.Center).Height(explorerRowH)
+		row := ui.Row(c).Grow(1).Gap(6).AlignItems(ui.Center).Height(explorerSelectionRowH)
 		if entry.first != path {
 			// A long chain is cut off at the sidebar's edge.
 			row.Tooltip(t.Rel(path))
@@ -638,7 +640,7 @@ func (a *app) fileTree(c *ui.Context) {
 				}
 				return
 			}
-			label := ui.Text(c, name).FontSize(13).SingleLine().Shrink(1).TextColor(p.text)
+			label := ui.Text(c, name).Font(monoFallback(a.settings.FontFamily)).FontSize(a.settings.FontSize).FixedLineHeight(explorerSelectionRowH).SingleLine().Shrink(1).TextColor(p.text)
 			if a.chainLink(path, entry.first) {
 				linkMark(c, p)
 			}
@@ -671,7 +673,7 @@ func (a *app) fileTree(c *ui.Context) {
 			ui.Text(c, string(letter)).FontSize(11).FontWeight(600).Font(a.font.family).Padding(0, 4, 0, 0).
 				TextColor(gitColor(p, letter)).Shrink(0)
 		})
-	}).Grow(1).Padding(0, 6, 8, 6).Gap(0)
+	}).Grow(1).Padding(0, 0, 8, 0).Gap(0)
 	// A newly read chain may replace the chosen folder's row with its
 	// last folder. Keep the choice on that row, not a neighbor's index.
 	selection := ""

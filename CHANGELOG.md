@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Explorer and Outline labels now use the editor font and font size.
+
 ## 0.1.2
 
 - Launching Tea and running background commands no longer opens extra Command Prompt windows on Windows.

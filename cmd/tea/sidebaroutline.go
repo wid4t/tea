@@ -51,20 +51,21 @@ func (a *app) sidebarOutline(c *ui.Context) {
 	base := c.Theme()
 	quiet := *base
 	quiet.Accent, quiet.AccentText, quiet.SurfaceHover = p.active, p.text, p.hover
+	quiet.Radius = 0
 	c.SetTheme(&quiet)
 	a.outline.List.Selected = &a.outlineRow
 	out := ui.Outline(c.Key("sidebar-outline"), &a.outline, roots, func(int) []int { return nil }, func(i int) {
 		sym := syms[i]
-		row := ui.Row(c).Grow(1).Gap(6).AlignItems(ui.Center).Height(explorerRowH).Label(sym.Name)
+		row := ui.Row(c).Grow(1).Gap(6).AlignItems(ui.Center).Height(explorerSelectionRowH).Label(sym.Name)
 		if row.Clicked() {
 			clicked = i
 		}
 		row.Children(func() {
 			icon, col := a.symbolIcon(sym.Kind)
 			ui.Icon(c, icon).FontSize(14).TextColor(col)
-			ui.Text(c, sym.Name).FontSize(13).SingleLine().Shrink(1).TextColor(p.text)
+			ui.Text(c, sym.Name).Font(monoFallback(a.settings.FontFamily)).FontSize(a.settings.FontSize).FixedLineHeight(explorerSelectionRowH).SingleLine().Shrink(1).TextColor(p.text)
 		})
-	}).Height(0).Grow(1).MinHeight(0).Padding(0, 6, 8, 6).Gap(0)
+	}).Height(0).Grow(1).MinHeight(0).Padding(0, 0, 8, 0).Gap(0)
 	c.SetTheme(base)
 	if clicked < 0 && (out.Changed() || out.Submitted()) {
 		clicked = a.outlineRow

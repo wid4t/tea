@@ -220,7 +220,7 @@ func (a *app) explorerSelectionDraw(pt *ui.Painter, r ui.Rect, depth int) {
 		left -= float32(depth)*treeStep + gap
 	}
 	left -= pad
-	pt.Fill(ui.Rect{X: left, Y: r.Y - gap, W: r.X + r.W + pad - left, H: r.H + 2*gap}, a.pal.active, th.Radius)
+	pt.Fill(ui.Rect{X: left, Y: r.Y - gap, W: r.X + r.W + pad - left, H: r.H + 2*gap}, a.pal.active, 0)
 }
 
 // explorerSelectionInput takes what chooses several rows in a frame of the
