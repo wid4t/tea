@@ -118,7 +118,7 @@ func BenchmarkIdleFrameRepo(b *testing.B) {
 	hs.settle()
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		step(hs.tt)
 	}
 }
@@ -145,7 +145,7 @@ func BenchmarkBranchPickerFirstKey(b *testing.B) {
 	shut := func() { hs.tt.Key(0, ui.KeyEscape); hs.settle() }
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		b.StopTimer()
 		open()
 		b.StartTimer()

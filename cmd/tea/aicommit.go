@@ -136,12 +136,16 @@ func messagePrompt(diff string, staged, amend bool, branch, notes string, recent
 	if len(recent) > 0 {
 		b.WriteString("Recent commits, newest first:\n")
 		for _, s := range recent {
-			b.WriteString("- " + s + "\n")
+			b.WriteString("- ")
+			b.WriteString(s)
+			b.WriteByte('\n')
 		}
 		b.WriteString("\n")
 	}
 	if notes != "" {
-		b.WriteString("Notes from the author:\n" + notes + "\n\n")
+		b.WriteString("Notes from the author:\n")
+		b.WriteString(notes)
+		b.WriteString("\n\n")
 	}
 	switch {
 	case amend:

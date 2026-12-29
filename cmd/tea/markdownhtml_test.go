@@ -152,9 +152,9 @@ func TestMarkdownRemoteImages(t *testing.T) {
 	}()
 
 	path := filepath.Join(t.TempDir(), "readme.md")
-	src := []byte(fmt.Sprintf(`<p align="center"><a href="https://example.com"><img src="%[1]s/art.png" alt="Art"></a> <img src="%[1]s/badge" alt="build"> <img src="%[1]s/missing.png" alt="gone"></p>
+	src := fmt.Appendf(nil, `<p align="center"><a href="https://example.com"><img src="%[1]s/art.png" alt="Art"></a> <img src="%[1]s/badge" alt="build"> <img src="%[1]s/missing.png" alt="gone"></p>
 
-![Art again](%[1]s/art.png)`, srv.URL))
+![Art again](%[1]s/art.png)`, srv.URL)
 	// Without somewhere to tell, the parse fetches nothing.
 	parseMarkdown(src, path, "", nil)
 	if hits.Load() != 0 {

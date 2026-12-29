@@ -26,7 +26,9 @@ func runShellFixture() {
 	}
 	var b strings.Builder
 	for _, arg := range os.Args[1:] {
-		b.WriteString("[" + arg + "]")
+		b.WriteString("[")
+		b.WriteString(arg)
+		b.WriteString("]")
 	}
 	fmt.Printf("argv:%s:end\r\n", b.String())
 	io.Copy(io.Discard, os.Stdin)

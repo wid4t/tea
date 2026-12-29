@@ -485,7 +485,9 @@ func TestWordSpansMarkTheQuery(t *testing.T) {
 		var b strings.Builder
 		for _, sp := range spans {
 			if sp.Color == hit {
-				b.WriteString("[" + sp.Text + "]")
+				b.WriteString("[")
+				b.WriteString(sp.Text)
+				b.WriteString("]")
 			} else {
 				b.WriteString(sp.Text)
 			}

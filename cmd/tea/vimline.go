@@ -256,7 +256,8 @@ func vimRegexp(pattern string) (*regexp.Regexp, error) {
 				}
 			case '(', ')', '|', '+', '?', '{', '}':
 				if very {
-					b.WriteString(`\` + string(n))
+					b.WriteByte('\\')
+					b.WriteRune(n)
 				} else {
 					brace = brace || n == '{'
 					if n == '}' {
@@ -279,7 +280,8 @@ func vimRegexp(pattern string) (*regexp.Regexp, error) {
 				brace = false
 				b.WriteRune(r)
 			default:
-				b.WriteString(`\` + string(r))
+				b.WriteByte('\\')
+				b.WriteRune(r)
 			}
 		case '<', '>':
 			if very {
@@ -1000,7 +1002,9 @@ func vimTemplate(rep string) string {
 			i++
 			switch n := rs[i]; {
 			case n >= '0' && n <= '9':
-				b.WriteString("${" + string(n) + "}")
+				b.WriteString("${")
+				b.WriteRune(n)
+				b.WriteByte('}')
 			case n == 'n' || n == 'r':
 				b.WriteRune('\n')
 			case n == 't':

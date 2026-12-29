@@ -154,7 +154,8 @@ func snippetInsertion(d *editor, body string, vars map[string]string, s int) (st
 		case '\t':
 			b.WriteString(unit)
 		case '\n':
-			b.WriteString("\n" + indent)
+			b.WriteByte('\n')
+			b.WriteString(indent)
 		default:
 			b.WriteRune(r)
 		}

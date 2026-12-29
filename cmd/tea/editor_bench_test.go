@@ -27,7 +27,7 @@ func BenchmarkIdleFrame(b *testing.B) {
 	hs.settle()
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		step(hs.tt)
 	}
 }
@@ -74,7 +74,7 @@ func BenchmarkTypeFrame(b *testing.B) {
 	hs.settle()
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		hs.tt.Type("a")
 		step(hs.tt)
 	}
@@ -106,7 +106,7 @@ func BenchmarkWrapTypeFrame(b *testing.B) {
 	hs.settle()
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		hs.tt.Type("a")
 		step(hs.tt)
 	}
@@ -147,7 +147,7 @@ func BenchmarkCJKTypeFrame(b *testing.B) {
 	hs.settle()
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		hs.tt.Type("a")
 		step(hs.tt)
 	}

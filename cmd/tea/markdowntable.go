@@ -99,9 +99,12 @@ func tableCellEdit(line string, k int, text string) (start, end int, with string
 			t = text
 		}
 		if trailing {
-			b.WriteString(" " + t + " |")
+			b.WriteByte(' ')
+			b.WriteString(t)
+			b.WriteString(" |")
 		} else {
-			b.WriteString(" | " + t)
+			b.WriteString(" | ")
+			b.WriteString(t)
 		}
 	}
 	return end, end, b.String()

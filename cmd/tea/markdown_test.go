@@ -193,9 +193,15 @@ func TestMarkdownLinkifyAfterPunctuation(t *testing.T) {
 		var got strings.Builder
 		for _, r := range parseMarkdown([]byte(c.source), "", "", nil)[0].runs {
 			if r.link != "" && r.link == r.text {
-				got.WriteString("[" + r.text + "]")
+				got.WriteString("[")
+				got.WriteString(r.text)
+				got.WriteString("]")
 			} else if r.link != "" {
-				got.WriteString("[" + r.text + "](" + r.link + ")")
+				got.WriteString("[")
+				got.WriteString(r.text)
+				got.WriteString("](")
+				got.WriteString(r.link)
+				got.WriteString(")")
 			} else {
 				got.WriteString(r.text)
 			}
@@ -233,13 +239,21 @@ func TestMarkdownCJKEmphasis(t *testing.T) {
 		for _, r := range parseMarkdown([]byte(c.source), "", "", nil)[0].runs {
 			switch {
 			case r.bold:
-				got.WriteString("[b:" + r.text + "]")
+				got.WriteString("[b:")
+				got.WriteString(r.text)
+				got.WriteString("]")
 			case r.italic:
-				got.WriteString("[i:" + r.text + "]")
+				got.WriteString("[i:")
+				got.WriteString(r.text)
+				got.WriteString("]")
 			case r.strike:
-				got.WriteString("[s:" + r.text + "]")
+				got.WriteString("[s:")
+				got.WriteString(r.text)
+				got.WriteString("]")
 			case r.mark:
-				got.WriteString("[m:" + r.text + "]")
+				got.WriteString("[m:")
+				got.WriteString(r.text)
+				got.WriteString("]")
 			default:
 				got.WriteString(r.text)
 			}
@@ -259,7 +273,11 @@ func TestMarkdownFootnotes(t *testing.T) {
 		var s strings.Builder
 		for _, r := range b.runs {
 			if r.link != "" {
-				s.WriteString("[" + r.text + "](" + r.link + ")")
+				s.WriteString("[")
+				s.WriteString(r.text)
+				s.WriteString("](")
+				s.WriteString(r.link)
+				s.WriteString(")")
 			} else {
 				s.WriteString(r.text)
 			}
@@ -291,7 +309,9 @@ func TestMarkdownFootnoteLinks(t *testing.T) {
 	var body strings.Builder
 	body.WriteString("The start[^1].\n\n")
 	for i := range 80 {
-		body.WriteString("Paragraph " + strconv.Itoa(i) + ".\n\n")
+		body.WriteString("Paragraph ")
+		body.WriteString(strconv.Itoa(i))
+		body.WriteString(".\n\n")
 	}
 	body.WriteString("[^1]: The note.\n")
 	os.WriteFile(hs.path("notes.md"), []byte(body.String()), 0o644)
@@ -1448,7 +1468,9 @@ func TestMarkdownAnchorAndCopy(t *testing.T) {
 	var body strings.Builder
 	body.WriteString("[Go to the end](#the-end)\n\n")
 	for i := range 80 {
-		body.WriteString("Paragraph " + strconv.Itoa(i) + ".\n\n")
+		body.WriteString("Paragraph ")
+		body.WriteString(strconv.Itoa(i))
+		body.WriteString(".\n\n")
 	}
 	body.WriteString("## The End\n\n```go\nfunc main() {}\n```\n")
 	os.WriteFile(hs.path("long.md"), []byte(body.String()), 0o644)

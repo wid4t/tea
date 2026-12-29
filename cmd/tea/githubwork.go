@@ -10,10 +10,11 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/egoist/mygo/ui"
 	"tea/internal/bg"
 	"tea/internal/git"
 	"tea/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // issueHandoffs are the prompts of issues Work on Issue made a worktree
@@ -108,7 +109,9 @@ func issuePrompt(repo string, is *git.GHIssue, branch string) string {
 		fmt.Fprintf(&b, "Labels: %s\n", strings.Join(labels, ", "))
 	}
 	if body := strings.TrimSpace(is.Body); body != "" {
-		b.WriteString("\n" + body + "\n")
+		b.WriteByte('\n')
+		b.WriteString(body)
+		b.WriteByte('\n')
 	}
 	comments := is.Comments
 	if len(comments) > 10 {
@@ -290,7 +293,10 @@ func threadNotes(r *git.Repo, key, from, head string, ths []git.GHThread) []*rev
 			if author == "" {
 				author = "ghost"
 			}
-			b.WriteString("@" + author + ": " + strings.TrimSpace(c.Body))
+			b.WriteByte('@')
+			b.WriteString(author)
+			b.WriteString(": ")
+			b.WriteString(strings.TrimSpace(c.Body))
 		}
 		out = append(out, &reviewNote{path: path, commit: key, oldSide: th.OldSide, from: fromLine, to: to,
 			snippet: snippet, lines: slices.Clone(snippet), text: b.String(), outdated: th.Outdated, version: unfound, thread: th.ID})

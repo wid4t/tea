@@ -17,8 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
 	"tea/internal/git"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // budgetFrames is how many frames each budget takes the median of.
@@ -144,7 +145,8 @@ func TestBudgets(t *testing.T) {
 			var b strings.Builder
 			for i := range 200 {
 				if i%20 == 10 {
-					b.WriteString(strings.Repeat("测试长行", 600) + "\n")
+					b.WriteString(strings.Repeat("测试长行", 600))
+					b.WriteString("\n")
 				} else {
 					fmt.Fprintf(&b, "line %d\n", i)
 				}

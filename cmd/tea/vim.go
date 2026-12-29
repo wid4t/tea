@@ -115,7 +115,8 @@ func (v *vimState) pending() string {
 	var b strings.Builder
 	for _, r := range v.keys {
 		if r < ' ' {
-			b.WriteString("^" + string(r+'@'))
+			b.WriteByte('^')
+			b.WriteRune(r + '@')
 		} else {
 			b.WriteRune(r)
 		}

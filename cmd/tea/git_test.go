@@ -960,7 +960,7 @@ func TestDiffScrollsToTheFileChosen(t *testing.T) {
 	git("add", ".")
 	git("commit", "-qm", "files")
 	for i := range 30 {
-		os.WriteFile(hs.path(fmt.Sprintf("f%02d.txt", i)), []byte(fmt.Sprintf("one\n%d\nthree\n", i)), 0o644)
+		os.WriteFile(hs.path(fmt.Sprintf("f%02d.txt", i)), fmt.Appendf(nil, "one\n%d\nthree\n", i), 0o644)
 	}
 	git("add", "f05.txt")
 	os.WriteFile(hs.path("f05.txt"), []byte("one\nfive\nthree\nfour\n"), 0o644)
@@ -2500,7 +2500,9 @@ func TestDiffKeepsItsPlace(t *testing.T) {
 	for i := range 100 {
 		if i == 50 {
 			// A line that wraps, once the diff wraps its lines.
-			b.WriteString("\tprintln(\"" + strings.Repeat("fifty ", 60) + "\")\n")
+			b.WriteString("\tprintln(\"")
+			b.WriteString(strings.Repeat("fifty ", 60))
+			b.WriteString("\")\n")
 			continue
 		}
 		fmt.Fprintf(&b, "\tprintln(%d)\n", i)

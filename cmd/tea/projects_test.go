@@ -677,7 +677,7 @@ func BenchmarkRailFrame(b *testing.B) {
 		step(tt)
 	}
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		step(tt)
 	}
 }

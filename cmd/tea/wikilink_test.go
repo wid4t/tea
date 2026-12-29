@@ -68,7 +68,11 @@ func TestMarkdownWikiLinks(t *testing.T) {
 	var got strings.Builder
 	for _, r := range parseMarkdown([]byte(source), path, root, nil)[0].runs {
 		if r.link != "" {
-			got.WriteString("[" + r.text + "](" + r.link + ")")
+			got.WriteString("[")
+			got.WriteString(r.text)
+			got.WriteString("](")
+			got.WriteString(r.link)
+			got.WriteString(")")
 		} else {
 			got.WriteString(r.text)
 		}

@@ -782,7 +782,8 @@ func vimRegisterShown(text string) string {
 		case r == '\n':
 			b.WriteString("^J")
 		case r < ' ':
-			b.WriteString("^" + string(r+'@'))
+			b.WriteByte('^')
+			b.WriteRune(r + '@')
 		default:
 			b.WriteRune(r)
 		}

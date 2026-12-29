@@ -13,7 +13,9 @@ import (
 // wrapFile is a Go file with a long comment line among short ones.
 func wrapFile(n int) string {
 	var b strings.Builder
-	b.WriteString("package p\n\n// " + strings.Repeat("lorem ipsum dolor ", 40) + "end\n")
+	b.WriteString("package p\n\n// ")
+	b.WriteString(strings.Repeat("lorem ipsum dolor ", 40))
+	b.WriteString("end\n")
 	for i := range n {
 		fmt.Fprintf(&b, "func f%d() int {\n\treturn %d\n}\n", i, i)
 	}

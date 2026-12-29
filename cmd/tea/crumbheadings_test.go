@@ -353,7 +353,8 @@ func TestHeadingLabels(t *testing.T) {
 	}
 	var src strings.Builder
 	for _, c := range cases {
-		src.WriteString(c.src + "\n\ntext\n\n")
+		src.WriteString(c.src)
+		src.WriteString("\n\ntext\n\n")
 	}
 	src.WriteString("[ref]: https://a.example\n[collapsed]: https://b.example\n[shortcut]: <https://c.example>\n[^note]: a footnote\n")
 	snap := ui.NewTextBuffer(src.String()).Snapshot()

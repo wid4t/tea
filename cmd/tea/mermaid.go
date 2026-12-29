@@ -696,7 +696,9 @@ func mermaidSVG(svg string, st mermaidStyle) ([]byte, []mermaidText, error) {
 				inText--
 				continue
 			}
-			out.WriteString("</" + xmlName(t.Name) + ">")
+			out.WriteString("</")
+			out.WriteString(xmlName(t.Name))
+			out.WriteByte('>')
 		case xml.CharData:
 			if inText == 0 {
 				xmlEscapeTo(&out, string(t))

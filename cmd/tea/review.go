@@ -235,19 +235,25 @@ func formatReview(notes []*reviewNote, rel func(string) string) string {
 		if len(notes) > 1 {
 			fmt.Fprintf(&b, "%d. ", i+1)
 		}
-		b.WriteString(n.ref(rel) + "\n")
+		b.WriteString(n.ref(rel))
+		b.WriteByte('\n')
 		f := fence(n.snippet)
 		lang := "diff"
 		if !n.diff {
 			lang = strings.TrimPrefix(filepath.Ext(n.path), ".")
 		}
-		b.WriteString(f + lang + "\n")
+		b.WriteString(f)
+		b.WriteString(lang)
+		b.WriteByte('\n')
 		for _, l := range n.snippet {
-			b.WriteString(l + "\n")
+			b.WriteString(l)
+			b.WriteByte('\n')
 		}
-		b.WriteString(f + "\n")
+		b.WriteString(f)
+		b.WriteByte('\n')
 		if t := strings.TrimSpace(n.text); t != "" {
-			b.WriteString(t + "\n")
+			b.WriteString(t)
+			b.WriteByte('\n')
 		}
 	}
 	return strings.TrimSuffix(b.String(), "\n")

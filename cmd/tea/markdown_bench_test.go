@@ -31,7 +31,7 @@ func BenchmarkMarkdownParse(b *testing.B) {
 	b.ReportAllocs()
 	b.SetBytes(int64(len(src)))
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		parseMarkdown(src, path, "", nil, cache)
 	}
 }
@@ -52,7 +52,7 @@ func BenchmarkMarkdownIdleFrame(b *testing.B) {
 	hs, _ := benchMarkdownPreview(b)
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		step(hs.tt)
 	}
 }

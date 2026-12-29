@@ -221,7 +221,10 @@ func TestDiffOneFileCommit(t *testing.T) {
 	for _, name := range []string{"x.txt", "y.txt", "z.txt"} {
 		var b strings.Builder
 		for i := range 60 {
-			b.WriteString(name + " line " + strconv.Itoa(i) + "\n")
+			b.WriteString(name)
+			b.WriteString(" line ")
+			b.WriteString(strconv.Itoa(i))
+			b.WriteString("\n")
 		}
 		os.WriteFile(hs.path(name), []byte(b.String()), 0o644)
 		paths = append(paths, hs.path(name))

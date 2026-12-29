@@ -134,7 +134,7 @@ func BenchmarkDocumentURIMapping(b *testing.B) {
 	mappings := []PathMapping{{"file:///workspace", "file:///canonical"}}
 	b.ReportAllocs()
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		mapParameterValues("textDocument/didOpen", params, mappings)
 	}
 }

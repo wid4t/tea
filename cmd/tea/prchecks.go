@@ -7,10 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/ui"
 	"tea/internal/bg"
 	"tea/internal/git"
 	"tea/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // How many lines of a failed job's log go to the terminal, and how often
@@ -197,11 +198,17 @@ func formatCheckLog(ch git.Check, where string, log string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "The CI check %q failed on %s", ch.Title(), where)
 	if ch.Link != "" {
-		b.WriteString(": " + ch.Link)
+		b.WriteString(": ")
+		b.WriteString(ch.Link)
 	}
 	fmt.Fprintf(&b, "\nThe last %d lines of its log:\n", len(lines))
 	f := fence(lines)
-	b.WriteString(f + "\n" + log + "\n" + f + "\n")
+	b.WriteString(f)
+	b.WriteByte('\n')
+	b.WriteString(log)
+	b.WriteByte('\n')
+	b.WriteString(f)
+	b.WriteByte('\n')
 	return b.String()
 }
 

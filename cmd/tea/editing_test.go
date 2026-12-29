@@ -662,7 +662,8 @@ func lineOf(d *editor) int {
 func TestSwipeSidewaysAlongItsAxis(t *testing.T) {
 	var text strings.Builder
 	for range 200 {
-		text.WriteString(strings.Repeat("long line ", 40) + "\n")
+		text.WriteString(strings.Repeat("long line ", 40))
+		text.WriteString("\n")
 	}
 	hs, d := editHarness(t, "long.txt", text.String())
 	hs.tt.Move(400, 300)

@@ -19,7 +19,7 @@ func benchScm(b *testing.B, n int) *harness {
 	git("add", ".")
 	git("commit", "-qm", "many")
 	for i := range n {
-		os.WriteFile(hs.path(fmt.Sprintf("many/f%04d.go", i)), []byte(fmt.Sprintf("package many\n\nfunc f() {\n\tprintln(%d)\n}\n", i)), 0o644)
+		os.WriteFile(hs.path(fmt.Sprintf("many/f%04d.go", i)), fmt.Appendf(nil, "package many\n\nfunc f() {\n\tprintln(%d)\n}\n", i), 0o644)
 	}
 	hs.a.run("view.scm")
 	hs.settleGit()
@@ -32,7 +32,7 @@ func BenchmarkScmIdleFrame(b *testing.B) {
 	hs := benchScm(b, 2000)
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		step(hs.tt)
 	}
 }
@@ -58,7 +58,7 @@ func BenchmarkScmStatusFrame(b *testing.B) {
 	st := *hs.a.git.status
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		cp := st
 		hs.a.setStatus(&cp)
 		step(hs.tt)
@@ -104,7 +104,7 @@ func BenchmarkReviewLayout(b *testing.B) {
 	hs.settle()
 	b.ReportAllocs()
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		hs.a.review.gen++
 		step(hs.tt)
 	}

@@ -8,11 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/ui"
 	"tea/internal/bg"
 	"tea/internal/git"
 	"tea/internal/remote"
 	"tea/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // How often the GitHub view asks GitHub again: while it shows, and sooner
@@ -432,12 +433,21 @@ func (a *gitContext) githubSections(o *git.GHOverview) []ghSection {
 // number, title, author, branch, labels and assignees.
 func ghWords(it *git.GHItem) string {
 	var b strings.Builder
-	b.WriteString("#" + strconv.Itoa(it.Number) + " " + it.Title + " " + it.Author + " " + it.HeadRef)
+	b.WriteByte('#')
+	b.WriteString(strconv.Itoa(it.Number))
+	b.WriteByte(' ')
+	b.WriteString(it.Title)
+	b.WriteByte(' ')
+	b.WriteString(it.Author)
+	b.WriteByte(' ')
+	b.WriteString(it.HeadRef)
 	for _, l := range it.Labels {
-		b.WriteString(" " + l.Name)
+		b.WriteByte(' ')
+		b.WriteString(l.Name)
 	}
 	for _, as := range it.Assignees {
-		b.WriteString(" " + as)
+		b.WriteByte(' ')
+		b.WriteString(as)
 	}
 	return strings.ToLower(b.String())
 }

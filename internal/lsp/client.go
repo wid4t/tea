@@ -390,6 +390,9 @@ func (c *Client) logLines(r io.Reader) {
 			c.h.Log("debug", s.Text())
 		}
 	}
+	if err := s.Err(); err != nil && c.h.Log != nil {
+		c.h.Log("error", fmt.Sprintf("reading server stderr: %v", err))
+	}
 }
 
 // write waits as long as the server takes to read: a busy server may not read

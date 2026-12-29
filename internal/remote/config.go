@@ -3,6 +3,7 @@ package remote
 import (
 	"bufio"
 	"context"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -70,6 +71,9 @@ func readConfig(path, sshDir, home string, depth int, add func(string)) {
 				}
 			}
 		}
+	}
+	if err := sc.Err(); err != nil {
+		log.Printf("reading SSH config %q: %v", path, err)
 	}
 }
 

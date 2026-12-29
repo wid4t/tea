@@ -489,9 +489,12 @@ func (col *jsonlColumn) title() string {
 	for k, st := range col.path {
 		switch {
 		case st.item:
-			b.WriteString("[" + strconv.Itoa(st.index) + "]")
+			b.WriteByte('[')
+			b.WriteString(strconv.Itoa(st.index))
+			b.WriteByte(']')
 		case k > 0:
-			b.WriteString("." + st.key)
+			b.WriteByte('.')
+			b.WriteString(st.key)
 		default:
 			b.WriteString(st.key)
 		}
@@ -507,9 +510,11 @@ func pathID(path []jsonlStep) string {
 	var b strings.Builder
 	for _, st := range path {
 		if st.item {
-			b.WriteString("\x01" + strconv.Itoa(st.index))
+			b.WriteByte('\x01')
+			b.WriteString(strconv.Itoa(st.index))
 		} else {
-			b.WriteString("\x02" + st.key)
+			b.WriteByte('\x02')
+			b.WriteString(st.key)
 		}
 	}
 	return b.String()
