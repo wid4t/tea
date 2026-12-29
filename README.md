@@ -65,6 +65,41 @@ Tea is a fork of [Mayoi](https://github.com/sorrycc/Mayoi), originally created b
 See [docs/FEATURES.md](docs/FEATURES.md) for the details, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a tour of the
 source and how fast it runs, and [CONTRIBUTING.md](CONTRIBUTING.md) to build, test and release Mayoi.
 
+## AI Chat with ACP
+
+Tea connects AI Chat to agents using the Agent Client Protocol (ACP). Install the agents you want to use and make sure their commands are available on your `PATH`. Pi ACP's example also requires Node.js and `npx`; `npx` may download the package when it runs. Follow each agent's setup and authentication instructions before connecting.
+
+Add agent definitions to your **user** `settings.json` (not a folder's `.mayoi/settings.json`). For example:
+
+```json
+{
+  "agent_acp": {
+    "Crush": {
+      "type": "custom",
+      "command": "crush",
+      "args": ["acp"],
+      "env": {}
+    },
+    "OpenCode": {
+      "type": "custom",
+      "command": "opencode",
+      "args": ["acp"],
+      "env": {}
+    },
+    "Pi ACP": {
+      "type": "custom",
+      "command": "npx",
+      "args": ["-y", "@geohar/pi-acp"],
+      "env": {}
+    }
+  }
+}
+```
+
+If `settings.json` already contains settings, add `agent_acp` inside the existing JSON object rather than replacing the file. Configure only the agents you need, then open AI Chat and select a provider. You can also choose a default provider in **Settings → AI**. See [ACP agent settings](docs/SETTINGS.md#acp-agents) for more options.
+
+Settings are stored as plaintext; avoid putting credentials in `env`. Use the agent's secure credential mechanism instead.
+
 ## Tour
 
 <table>
