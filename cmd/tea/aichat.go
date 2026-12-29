@@ -16,6 +16,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"mayoi/internal/acp"
+	"mayoi/internal/linediff"
 	"mayoi/internal/settings"
 	"mayoi/locales"
 )
@@ -384,10 +385,6 @@ func (a *app) aiChatModelPicker(c *ui.Context, button ui.Element, opt *sdk.Sessi
 	})
 }
 
-func aiChatConfigCategory(category *sdk.SessionConfigOptionCategory) bool {
-	return category != nil && (*category == sdk.SessionConfigOptionCategoryModel || *category == sdk.SessionConfigOptionCategoryThoughtLevel)
-}
-
 func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, value string, boolean *bool, model bool) {
 	chat := &a.aiChatState
 	chat.mu.Lock()
@@ -449,6 +446,14 @@ func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
 		} else {
 			ui.Icon(c, iconSparkles).FontSize(14).TextColor(p.accent)
 		}
+		// Commands use a terminal card instead of a raw JSON dump.
+		if m.role == "tool" && a.aiChatCommandView(c, i, m) {
+			return
+		}
+		// File changes use a compact diff card instead of a raw JSON dump.
+		if m.role == "tool" && a.aiChatDiffView(c, i, m) {
+			return
+		}
 		// Text
 		text := m.text
 		if m.role == "thinking" || m.role == "compaction summary" {
@@ -463,6 +468,241 @@ func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
 		}
 		ui.Text(c, text).FontSize(13).TextColor(col).FillWidth()
 	})
+}
+
+type aiChatCommand struct {
+	Command string
+	CWD     string
+	Output  string
+}
+
+func aiChatCommandData(m aiChatMessage) (aiChatCommand, bool) {
+	raw, ok := m.fields["rawInput"]
+	if !ok {
+		return aiChatCommand{}, false
+	}
+	var input map[string]json.RawMessage
+	if json.Unmarshal(raw, &input) != nil {
+		return aiChatCommand{}, false
+	}
+	command := aiChatRawString(input["command"])
+	if command == "" {
+		command = aiChatRawString(input["cmd"])
+	}
+	if command == "" {
+		return aiChatCommand{}, false
+	}
+	cwd := aiChatRawString(input["cwd"])
+	if cwd == "" {
+		cwd = aiChatRawString(input["workingDirectory"])
+	}
+	output := aiChatRawString(m.fields["rawOutput"])
+	if output == "" {
+		output = aiChatRawString(m.fields["output"])
+	}
+	return aiChatCommand{Command: command, CWD: cwd, Output: output}, true
+}
+
+func aiChatRawString(raw json.RawMessage) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	var args []string
+	if json.Unmarshal(raw, &args) == nil {
+		return strings.Join(args, " ")
+	}
+	var object map[string]json.RawMessage
+	if json.Unmarshal(raw, &object) == nil {
+		for _, key := range []string{"text", "output", "result", "content"} {
+			if value := aiChatRawString(object[key]); value != "" {
+				return value
+			}
+		}
+	}
+	return strings.TrimSpace(string(raw))
+}
+
+func (a *app) aiChatCommandView(c *ui.Context, i int, m aiChatMessage) bool {
+	command, ok := aiChatCommandData(m)
+	if !ok {
+		return false
+	}
+	p := a.pal
+	ui.Column(c.Key(fmt.Sprintf("ai-chat-command-%d", i))).FillWidth().Radius(6).Border(1, p.border).Clip().Children(func() {
+		if command.CWD != "" {
+			ui.Text(c, command.CWD).FillWidth().Padding(7, 8, 4, 8).Font(a.font.family).FontSize(11.5).TextColor(p.muted).SingleLine()
+		}
+		ui.Text(c, command.Command).FillWidth().Padding(4, 8, 7, 8).Font(a.font.family).FontSize(11.5).TextColor(p.text)
+		if command.Output != "" {
+			ui.Text(c, command.Output).FillWidth().Padding(7, 8).Font(a.font.family).FontSize(11.5).TextColor(p.text).Background(p.editor)
+		}
+	})
+	return true
+}
+
+type aiChatDiff struct {
+	Type    string `json:"type"`
+	Path    string `json:"path"`
+	URI     string `json:"uri"`
+	OldText string `json:"oldText"`
+	NewText string `json:"newText"`
+	Text    string `json:"text"`
+}
+
+func aiChatDiffs(m aiChatMessage) []aiChatDiff {
+	raw, ok := m.fields["content"]
+	if !ok {
+		return nil
+	}
+	var diffs []aiChatDiff
+	if json.Unmarshal(raw, &diffs) != nil {
+		var diff aiChatDiff
+		if json.Unmarshal(raw, &diff) == nil {
+			diffs = []aiChatDiff{diff}
+		}
+	}
+	return slices.DeleteFunc(diffs, func(diff aiChatDiff) bool { return diff.Type != "diff" })
+}
+
+func (a *app) aiChatDiffView(c *ui.Context, i int, m aiChatMessage) bool {
+	diffs := aiChatDiffs(m)
+	if len(diffs) == 0 {
+		return false
+	}
+	p := a.pal
+	ui.Column(c.Key(fmt.Sprintf("ai-chat-diff-%d", i))).FillWidth().Gap(0).Radius(6).Border(1, p.border).Clip().Children(func() {
+		for n, diff := range diffs {
+			path := diff.Path
+			if path == "" {
+				path = diff.URI
+			}
+			if path == "" {
+				path = "Changed file"
+			}
+			glyph, glyphColor := fileIcon(p, path)
+			ui.Row(c.Key(fmt.Sprintf("ai-chat-diff-head-%d-%d", i, n))).FillWidth().Padding(6, 8).Gap(6).
+				AlignItems(ui.Center).Background(p.chrome).BorderWidth(0, 0, 1, 0).BorderColor(p.border).Children(func() {
+				ui.Icon(c, glyph).FontSize(13).TextColor(glyphColor)
+				ui.Text(c, path).FontSize(11.5).Font(a.font.family).TextColor(p.muted).SingleLine().Shrink(1)
+			})
+			a.aiChatDiffLines(c, i, n, diff)
+		}
+	})
+	return true
+}
+
+type aiChatUnifiedLine struct {
+	prefix string
+	text   string
+	kind   byte
+}
+
+func aiChatUnifiedDiff(oldText, newText string) []aiChatUnifiedLine {
+	oldLines := strings.Split(strings.TrimSuffix(oldText, "\n"), "\n")
+	newLines := strings.Split(strings.TrimSuffix(newText, "\n"), "\n")
+	if oldText == "" {
+		oldLines = nil
+	}
+	if newText == "" {
+		newLines = nil
+	}
+	hunks := linediff.Hunks(oldLines, newLines)
+	if len(hunks) == 0 {
+		return nil
+	}
+	const context = 3
+	type region struct{ a, aEnd, b, bEnd int }
+	regions := make([]region, 0, len(hunks))
+	for _, h := range hunks {
+		r := region{max(0, h.A-context), min(len(oldLines), h.A+h.ALen+context), max(0, h.B-context), min(len(newLines), h.B+h.BLen+context)}
+		if len(regions) > 0 && r.a <= regions[len(regions)-1].aEnd && r.b <= regions[len(regions)-1].bEnd {
+			last := &regions[len(regions)-1]
+			last.aEnd, last.bEnd = max(last.aEnd, r.aEnd), max(last.bEnd, r.bEnd)
+		} else {
+			regions = append(regions, r)
+		}
+	}
+	var out []aiChatUnifiedLine
+	for _, r := range regions {
+		first := -1
+		last := -1
+		for i, h := range hunks {
+			if h.A+h.ALen >= r.a && h.A <= r.aEnd && h.B+h.BLen >= r.b && h.B <= r.bEnd {
+				if first < 0 {
+					first = i
+				}
+				last = i
+			}
+		}
+		if first < 0 {
+			continue
+		}
+		oldCount, newCount := r.aEnd-r.a, r.bEnd-r.b
+		out = append(out, aiChatUnifiedLine{prefix: fmt.Sprintf("@@ -%d,%d +%d,%d @@", r.a+1, oldCount, r.b+1, newCount), kind: 'h'})
+		oi, ni := r.a, r.b
+		for _, h := range hunks[first : last+1] {
+			for oi < h.A && ni < h.B {
+				out = append(out, aiChatUnifiedLine{prefix: " ", text: oldLines[oi], kind: 'c'})
+				oi++
+				ni++
+			}
+			for oi < h.A {
+				out = append(out, aiChatUnifiedLine{prefix: "-", text: oldLines[oi], kind: 'd'})
+				oi++
+			}
+			for range h.ALen {
+				out = append(out, aiChatUnifiedLine{prefix: "-", text: oldLines[oi], kind: 'd'})
+				oi++
+			}
+			for range h.BLen {
+				out = append(out, aiChatUnifiedLine{prefix: "+", text: newLines[ni], kind: 'a'})
+				ni++
+			}
+		}
+		for oi < r.aEnd && ni < r.bEnd {
+			out = append(out, aiChatUnifiedLine{prefix: " ", text: oldLines[oi], kind: 'c'})
+			oi++
+			ni++
+		}
+		for oi < r.aEnd {
+			out = append(out, aiChatUnifiedLine{prefix: " ", text: oldLines[oi], kind: 'c'})
+			oi++
+		}
+		for ni < r.bEnd {
+			out = append(out, aiChatUnifiedLine{prefix: " ", text: newLines[ni], kind: 'c'})
+			ni++
+		}
+	}
+	return out
+}
+
+func (a *app) aiChatDiffLines(c *ui.Context, message, diffIndex int, diff aiChatDiff) {
+	p := a.pal
+	newText := diff.NewText
+	if newText == "" {
+		newText = diff.Text
+	}
+	lines := aiChatUnifiedDiff(diff.OldText, newText)
+	for index, item := range lines {
+		color, background := p.text, ui.Color{}
+		switch item.kind {
+		case 'h':
+			color, background = p.muted, p.chrome
+		case 'd':
+			color, background = p.danger, p.danger.Alpha(0.10)
+		case 'a':
+			color, background = p.accent, p.accent.Alpha(0.10)
+		}
+		ui.Row(c.Key(fmt.Sprintf("ai-chat-diff-line-%d-%d-%d", message, diffIndex, index))).FillWidth().
+			Padding(1, 8).Background(background).Children(func() {
+			ui.Text(c, item.prefix).Width(16).Font(a.font.family).FontSize(11.5).TextColor(color).SingleLine()
+			ui.Text(c, item.text).Font(a.font.family).FontSize(11.5).TextColor(p.text).SingleLine().Shrink(1)
+		})
+	}
 }
 
 type aiChatProviderDefinition struct {

@@ -190,6 +190,46 @@ func TestAIChatModelPersistence(t *testing.T) {
 	}
 }
 
+func TestAIChatDiffs(t *testing.T) {
+	message := aiChatMessage{role: "tool", fields: map[string]json.RawMessage{
+		"content": json.RawMessage(`[{"type":"diff","path":"cmd/tea/aichat.go","oldText":"old()\n","newText":"new()\n"}]`),
+	}}
+	diffs := aiChatDiffs(message)
+	if len(diffs) != 1 || diffs[0].Path != "cmd/tea/aichat.go" || diffs[0].OldText != "old()\n" || diffs[0].NewText != "new()\n" {
+		t.Fatalf("diffs = %#v", diffs)
+	}
+}
+
+func TestAIChatUnifiedDiffUsesChangeContext(t *testing.T) {
+	oldText := "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n"
+	newText := "one\ntwo\nthree\nfour\nFIVE\nsix\nseven\neight\nnine\nten\n"
+	lines := aiChatUnifiedDiff(oldText, newText)
+	var rendered strings.Builder
+	for _, line := range lines {
+		rendered.WriteString(line.prefix)
+		rendered.WriteString(line.text)
+		rendered.WriteByte('\n')
+	}
+	got := rendered.String()
+	if !strings.Contains(got, "@@ -2,7 +2,7 @@") || !strings.Contains(got, "-five") || !strings.Contains(got, "+FIVE") || strings.Contains(got, "one") || strings.Contains(got, "ten") {
+		t.Fatalf("unified diff = %q", got)
+	}
+}
+
+func TestAIChatCommandData(t *testing.T) {
+	message := aiChatMessage{role: "tool", fields: map[string]json.RawMessage{
+		"rawInput":  json.RawMessage(`{"command":"git --no-optional-locks status --short","cwd":"D:\\MASTER\\repo\\Tea"}`),
+		"rawOutput": json.RawMessage(`" M CHANGELOG.md\n M cmd/tea/aichat.go"`),
+	}}
+	command, ok := aiChatCommandData(message)
+	if !ok || command.Command != "git --no-optional-locks status --short" || command.CWD != "D:\\MASTER\\repo\\Tea" || !strings.Contains(command.Output, "aichat.go") {
+		t.Fatalf("command = %#v, ok=%v", command, ok)
+	}
+	if _, ok := aiChatCommandData(aiChatMessage{fields: map[string]json.RawMessage{"rawInput": json.RawMessage(`{"path":"file.go"}`)}}); ok {
+		t.Fatal("non-command tool was rendered as a command")
+	}
+}
+
 func TestAIChatTimelineReducer(t *testing.T) {
 	chat := aiChat{messages: []aiChatMessage{{role: "user", text: "hi"}, {role: "assistant", partial: true}}}
 	for _, update := range []string{

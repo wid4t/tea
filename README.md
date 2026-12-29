@@ -9,14 +9,20 @@
 
 Tea is a fork of [Mayoi](https://github.com/sorrycc/Mayoi), originally created by chencheng (sorrycc). Tea builds on Mayoi's source code and is maintained independently. See [LICENSE](LICENSE) for the original copyright notice and MIT license.
 
-https://github.com/user-attachments/assets/673e7907-2b2c-4ed6-9093-1ba9633cd61c
+![Tea AI Chat](https://github.com/user-attachments/assets/25681e52-b5e3-4112-8b38-30954fc3e012)
 
 ## What's new in Tea
 
-- **Send to terminal:** Send the selected code's file and line information to the active terminal for AI agents, inspired by Zed.
+- **AI Chat:** Open an ACP-powered chat pane beside the workspace, with support for multiple providers such as OpenCode, Crush and Pi ACP.
+- **AI agent controls:** Select provider, model and thinking level, with loading states, searchable/scrollable model selection and per-provider defaults.
+- **AI agent activity:** Follow thinking, messages, plans, file reads/edits, command execution and summaries, with automatic scrolling while the agent works.
+- **AI change previews:** View file edits as unified diff cards showing only changed hunks and nearby context, plus command output in terminal-style cards.
+- **AI file context:** Attach workspace files with `@`, send editor selections to AI Chat as `@file (line:line)` chips, and keep selected ranges as request scope.
+- **Ayu Mirage:** Updated to Zed's color palette based on [EnhancedJax/vscode-ayu-zed](https://github.com/EnhancedJax/vscode-ayu-zed).
+- **Language servers:** Automatically install missing plugin language servers using npm, or pnpm when available.
+- **Svelte:** Bundled language server support for Svelte and SvelteKit files.
+- **Outline:** Navigate symbols in the active editor from the Explorer's collapsible Outline section, with selection highlighting and a draggable divider.
 - **Multi-root workspaces:** Open multiple project folders in one workspace, and save or reopen them using workspace files.
-- **Ayu Mirage:** Choose the Ayu Mirage color theme.
-- **Outline:** Navigate symbols in the active editor from the Explorer's collapsible Outline section.
 
 ## Features
 

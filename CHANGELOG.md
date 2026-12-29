@@ -19,6 +19,10 @@ needs a `## <version>` section here, or its build fails.
 - AI Chat accepts valid local workspace attachments even while the workspace index is still stale.
 - AI Chat prompts now explicitly include attached files and selected line ranges as the requested scope.
 - AI Chat automatically follows the latest agent activity while a response is streaming.
+- AI Chat renders agent file changes as readable diff cards with file headers and added/removed lines.
+- AI Chat renders agent command executions as terminal cards with working directory, command, and output.
+- AI Chat file changes use unified diff hunks with only nearby context lines.
+- AI Chat's file attachment picker now blocks background actions while open.
 
 - AI Chat lets you select models and thinking levels offered by the connected agent.
 - AI settings now have their own category.
