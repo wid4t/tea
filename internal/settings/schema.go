@@ -73,8 +73,8 @@ var Schema = []Field{
 	{Key: "projectTabStyle", Category: CatAppearance, Kind: KindStyles},
 
 	{Key: "fontFamily", Category: CatFonts, Kind: KindText},
-	{Key: "fontSize", Category: CatFonts, Kind: KindNumber, Min: 9, Max: 28, Step: 1},
-	{Key: "fontWeight", Category: CatFonts, Kind: KindNumber, Min: 100, Max: 900, Step: 100},
+	{Key: "fontSize", Category: CatFonts, Kind: KindNumber, Min: 9, Max: 28, Step: 0.1},
+	{Key: "fontWeight", Category: CatFonts, Kind: KindNumber, Min: 100, Max: 900, Step: 50},
 	{Key: "lineHeight", Category: CatFonts, Kind: KindNumber, Min: 1, Max: 3, Step: 0.05},
 	{Key: "fontFeatures", Category: CatFonts, Kind: KindList},
 
@@ -93,7 +93,7 @@ var Schema = []Field{
 	{Key: "previewMath", Category: CatMarkdown, Kind: KindBool, Folder: true},
 
 	{Key: "terminalFontFamily", Category: CatTerminal, Kind: KindText},
-	{Key: "terminalFontSize", Category: CatTerminal, Kind: KindNumber, Min: 0, Max: 28, Step: 1},
+	{Key: "terminalFontSize", Category: CatTerminal, Kind: KindNumber, Min: 0, Max: 28, Step: 0.1},
 	{Key: "terminalCopyOnSelect", Category: CatTerminal, Kind: KindBool, Folder: true},
 	{Key: "terminalLocation", Category: CatTerminal, Kind: KindEnum, Options: []string{"", "editor"}},
 	{Key: "terminalShell", Category: CatTerminal, Kind: KindText},
