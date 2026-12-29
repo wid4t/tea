@@ -1,10 +1,10 @@
 {
   "name": "Tea",
   "identifier": "dev.tea.editor",
-  "publisher": "chencheng",
-  "version": "0.23.12",
+  "publisher": "wid4t",
+  "version": "0.1.0",
   "main": "./cmd/tea",
-  "urlSchemes": ["mayoi"],
+  "urlSchemes": ["tea"],
   "fileAssociations": [
     {
       "name": "Plain Text",

@@ -364,7 +364,7 @@ differ in width lines them up only roughly.
   the question opens the logs as they would be sent. Only releases send reports, and builds started with
   `MAYOI_MON_URL`. Enter answers **Don't Send**.
 - **`restoreWindows`** is what Mayoi opens when it starts from the Dock, the Start menu or an app launcher, with no
-  folder, file or `mayoi://` link: `""` reopens every window as you left it, and `"none"` opens one window on the
+  folder, file or `tea://` link: `""` reopens every window as you left it, and `"none"` opens one window on the
   welcome page, with the recent folders. Each folder's tabs and layout are kept, and come back when you open it again.
   A window with an untitled tab whose text Mayoi kept at quit still reopens, so that the text is never lost. Starting
   with a folder or file, as `mayoi <folder>` does, works the same with either value.

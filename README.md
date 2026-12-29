@@ -104,43 +104,23 @@ source and how fast it runs, and [CONTRIBUTING.md](CONTRIBUTING.md) to build, te
 
 ### macOS
 
-Requires macOS 13 or later. Install with [Homebrew](https://brew.sh) on Apple Silicon or Intel:
+Requires macOS 13 or later. Download the DMG for your architecture from
+[Tea releases](https://github.com/wid4t/tea/releases/latest) and drag **Tea** to Applications.
 
-```sh
-brew tap --custom-remote wid4t/tea https://github.com/wid4t/tea.git
-brew trust wid4t/tea
-brew install --cask mayoi
-```
-
-Recent Homebrew refuses to load casks from a tap you haven't trusted, which `brew trust` allows once. On an older
-Homebrew without that command, skip that line.
-
-Or download the DMG for your Mac from [Releases](https://github.com/wid4t/tea/releases/latest) and drag
-**Mayoi** to Applications. Both methods install the signed, notarized app.
-
-Open **Mayoi** from Applications, or run `mayoi .` or `mayoi <file>` in a shell.
-Homebrew installs and removes the shell command with the app. For a DMG installation, choose
-**File → Install 'mayoi' Command** in the app instead.
-
-If you already installed the command through Mayoi, choose **File → Uninstall 'mayoi' Command** before
-installing with Homebrew, so only one `mayoi` command is on your `PATH`.
-
-Mayoi checks for updates automatically. To upgrade with Homebrew, run `brew update && brew upgrade --cask mayoi`;
-if it refuses to load the cask from an untrusted tap, run `brew trust wid4t/tea` first.
+Tea builds are not signed with an Apple Developer ID or notarized, so macOS may block them. Only open a build you
+trust; see [Apple's instructions for opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac).
+The existing Homebrew cask installs upstream Mayoi, not Tea.
 
 ### Linux
 
-Requires GTK 3, such as on Ubuntu 22.04 or later:
-
-```sh
-curl -fsSL https://github.com/wid4t/tea/releases/latest/download/install.sh | sh
-```
-
-The installer adds Mayoi to `~/.local`, with the `mayoi` command and an entry in the applications menu.
+Requires GTK 3, such as on Ubuntu 22.04 or later. Download a package for your architecture from
+[Tea releases](https://github.com/wid4t/tea/releases/latest).
 
 ### Windows
 
-Download the installer for your architecture from [Releases](https://github.com/sorrycc/Mayoi/releases/latest).
+Download the installer for your architecture from [Tea releases](https://github.com/wid4t/tea/releases/latest).
+
+Automatic updates are not configured. Download new versions from the releases page.
 
 ### Build from source
 
@@ -148,7 +128,7 @@ Requires Go 1.27 or later; Linux also needs GTK 3. From the repository:
 
 ```sh
 go run ./cmd/tea ~/some/project    # open a folder or a file
-go tool mygo build                   # build build/darwin-arm64/Mayoi.app and a .dmg
+go tool mygo build                   # build the application and distributable package
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and testing.

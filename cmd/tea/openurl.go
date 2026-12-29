@@ -13,17 +13,17 @@ import (
 	"mayoi/locales"
 )
 
-// openURLTarget reads the file, line and column of a mayoi:// URL:
+// openURLTarget reads the file, line and column of a tea:// URL:
 //
-//	mayoi://file/Users/me/app/src/App.tsx:12:5
-//	mayoi://open?file=/Users/me/app/src/App.tsx&line=12&column=5
+//	tea://file/Users/me/app/src/App.tsx:12:5
+//	tea://open?file=/Users/me/app/src/App.tsx&line=12&column=5
 //
 // The first is what LocatorJS's Custom link opens.
 func openURLTarget(raw string) (cli.Target, bool) {
 	// The path as written, which url.Parse would cut at a # or ? of a
 	// file's name, or refuse for a %, all of which LocatorJS leaves
 	// unescaped.
-	const file = "mayoi://file"
+	const file = "tea://file"
 	if len(raw) > len(file) && strings.EqualFold(raw[:len(file)], file) && raw[len(file)] == '/' {
 		path := raw[len(file):]
 		if p, err := url.PathUnescape(path); err == nil {
@@ -33,7 +33,7 @@ func openURLTarget(raw string) (cli.Target, bool) {
 		return urlTarget(at, line, col)
 	}
 	u, err := url.Parse(raw)
-	if err != nil || !strings.EqualFold(u.Scheme, "mayoi") || !strings.EqualFold(u.Host, "open") {
+	if err != nil || !strings.EqualFold(u.Scheme, "tea") || !strings.EqualFold(u.Host, "open") {
 		return cli.Target{}, false
 	}
 	q := u.Query()
@@ -82,13 +82,13 @@ func urlLineColumn(line, column string) (int, int, bool) {
 	return l, c, true
 }
 
-// isMayoiURL reports whether arg is a mayoi:// URL rather than a path.
-func isMayoiURL(arg string) bool {
+// isTeaURL reports whether arg is a tea:// URL rather than a path.
+func isTeaURL(arg string) bool {
 	scheme, _, ok := strings.Cut(arg, "://")
-	return ok && strings.EqualFold(scheme, "mayoi")
+	return ok && strings.EqualFold(scheme, "tea")
 }
 
-// openURL opens the file a mayoi:// URL names, at its line and column. A
+// openURL opens the file a tea:// URL names, at its line and column. A
 // file that is not there says so in the window in front, as the link has
 // no other place to tell it.
 func (m *mayoi) openURL(t cli.Target) {

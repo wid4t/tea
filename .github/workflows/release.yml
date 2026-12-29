@@ -1,5 +1,3 @@
-# Release automation is disabled until Tea distribution is configured.
-# The workflow below describes the former Mayoi release process.
 name: Release
 
 on:
@@ -12,10 +10,7 @@ permissions:
 concurrency: release
 
 jobs:
-  # Disabled until Tea has its own release destination, update signing key,
-  # and Homebrew cask. The existing cask describes published Mayoi releases.
   draft-release:
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -72,74 +67,39 @@ jobs:
             sleep 15
           done
           exit 1
-      # mygo.json signs ad hoc, so that builds on any Mac work; releases sign
-      # with the Developer ID and are notarized.
-      - name: Import the certificate and the notary credentials
-        if: runner.os == 'macOS'
-        env:
-          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-        run: |
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          password="$(openssl rand -base64 24)"
-          security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" \
-            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          rm "$RUNNER_TEMP/certificate.p12"
-          curl -fsSL -o "$RUNNER_TEMP/DeveloperIDG2CA.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
-          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain" || true
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
-          security list-keychains -d user -s "$keychain" login.keychain
-          xcrun notarytool store-credentials notary --keychain "$keychain" \
-            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD"
-          identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
-          test -n "$identity" || { echo "::error::no Developer ID Application identity in MACOS_CERTIFICATE"; exit 1; }
-          jq --arg identity "$identity" --arg keychain "$keychain" \
-            '.macos.signingIdentity = $identity | .macos.notarize = {keychainProfile: "notary", keychain: $keychain}' \
-            mygo.json > "$RUNNER_TEMP/mygo.json"
-          mv "$RUNNER_TEMP/mygo.json" mygo.json
-      # mygo build only warns when it cannot sign the updates, and a release
-      # without them is one installed apps never see.
-      - name: Check the update signing key
-        env:
-          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: test -n "$MYGO_UPDATER_PRIVATE_KEY" || { echo "::error::MYGO_UPDATER_PRIVATE_KEY is not set"; exit 1; }
-      # Each build writes a SHA256SUMS of its files, which the upload job
-      # merges: builds that each uploaded their own, as mygo build -upload
-      # does, raced to replace the release's, losing lines or failing.
       - name: Build
-        env:
-          GH_TOKEN: ${{ github.token }} # finds the published versions that delta updates start from
-          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -platform "${{ matrix.platform }}"
+      - name: Collect packages
+        shell: bash
+        run: |
+          shopt -s nullglob
+          mkdir -p release-files
+          for arch in amd64 arm64; do
+            case "${{ matrix.name }}" in
+              macOS) packages=(build/darwin-$arch/*.dmg) ;;
+              Windows) packages=(build/windows-$arch/*-setup-*.exe) ;;
+              Linux)
+                debs=(build/linux-$arch/*.deb)
+                archives=(build/linux-$arch/*.tar.gz)
+                test "${#debs[@]}" -eq 1 && test "${#archives[@]}" -eq 1 || { echo "::error::expected one deb and archive for Linux $arch"; exit 1; }
+                packages=("${debs[@]}" "${archives[@]}") ;;
+            esac
+            expected=1
+            test "${{ matrix.name }}" != Linux || expected=2
+            test "${#packages[@]}" -eq "$expected" || { echo "::error::unexpected ${{ matrix.name }} $arch package count: ${#packages[@]}"; exit 1; }
+            for file in "${packages[@]}"; do
+              dest="release-files/$(basename "$file")"
+              test ! -e "$dest" || { echo "::error::duplicate package $dest"; exit 1; }
+              cp "$file" "$dest"
+            done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.name }}
-          path: |
-            build/SHA256SUMS
-            build/*/*.dmg
-            build/*/*.deb
-            build/*/*.tar.gz
-            build/*/*.delta
-            build/*/*-setup-*.exe
-            build/*/install.*
-            build/*/update-*.json
+          path: release-files/*
           if-no-files-found: error
           compression-level: 0
-      - name: Remove the keychain
-        if: always() && runner.os == 'macOS'
-        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
-  # Uploads the files SHA256SUMS lists to the draft release, then the update
-  # manifests, so that they never point at a file that isn't there. The disk
-  # images and installers carry their architecture, so the two builds of a
-  # system keep both.
   upload:
     needs: build
     runs-on: ubuntu-latest
@@ -172,17 +132,17 @@ jobs:
             done
             return 1
           }
-          # A file that two builds make, as install.sh, must be the same.
-          dup="$(cat */SHA256SUMS | sort -u | awk '{print $2}' | uniq -d)"
-          test -z "$dup" || { echo "::error::the builds made different $dup"; exit 1; }
-          cat */SHA256SUMS | sort -u -k2 > SHA256SUMS
-          files=(SHA256SUMS)
-          while read -r _ name; do
-            f="$(find . -mindepth 3 -type f -name "$name" | head -1)"
-            test -n "$f" || { echo "::error::no build has $name of SHA256SUMS"; exit 1; }
-            files+=("$f")
-          done < SHA256SUMS
-          for f in "${files[@]}" */*/update-*.json; do upload "$f"; done
+          shopt -s nullglob
+          files=(build-*/*)
+          test "${#files[@]}" -eq 8 || { echo "::error::expected 8 packages, found ${#files[@]}"; exit 1; }
+          mkdir packages
+          for f in "${files[@]}"; do
+            name="$(basename "$f")"
+            test ! -e "packages/$name" || { echo "::error::duplicate package $name"; exit 1; }
+            cp "$f" "packages/$name"
+          done
+          (cd packages && sha256sum * | LC_ALL=C sort -k2) > SHA256SUMS
+          for f in packages/* SHA256SUMS; do upload "$f"; done
 
   publish:
     needs: upload
@@ -192,25 +152,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
-
-  homebrew:
-    needs: publish
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - name: Update the Homebrew cask from the published disk images
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: sh scripts/update-homebrew.sh "${GITHUB_REF_NAME#v}"
-      - name: Commit the cask
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/mayoi.rb
-          if ! git diff --cached --quiet; then
-            git commit -m "Update Homebrew cask to ${GITHUB_REF_NAME#v}"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi

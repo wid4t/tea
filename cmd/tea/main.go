@@ -490,7 +490,7 @@ func main() {
 		}
 		m.open([]string{path})
 	})
-	// A mayoi:// URL, as LocatorJS opens a file, once the windows are
+	// A tea:// URL, as LocatorJS opens a file, once the windows are
 	// ready to show it.
 	mygo.App.OnOpenURL(func(rawURL string) {
 		t, ok := openURLTarget(rawURL)
@@ -606,9 +606,9 @@ func main() {
 func argPaths(args []string, wd string) []string {
 	var paths []string
 	for _, arg := range args {
-		// A mayoi:// URL, which Windows and Linux start the app with,
+		// A tea:// URL, which Windows and Linux start the app with,
 		// reaches OnOpenURL.
-		if arg == "" || strings.HasPrefix(arg, "-") || isMayoiURL(arg) {
+		if arg == "" || strings.HasPrefix(arg, "-") || isTeaURL(arg) {
 			continue
 		}
 		// A file:// URL, which Linux file managers pass for %U.

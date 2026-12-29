@@ -5,6 +5,11 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+## 0.1.0
+
+- Deep links now use `tea://` instead of `mayoi://`.
+
+- Tea releases are distributed without automatic updates; macOS builds are not notarized.
 - The source command package is now `cmd/tea`; use `go run ./cmd/tea` to run it.
 
 - The app is now called Tea and has a new tea-leaf icon.
