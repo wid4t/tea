@@ -3,9 +3,9 @@ package main
 import (
 	"image"
 	"image/color"
-	"tea/locales"
 	"os"
 	"strings"
+	"tea/locales"
 	"testing"
 
 	"github.com/egoist/mygo/ui"

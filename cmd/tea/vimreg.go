@@ -1,11 +1,11 @@
 package main
 
 import (
-	"tea/locales"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"tea/locales"
 	"unicode"
 	"unicode/utf8"
 

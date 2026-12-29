@@ -2,11 +2,11 @@ package main
 
 import (
 	"errors"
+	"os"
 	"tea/internal/git"
 	"tea/internal/remote"
 	"tea/internal/vfs"
 	"tea/locales"
-	"os"
 )
 
 // Opening an existing checkout never changes the branch in either worktree.

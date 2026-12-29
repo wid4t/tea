@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/egoist/mygo/ui"
-	"tea/internal/lsp"
-	"tea/locales"
 	"os"
 	"strings"
+	"tea/internal/lsp"
+	"tea/locales"
 	"testing"
 	"time"
 )

@@ -2,9 +2,9 @@ package main
 
 import (
 	"cmp"
-	"tea/locales"
 	"slices"
 	"strings"
+	"tea/locales"
 
 	"github.com/egoist/mygo/ui"
 )

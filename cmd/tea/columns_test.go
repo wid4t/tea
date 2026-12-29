@@ -3,11 +3,11 @@ package main
 import (
 	"fmt"
 	"image"
-	"tea/internal/settings"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"tea/internal/settings"
 	"testing"
 	"time"
 

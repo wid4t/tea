@@ -1,10 +1,10 @@
 package main
 
 import (
-	"tea/internal/settings"
-	"tea/locales"
 	"strconv"
 	"strings"
+	"tea/internal/settings"
+	"tea/locales"
 	"time"
 	"unicode"
 	"unicode/utf8"

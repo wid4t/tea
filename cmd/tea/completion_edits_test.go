@@ -2,8 +2,8 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"tea/internal/lsp"
 	"strings"
+	"tea/internal/lsp"
 	"testing"
 	"unicode/utf8"
 )
