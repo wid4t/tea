@@ -33,7 +33,10 @@ func TestCopyInto(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	os.MkdirAll(filepath.Join(src, "pkg/sub"), 0o755)
 	os.WriteFile(filepath.Join(src, "pkg/sub/run.sh"), []byte("echo hi\n"), 0o755)
-	os.Symlink("sub/run.sh", filepath.Join(src, "pkg/link"))
+	linkErr := os.Symlink("sub/run.sh", filepath.Join(src, "pkg/link"))
+	if linkErr != nil && runtime.GOOS != "windows" {
+		t.Fatalf("create symlink: %v", linkErr)
+	}
 
 	to, err := copyInto(filepath.Join(src, "pkg"), dst)
 	if err != nil || to != filepath.Join(dst, "pkg") {
@@ -44,10 +47,15 @@ func TestCopyInto(t *testing.T) {
 	if err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o755 {
 		t.Fatalf("run.sh: %v %v", info, err)
 	}
-	// Windows' links keep backslashes.
-	if target, err := os.Readlink(filepath.Join(to, "link")); err != nil || filepath.ToSlash(target) != "sub/run.sh" {
-		t.Errorf("link: %q %v", target, err)
-	}
+	t.Run("symlink", func(t *testing.T) {
+		if linkErr != nil {
+			t.Skipf("cannot create symlink: %v", linkErr)
+		}
+		// Windows' links keep backslashes.
+		if target, err := os.Readlink(filepath.Join(to, "link")); err != nil || filepath.ToSlash(target) != "sub/run.sh" {
+			t.Errorf("link: %q %v", target, err)
+		}
+	})
 	// Into itself, or a folder within it: refused.
 	for _, dir := range []string{to, filepath.Join(to, "sub")} {
 		if _, err := copyInto(to, dir); err == nil {

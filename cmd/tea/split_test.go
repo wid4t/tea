@@ -59,6 +59,9 @@ func splitTests() (code int, split bool) {
 	}
 	flag.Parse()
 	jobs := runtime.NumCPU()
+	if runtime.GOOS == "windows" {
+		jobs = min(jobs, 2)
+	}
 	if n, err := strconv.Atoi(os.Getenv(jobsEnv)); err == nil {
 		jobs = n
 	}

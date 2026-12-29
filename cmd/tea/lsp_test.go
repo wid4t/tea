@@ -17,6 +17,21 @@ import (
 	"mayoi/locales"
 )
 
+func installFakeLSP(t *testing.T, bin string) {
+	t.Helper()
+	dst := filepath.Join(bin, "mayoi-fake-lsp.exe")
+	if err := os.Link(os.Args[0], dst); err == nil {
+		return
+	}
+	data, err := os.ReadFile(os.Args[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dst, data, 0755); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // The test binary is a fake language server when asked, for the plugins'
 // language servers: one that answers, one that quits as it starts, with
 // an error or without, or one that never answers.
@@ -180,9 +195,7 @@ func TestLanguageServerRetry(t *testing.T) {
 
 	// Installed, then the plugin reloaded: the open documents' server starts.
 	// The executable suffix lets Windows find it on PATH too.
-	if err := os.Symlink(os.Args[0], filepath.Join(bin, "mayoi-fake-lsp.exe")); err != nil {
-		t.Fatal(err)
-	}
+	installFakeLSP(t, bin)
 	if _, err := exec.LookPath("mayoi-fake-lsp.exe"); err != nil {
 		t.Fatal(err)
 	}
@@ -217,9 +230,7 @@ func TestLanguageServerRetryOnOpen(t *testing.T) {
 	os.WriteFile(hs.path("a.fake"), []byte("so bad\n"), 0o644)
 	a.openFile(hs.path("a.fake"), true)
 	hs.until("the failed start", func() bool { return a.fails == 1 })
-	if err := os.Symlink(os.Args[0], filepath.Join(bin, "mayoi-fake-lsp.exe")); err != nil {
-		t.Fatal(err)
-	}
+	installFakeLSP(t, bin)
 	if _, err := exec.LookPath("mayoi-fake-lsp.exe"); err != nil {
 		t.Fatal(err)
 	}

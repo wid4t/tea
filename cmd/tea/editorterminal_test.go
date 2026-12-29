@@ -28,7 +28,7 @@ func TestEditorSendToTerminalMenu(t *testing.T) {
 		t.Fatalf("Send to Terminal without selection: %v", err)
 	}
 
-	hs.place(d, 1, 4)
+	hs.place(d, 0, len("first()"))
 	editorTerminalMenu(t, hs, d)
 	fails := hs.a.fails
 	if err := hs.tt.ChooseMenuItem("Send to Terminal"); err != nil {

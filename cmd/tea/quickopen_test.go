@@ -22,6 +22,8 @@ func TestQuickSelectionVisibleAfterFiltering(t *testing.T) {
 			}
 			hs, _ := editHarness(t, "example.go", source)
 			a, tt := hs.a, hs.tt
+			// Outline symbols otherwise match the Quick Open result label.
+			a.window.SidebarClosed = true
 			query, label := "", "target00.go"
 			if mode == "commands" {
 				query, label = ">", "Target 00"
@@ -57,7 +59,7 @@ func TestQuickSelectionVisibleAfterFiltering(t *testing.T) {
 			hs.settle()
 			scrolled, visible := tt.Find(label)
 			if visible && scrolled.H > 0 && scrolled.Y >= after.Y {
-				t.Fatal("pointer scrolling was overridden")
+				t.Fatalf("pointer scrolling was overridden: before=%+v after=%+v results=%d moved=%v", after, scrolled, len(a.quick.results), a.quick.moved)
 			}
 		})
 	}

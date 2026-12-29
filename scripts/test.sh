@@ -28,6 +28,10 @@ if [ $# -ne 0 ]; then
 fi
 
 cores="${NUMBER_OF_PROCESSORS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
+# Windows Git-heavy workers can overwhelm the machine when all cores are used.
+if [ "$(go env GOOS)" = windows ] && [ "$cores" -gt 2 ]; then
+    cores=2
+fi
 JOBS="${JOBS:-$cores}"
 SHARD="${SHARD:-1/1}"
 shard="${SHARD%/*}"

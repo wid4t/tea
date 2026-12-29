@@ -477,7 +477,11 @@ func TestExplorerMenuBelowTheFiles(t *testing.T) {
 	if !ok {
 		t.Fatalf("no folder row: %q", tt.Texts())
 	}
-	tt.RightClickAt(r.X+20, 680)
+	last, ok := tt.Find(filepath.Base(a.files.Item(a.files.Rows() - 1)))
+	if !ok {
+		t.Fatal("no last row")
+	}
+	tt.RightClickAt(r.X+20, last.Y+last.H+40)
 	hs.settle()
 	tt.Move(r.X+600, r.Y)
 	hs.settle()

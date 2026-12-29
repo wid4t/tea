@@ -16,11 +16,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"mayoi/internal/highlight"
+	"mayoi/locales"
+
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/text"
-	"mayoi/internal/highlight"
-	"mayoi/locales"
 )
 
 const markdownFixture = `---
@@ -36,7 +37,7 @@ Inline <!-- hidden inline -->comment<br>hard break.<br/>Again<br />Done.
 
 A paragraph with **bold**, *italic*, ***both***, ~~deleted~~, ` + "`inline code`" + ` and [a link](https://example.com). Visit https://example.com.
 Soft
-break and a hard  
+break and a hard
 break. <em>HTML is styled</em>
 
 中文段落含 **中文粗体**、*中文斜体*、~~中文删除线~~、` + "`行内代码`" + `，以及 ~~[删除链接](https://example.com)~~。
@@ -1442,6 +1443,8 @@ func TestMarkdownSlugsAndWidths(t *testing.T) {
 func TestMarkdownAnchorAndCopy(t *testing.T) {
 	hs := newHarness(t, true)
 	a := hs.a
+	// The outline also shows headings that are outside the preview viewport.
+	a.window.SidebarClosed = true
 	var body strings.Builder
 	body.WriteString("[Go to the end](#the-end)\n\n")
 	for i := range 80 {

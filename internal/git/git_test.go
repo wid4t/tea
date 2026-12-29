@@ -15,9 +15,11 @@ import (
 // files: Git for Windows turns them into CRLF by its own settings, and
 // the contents compared with them.
 func TestMain(m *testing.M) {
-	os.Setenv("GIT_CONFIG_COUNT", "1")
+	os.Setenv("GIT_CONFIG_COUNT", "2")
 	os.Setenv("GIT_CONFIG_KEY_0", "core.autocrlf")
 	os.Setenv("GIT_CONFIG_VALUE_0", "false")
+	os.Setenv("GIT_CONFIG_KEY_1", "commit.gpgsign")
+	os.Setenv("GIT_CONFIG_VALUE_1", "false")
 	os.Exit(m.Run())
 }
 

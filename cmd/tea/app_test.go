@@ -306,7 +306,12 @@ func step(tt *ui.Tester) {
 	tt.Frame()
 }
 
-const settleTimeout = 30 * time.Second
+var settleTimeout = func() time.Duration {
+	if runtime.GOOS == "windows" {
+		return 2 * time.Minute
+	}
+	return 30 * time.Second
+}()
 
 // settle draws frames until the background work (reading directories,
 // highlighting, indexing, git) is done: half a second of the tester's

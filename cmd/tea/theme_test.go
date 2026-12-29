@@ -568,7 +568,11 @@ func TestThemeMenu(t *testing.T) {
 			}
 			return nil
 		}
-		return walk(a.menu(false, func(string, *mygo.Window) {}).Items())
+		item := walk(a.menu(false, func(string, *mygo.Window) {}).Items())
+		if item == nil {
+			t.Fatalf("menu item %q not found", label)
+		}
+		return item
 	}
 	a.setTheme(themeClaude)
 	a.setAppearance("light")
@@ -586,7 +590,7 @@ func TestThemeMenu(t *testing.T) {
 	if l := find("Light"); !l.Disabled || !l.Checked {
 		t.Error("Light is not greyed out, and kept, under The Matrix")
 	}
-	if find("Mayoi").Checked || !find("The Matrix").Checked {
+	if find("Tea").Checked || !find("The Matrix").Checked {
 		t.Error("The Matrix is not the theme checked")
 	}
 	a.setTheme(themePurpleGold)
