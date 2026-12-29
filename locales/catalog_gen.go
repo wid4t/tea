@@ -19370,6 +19370,16 @@ func (msgs Messages) LspRestarting(server string) string {
 	return Catalog.Format(msgs.locale, "lspRestarting", map[string]any{"server": server})
 }
 
+// LspInstalling says "Installing {server}…"
+// in the language the app shows.
+func LspInstalling(server string) string { return In(i18n.Locale()).LspInstalling(server) }
+
+// LspInstalling says "Installing {server}…"
+// in the language of msgs.
+func (msgs Messages) LspInstalling(server string) string {
+	return Catalog.Format(msgs.locale, "lspInstalling", map[string]any{"server": server})
+}
+
 // LspRestarted says "{server} is running"
 // in the language the app shows.
 func LspRestarted(server string) string { return In(i18n.Locale()).LspRestarted(server) }

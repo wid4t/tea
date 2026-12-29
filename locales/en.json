@@ -2144,6 +2144,7 @@
   "lspExitUnchecked": "it quit with status 127, and Tea couldn't reach {host} to check whether {command} is installed",
   "lspStoppedOf": "{server} stopped",
   "lspRestarting": "Restarting {server}…",
+  "lspInstalling": "Installing {server}…",
   "lspRestarted": "{server} is running",
   "lspGone": "No plugin that's on has {server} now",
   "lspNoneHere": "No language server for this folder or file",

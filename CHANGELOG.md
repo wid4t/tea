@@ -8,6 +8,8 @@ needs a `## <version>` section here, or its build fails.
 ## 0.1.1
 
 - The **Ayu Mirage** theme now uses Zed's colors: a cool blue accent (`#72CFFE`), lighter chrome surfaces, and Zed's syntax and terminal palette, after [EnhancedJax/vscode-ayu-zed](https://github.com/EnhancedJax/vscode-ayu-zed).
+- Language servers are now **auto-installed** when a plugin is enabled and its server program is missing. npm is used by default, switching to pnpm when it is on the path.
+- A **Svelte** language server plugin is now bundled, supporting Svelte and SvelteKit files.
 
 ## 0.1.0
 

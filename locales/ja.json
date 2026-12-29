@@ -1916,6 +1916,7 @@
   "lspExitUnchecked": "ステータス 127 で終了しました。{host} に接続できず、{command} がインストールされているか確認できませんでした",
   "lspStoppedOf": "{server} が停止しました",
   "lspRestarting": "{server} を再起動しています…",
+  "lspInstalling": "{server} をインストールしています…",
   "lspRestarted": "{server} が動いています",
   "lspGone": "{server} を持つ有効なプラグインはありません",
   "lspNoneHere": "このフォルダやファイルの言語サーバーはありません",

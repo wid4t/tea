@@ -1,0 +1,18 @@
+{
+  "name": "svelte-language-server",
+  "displayName": "Svelte",
+  "version": "1.0.0",
+  "description": "Go to Definition, hovers, completions and problems in Svelte and SvelteKit files, with svelte-language-server",
+  "enabled": false,
+  "contributes": {
+    "settings": {
+      "path": { "type": "string", "default": "svelteserver", "description": "The svelte-language-server program, by name or path" },
+      "args": { "type": "array", "default": ["--stdio"], "description": "Its arguments" }
+    },
+    "languageServers": [
+      { "id": "svelte-language-server.server", "languages": ["svelte"],
+        "command": "${settings.path}", "args": ["${settings.args}"],
+        "install": "npm install -g svelte-language-server" }
+    ]
+  }
+}

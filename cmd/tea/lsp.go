@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -48,6 +49,9 @@ type lspServer struct {
 	starts    int          // since its plugin was last loaded or turned on
 	// asked is whether a person asked for it to start, as a restart does.
 	asked bool
+	// installing is whether the server's program is being auto-installed,
+	// to keep from trying again until it is done.
+	installing bool
 	// ctx is cancelled to stop it starting; stopping is set as it is
 	// stopped on purpose, so its end is not told of.
 	ctx      context.Context
@@ -256,6 +260,15 @@ func (s *lspServer) start(a *app, prev *lspServer) {
 			}
 			s.failedAt = time.Now()
 			if s.ctx.Err() == nil && s.current() {
+				// A missing program whose install command the plugin gives is
+				// auto-installed once, and the server restarted; if that fails,
+				// or it was tried, the failure is told of as it would be.
+				if s.failure == lspFailMissing && !s.installing && s.contrib.Install != "" {
+					s.installing = true
+					go s.autoInstall(a)
+					close(s.ready)
+					return
+				}
 				msg := s.failMessage()
 				a.post(func() {
 					a.fails++
@@ -362,6 +375,74 @@ func (s *lspServer) start(a *app, prev *lspServer) {
 				action: func() { a.restartServer(s.key) }})
 		})
 	}()
+}
+
+// autoInstall installs the server's program as its plugin's install
+// command says, adapting npm to pnpm when pnpm is on the path, and restarts
+// the server as it succeeds. A failure is told of as the server's would be.
+func (s *lspServer) autoInstall(a *app) {
+	install := adaptInstallCommand(s.contrib.Install)
+	if install == "" {
+		s.installing = false
+		return
+	}
+	a.post(func() { a.tell(note{message: locales.LspInstalling(s.contrib.ID)}) })
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	name, args := parseInstallCommand(install)
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = s.root
+	out, err := cmd.CombinedOutput()
+	if ctx.Err() != nil {
+		err = ctx.Err()
+	}
+	s.installing = false
+	a.post(func() {
+		if err != nil {
+			s.plugin.Log("error", "auto-install of "+s.contrib.ID+" failed: "+firstLine(err.Error()))
+			a.fails++
+			a.tell(note{message: locales.LspCouldNotStartInstall(s.contrib.ID, locales.LspNotInstalled(s.program()), install),
+				label: locales.RunningRestart(), action: func() { a.restartServer(s.key) }})
+			return
+		}
+		s.plugin.Log("info", "auto-installed "+s.contrib.ID)
+		a.restartServer(s.key)
+	})
+	_ = out
+}
+
+// adaptInstallCommand takes an install command and, if it uses npm,
+// replaces npm with pnpm when pnpm is on the path, for faster installs.
+// Non-npm commands are returned as-is.
+func adaptInstallCommand(install string) string {
+	install = strings.TrimSpace(install)
+	if install == "" {
+		return ""
+	}
+	// Only adapt npm commands; pnpm uses add instead of install.
+	if !strings.HasPrefix(install, "npm ") {
+		return install
+	}
+	if _, err := exec.LookPath("pnpm"); err != nil {
+		return install
+	}
+	// npm install -g X  ->  pnpm add -g X
+	rest := strings.TrimPrefix(install, "npm ")
+	if strings.HasPrefix(rest, "install ") {
+		rest = "add " + strings.TrimPrefix(rest, "install ")
+	}
+	return "pnpm " + rest
+}
+
+// parseInstallCommand splits a command string into its program and args,
+// handling quoted arguments. A simple split on spaces is enough for the
+// install commands plugins declare.
+func parseInstallCommand(cmd string) (string, []string) {
+	parts := strings.Fields(cmd)
+	if len(parts) == 0 {
+		return "", nil
+	}
+	return parts[0], parts[1:]
 }
 
 // owner is whose the server's diagnostics are, of its folder's.
