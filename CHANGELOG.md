@@ -5,13 +5,13 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+## 0.1.1
+
 - Type `@` in AI Chat to attach a local workspace file as a link for the agent.
 - AI Chat shows agent thinking and tool activity, including details the agent reports.
 - AI Chat's model picker has a scrollable, searchable list.
 - AI Chat keeps sessions usable and warns when configured model or thinking defaults are unavailable or rejected.
-
 - AI settings migrate legacy ACP settings to a user-wide provider registry and remember models per provider.
-
 - AI Chat shows a loading indicator while connecting or changing model and thinking options.
 - AI Chat shows the selected model and thinking level in its composer.
 - AI Chat has a larger composer with model and thinking controls below the input.
@@ -23,12 +23,8 @@ needs a `## <version>` section here, or its build fails.
 - AI Chat renders agent command executions as terminal cards with working directory, command, and output.
 - AI Chat file changes use unified diff hunks with only nearby context lines.
 - AI Chat's file attachment picker now blocks background actions while open.
-
 - AI Chat lets you select models and thinking levels offered by the connected agent.
 - AI settings now have their own category.
-
-## 0.1.1
-
 - The **Ayu Mirage** theme now uses Zed's colors: a cool blue accent (`#72CFFE`), lighter chrome surfaces, and Zed's syntax and terminal palette, after [EnhancedJax/vscode-ayu-zed](https://github.com/EnhancedJax/vscode-ayu-zed).
 - Language servers are now **auto-installed** when a plugin is enabled and its server program is missing. npm is used by default, switching to pnpm when it is on the path.
 - A **Svelte** language server plugin is now bundled, supporting Svelte and SvelteKit files.
