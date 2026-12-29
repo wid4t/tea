@@ -54,6 +54,7 @@ func (a *app) view(c *ui.Context) {
 		a.started = true
 		a.start()
 	}
+	a.checkAIChatConfig()
 	a.drain()
 	for _, d := range a.docs {
 		if d.pastedLanguage && d.buf.Snapshot().Len() == 0 {
@@ -210,6 +211,17 @@ func (a *app) view(c *ui.Context) {
 				a.asCard(main, left, right)
 			}
 			main.Children(func() { a.main(c) })
+			if w.AIPanelOpen {
+				aiPane := ui.Column(c.Key("ai-chat")).Width(w.AIPanelWidth).Shrink(0).MinWidth(0).
+					BorderWidth(0, 0, 0, 1).BorderColor(p.seam())
+				aiPane.Children(func() {
+					a.aiChatView(c)
+					a.splitter(c, edgeLeft, func(d float32) {
+						width, _ := c.Size()
+						w.AIPanelWidth = clamp(w.AIPanelWidth-d, 280, max(width-400, 280))
+					})
+				})
+			}
 			if s.SidebarRight {
 				sidebar()
 			}
@@ -457,11 +469,17 @@ func (a *app) titleBar(c *ui.Context) {
 				a.togglePanel()
 			}
 		}
+		aiChatButton := func() {
+			if a.iconButton(c, iconSparkles, a.withKey(locales.CmdViewAIChat(), "view.aichat"), a.window.AIPanelOpen).Clicked() {
+				a.toggleAIChat()
+			}
+		}
 		ui.Row(c).Basis(0).Grow(1).MinWidth(56).Gap(2).Children(func() {
 			if hostOS != "darwin" {
 				a.iconButton(c, iconMenu, locales.Menu(), false).Menu(a.appUIMenu)
 			}
 			if panelLeft {
+				aiChatButton()
 				terminalButton()
 			}
 			if !right {
@@ -473,6 +491,7 @@ func (a *app) titleBar(c *ui.Context) {
 		})
 		ui.Row(c).Basis(0).Grow(1).MinWidth(56).Justify(ui.End).Gap(2).Children(func() {
 			if !panelLeft {
+				aiChatButton()
 				terminalButton()
 			}
 			if right {

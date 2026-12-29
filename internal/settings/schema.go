@@ -31,13 +31,14 @@ const (
 	CatTerminal   = "terminal"
 	CatDiff       = "diff"
 	CatGit        = "git"
+	CatAI         = "ai"
 	CatVim        = "vim"
 	CatPlugins    = "plugins"
 	CatGeneral    = "general"
 )
 
 // Categories are the categories of the preferences, in order.
-var Categories = []string{CatAppearance, CatFonts, CatEditor, CatMarkdown, CatTerminal, CatDiff, CatGit, CatVim, CatPlugins, CatGeneral}
+var Categories = []string{CatAppearance, CatFonts, CatEditor, CatMarkdown, CatTerminal, CatDiff, CatGit, CatAI, CatVim, CatPlugins, CatGeneral}
 
 // Field is a preference as the settings window shows it: its key in the
 // settings' file, its category, and what it may be.
@@ -55,6 +56,8 @@ type Field struct {
 	// Memory is what the windows remember, as which of Source Control's
 	// panels is open, rather than a choice: the window leaves it out.
 	Memory bool
+	// Hidden retains a preference for compatibility without showing it.
+	Hidden bool
 }
 
 // Schema is every preference, in the order the settings window shows
@@ -121,10 +124,14 @@ var Schema = []Field{
 	{Key: "scmTree", Category: CatGit, Kind: KindBool},
 	{Key: "scmAllBranches", Category: CatGit, Kind: KindBool},
 	{Key: "prDeleteBranch", Category: CatGit, Kind: KindBool},
-	{Key: "aiModel", Category: CatGit, Kind: KindText, Folder: true},
-	{Key: "aiSecretFiles", Category: CatGit, Kind: KindList},
 	{Key: "scmRepositoryOpen", Category: CatGit, Kind: KindBool, Memory: true},
 	{Key: "scmRemotes", Category: CatGit, Kind: KindBool, Memory: true},
+
+	{Key: "aiModel", Category: CatAI, Kind: KindText, Folder: true},
+	{Key: "aiSecretFiles", Category: CatAI, Kind: KindList},
+	{Key: "agent_acp", Category: CatAI, Kind: KindJSON},
+	{Key: "default_provider", Category: CatAI, Kind: KindText},
+	{Key: "default_model", Category: CatAI, Kind: KindJSON},
 
 	{Key: "vim", Category: CatVim, Kind: KindBool, Folder: true},
 	{Key: "vimCtrlKeys", Category: CatVim, Kind: KindBool, Folder: true},

@@ -339,17 +339,18 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 				// Paste and Select All, which ContextMenu would otherwise hide.
 				a.pluginMenuItems(m, "editor/context", d.path, a.pluginContext("editor/context", d.document))
 				m.EditItems()
-				if m.Item("Send to Terminal").Disabled(d.sel[0] == d.sel[1]).Chosen() {
+				if m.Item("Send To AI Chat").Disabled(d.sel[0] == d.sel[1]).Chosen() {
 					snap := d.buf.Snapshot()
 					lo := min(d.sel[0], d.sel[1], snap.Len())
 					hi := min(max(d.sel[0], d.sel[1]), snap.Len())
-					text := a.relPath(d.path) + ":" + strconv.Itoa(snap.LineAt(lo)+1) + "-" + strconv.Itoa(snap.LineAt(max(lo, hi-1))+1)
+					lineStart := snap.LineAt(lo) + 1
+					lineEnd := snap.LineAt(max(lo, hi-1)) + 1
 					a.post(func() {
 						if d.path == "" {
 							a.fail("Cannot send selection: file has no path")
-						} else if !a.pasteToTerminal(text) {
-							a.fail("No active terminal")
+							return
 						}
+						a.sendSelectionToAIChat(d.path, lineStart, lineEnd)
 					})
 				}
 				a.compareMenu(m, d)

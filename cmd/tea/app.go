@@ -234,6 +234,8 @@ type app struct {
 	outlineMarkdown bool
 	outlineClosed   bool
 	explorerClosed  bool
+	// aiChatState is the AI Chat pane's state.
+	aiChatState aiChat
 	// crumbs is the box a folder of the breadcrumbs opens.
 	crumbs  crumbsPicker
 	fileRow int
@@ -615,6 +617,7 @@ func (a *app) openFolder(dir string) {
 		a.tree.Close()
 	}
 	if a.root != dir {
+		a.closeAIChat()
 		a.closed = nil
 	}
 	a.root = dir
@@ -676,6 +679,7 @@ func (a *app) blank() bool {
 func (a *app) closeFolder() {
 	ses, root := a.session(), a.root
 	a.closeAll(func() {
+		a.closeAIChat()
 		a.stash(ses)
 		a.window.Expanded = nil
 		a.window.AdditionalRoots, a.window.AdditionalExpanded = nil, nil

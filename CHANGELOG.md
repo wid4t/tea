@@ -5,6 +5,24 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Type `@` in AI Chat to attach a local workspace file as a link for the agent.
+- AI Chat shows agent thinking and tool activity, including details the agent reports.
+- AI Chat's model picker has a scrollable, searchable list.
+- AI Chat keeps sessions usable and warns when configured model or thinking defaults are unavailable or rejected.
+
+- AI settings migrate legacy ACP settings to a user-wide provider registry and remember models per provider.
+
+- AI Chat shows a loading indicator while connecting or changing model and thinking options.
+- AI Chat shows the selected model and thinking level in its composer.
+- AI Chat has a larger composer with model and thinking controls below the input.
+- Editor selections can be sent to AI Chat as removable file chips with their selected line range.
+- AI Chat accepts valid local workspace attachments even while the workspace index is still stale.
+- AI Chat prompts now explicitly include attached files and selected line ranges as the requested scope.
+- AI Chat automatically follows the latest agent activity while a response is streaming.
+
+- AI Chat lets you select models and thinking levels offered by the connected agent.
+- AI settings now have their own category.
+
 ## 0.1.1
 
 - The **Ayu Mirage** theme now uses Zed's colors: a cool blue accent (`#72CFFE`), lighter chrome surfaces, and Zed's syntax and terminal palette, after [EnhancedJax/vscode-ayu-zed](https://github.com/EnhancedJax/vscode-ayu-zed).

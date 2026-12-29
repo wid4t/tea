@@ -17,51 +17,44 @@ func editorTerminalMenu(t *testing.T, hs *harness, d *editor) {
 	hs.tt.RightClickAt(area.X+d.gutterW+60, area.Y+editorPadY+hs.a.font.lineH/2)
 }
 
-func TestEditorSendToTerminalMenu(t *testing.T) {
+func TestEditorSendToAIChatMenu(t *testing.T) {
 	hs, d := editHarness(t, "context.go", "first()\nsecond()\nthird()\n")
 	hs.place(d, 0, 0)
 	editorTerminalMenu(t, hs, d)
-	if menu := hs.tt.Menu(); !slices.Contains(menu, "Send to Terminal") {
-		t.Fatalf("menu %q has no Send to Terminal", menu)
+	if menu := hs.tt.Menu(); !slices.Contains(menu, "Send To AI Chat") {
+		t.Fatalf("menu %q has no Send To AI Chat", menu)
 	}
-	if err := hs.tt.ChooseMenuItem("Send to Terminal"); err == nil || !strings.Contains(err.Error(), "disabled") {
-		t.Fatalf("Send to Terminal without selection: %v", err)
+	if err := hs.tt.ChooseMenuItem("Send To AI Chat"); err == nil || !strings.Contains(err.Error(), "disabled") {
+		t.Fatalf("Send To AI Chat without selection: %v", err)
 	}
 
 	hs.place(d, 0, len("first()"))
 	editorTerminalMenu(t, hs, d)
-	fails := hs.a.fails
-	if err := hs.tt.ChooseMenuItem("Send to Terminal"); err != nil {
+	if err := hs.tt.ChooseMenuItem("Send To AI Chat"); err != nil {
 		t.Fatal(err)
 	}
 	hs.settle()
-	if hs.a.fails != fails+1 {
-		t.Fatal("sending without a terminal did not report a failure")
+	if !hs.a.window.AIPanelOpen || len(hs.a.aiChatState.attachments) != 1 {
+		t.Fatalf("selection was not attached to AI Chat: %+v", hs.a.aiChatState.attachments)
+	}
+	if got := aiChatAttachmentLabel(hs.a.aiChatState.attachments[0]); got != "@context.go (1:1)" {
+		t.Fatalf("attachment label = %q", got)
 	}
 }
 
-func TestEditorSendToTerminalSelectedLines(t *testing.T) {
-	featShell(t)
+func TestEditorSendToAIChatSelectedLines(t *testing.T) {
 	hs, d := editHarness(t, "context.go", "first()\nsecond()\nthird()\n")
-	a := hs.a
-	a.newTerminal()
-	t.Cleanup(a.closeTerminals)
-	hs.settle()
-	s := a.panelTerm
-	hs.until("the prompt", func() bool { return strings.Contains(s.term.Text(), "❯") })
-	a.focusColumn()
 	// Reverse selection ends at the start of line three, so only lines one and two are included.
 	hs.place(d, len("first()\nsecond()\n"), 1)
 	editorTerminalMenu(t, hs, d)
-	if err := hs.tt.ChooseMenuItem("Send to Terminal"); err != nil {
+	if err := hs.tt.ChooseMenuItem("Send To AI Chat"); err != nil {
 		t.Fatal(err)
 	}
 	hs.settle()
-	hs.until("selection pasted", func() bool { return strings.Contains(s.term.Text(), "context.go:1-2") })
-	if text := s.term.Text(); strings.Contains(text, "context.go:1-3") || strings.Count(text, "❯") != 1 {
-		t.Fatalf("selection included an extra line or was submitted: %q", text)
+	if len(hs.a.aiChatState.attachments) != 1 {
+		t.Fatalf("selection was not attached: %+v", hs.a.aiChatState.attachments)
 	}
-	if a.focus != paneTerminal {
-		t.Fatal("terminal was not focused")
+	if got := aiChatAttachmentLabel(hs.a.aiChatState.attachments[0]); got != "@context.go (1:2)" {
+		t.Fatalf("attachment label = %q", got)
 	}
 }

@@ -1,0 +1,1055 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"math"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	sdk "github.com/coder/acp-go-sdk"
+	"github.com/egoist/mygo/ui"
+
+	"mayoi/internal/acp"
+	"mayoi/internal/settings"
+	"mayoi/locales"
+)
+
+// aiChat is the state of the AI Chat pane: the ACP client, the session,
+// and the messages shown.
+type aiChat struct {
+	mu             sync.Mutex
+	client         *acp.Client
+	session        string
+	gen            uint64
+	config         aiChatConfig
+	provider       string
+	messages       []aiChatMessage
+	messagesScroll ui.ScrollState
+	pending        map[string][]json.RawMessage
+	input          string
+	attachments    []aiChatAttachment
+	picker         aiChatFilePicker
+	// sending is whether a prompt is awaiting a response.
+	sending     bool
+	configuring bool
+	starting    bool
+	attempted   bool
+	// err is the last error, "" for none.
+	err     string
+	warning string
+}
+
+type aiChatConfig struct {
+	command  string
+	args     []string
+	model    string
+	thought  string
+	provider string
+	env      map[string]string
+	problem  string
+	cwd      string
+}
+
+func (c aiChatConfig) equal(other aiChatConfig) bool {
+	return c.command == other.command && c.thought == other.thought && c.provider == other.provider && c.problem == other.problem && c.cwd == other.cwd && slices.Equal(c.args, other.args) && maps.Equal(c.env, other.env)
+}
+
+// aiChatMessage is one turn of the chat, as the pane shows it.
+type aiChatMessage struct {
+	role    string // "user", "assistant"
+	text    string
+	partial bool // the assistant is still streaming
+	id      string
+	fields  map[string]json.RawMessage
+}
+
+// toggleAIChat opens or closes the AI Chat pane.
+func (a *app) toggleAIChat() {
+	a.window.AIPanelOpen = !a.window.AIPanelOpen
+	if !a.window.AIPanelOpen {
+		a.closeAIChat()
+	} else if a.window.AIPanelWidth == 0 {
+		a.window.AIPanelWidth = settings.DefaultLayout.AIPanelWidth
+	}
+	a.settings.Changed()
+	a.invalidate()
+}
+
+// aiChatView is the AI Chat pane on the right of the workspace: a header,
+// a scrollable list of messages, and an input field.
+func (a *app) aiChatView(c *ui.Context) {
+	p := a.pal
+	chat := &a.aiChatState
+	a.startAIChat()
+	ui.Column(c.Key("ai-chat-col")).Fill().Background(p.chrome).Children(func() {
+		// Header
+		ui.Row(c).Height(28).Padding(0, 10, 0, 12).Gap(6).AlignItems(ui.Center).
+			BorderWidth(0, 0, 1, 0).BorderColor(p.border).Children(func() {
+			ui.Icon(c, iconSparkles).FontSize(14).TextColor(p.accent)
+			ui.Text(c, p.title("AI Chat")).FontSize(12).FontWeight(700).LetterSpacing(0.4).
+				TextColor(p.text).SingleLine().Grow(1)
+			if a.iconButton(c, iconX, locales.CloseEsc(), false).Clicked() {
+				a.toggleAIChat()
+			}
+		})
+		if chat.err != "" {
+			ui.Text(c, chat.err).FontSize(11).TextColor(p.danger).Padding(6, 12)
+			if !chat.starting && !chat.sending && !chat.configuring && ui.ButtonBase(c.Key("ai-chat-retry")).Label("Retry").Clicked() {
+				a.closeAIChat()
+				a.startAIChat()
+			}
+		}
+		if chat.warning != "" {
+			ui.Text(c, chat.warning).FontSize(11).TextColor(p.danger).Padding(6, 12)
+		}
+		// Messages. Follow the latest agent output while a prompt is streaming.
+		if chat.sending {
+			chat.messagesScroll.Y = math.MaxFloat32
+		}
+		ui.Scroll(c.Key("ai-chat-messages")).TrackScroll(&chat.messagesScroll).Grow(1).MinHeight(0).Padding(8, 0).Children(func() {
+			ui.Column(c).FillWidth().Children(func() {
+				if len(chat.messages) == 0 {
+					ui.Text(c, locales.AIChatEmpty()).FontSize(12).TextColor(p.muted).Padding(12, 16)
+					return
+				}
+				for i, m := range chat.messages {
+					a.aiChatMessageView(c, i, m)
+				}
+			})
+		})
+		chat.mu.Lock()
+		ready := chat.client != nil && chat.session != ""
+		chat.mu.Unlock()
+		if !ready && !chat.starting {
+			ui.Text(c, "Model and thinking options are available when the session is ready, if supported by the agent.").
+				FontSize(11).TextColor(p.muted).Padding(4, 12)
+		}
+		// Input
+		ui.Column(c.Key("ai-chat-input-row")).Margin(8, 10).Padding(8).Gap(6).
+			Background(p.editor).Border(1, p.border).Radius(6).Children(func() {
+			var chatInput ui.Element
+			ui.Column(c).MinHeight(72).FillWidth().Children(func() {
+				in := a.textKeys(ui.TextInputBase(c.Key("ai-chat-input"), &chat.input)).
+					FillWidth().FontSize(13).TextColor(p.text).Placeholder(locales.AIChatPlaceholder()).Label(locales.AIChatPlaceholder())
+				chatInput = in
+				a.aiChatFileInput(in)
+			})
+			a.aiChatAttachmentsView(c)
+			a.aiChatFilePickerView(c, chatInput)
+			ui.Row(c.Key("ai-chat-toolbar")).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+				a.aiChatProviderView(c)
+				if chat.starting || chat.configuring {
+					ui.Spinner(c.Key("ai-chat-config-loading")).Size(11, 11).TextColor(p.muted).Label("Loading model and thinking options")
+					ui.Text(c, "Loading options…").FontSize(11).TextColor(p.muted).SingleLine().Shrink(1)
+				} else {
+					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryModel)
+				}
+				ui.Spacer(c)
+				if !chat.starting && !chat.configuring {
+					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryThoughtLevel)
+				}
+				label, icon := locales.AIChatSend(), iconArrowUp
+				if chat.sending {
+					label, icon = "Cancel", iconStopSquare
+				}
+				btn := ui.ButtonBase(c.Key("ai-chat-send")).Size(28, 28).
+					AlignItems(ui.Center).Justify(ui.Center).Label(label)
+				btn.Background(p.fill).TextColor(p.fillText).Radius(6)
+				if btn.Hovered() {
+					btn.Background(p.fillHover)
+				}
+				if btn.Pressed() {
+					btn.Background(p.fillPressed)
+				}
+				btn.Children(func() { ui.Icon(c, icon).FontSize(15).TextColor(p.fillText) })
+				if btn.Clicked() {
+					if chat.sending {
+						a.cancelAIChat()
+					} else {
+						a.sendAIChatPrompt()
+					}
+				}
+			})
+		})
+	})
+}
+
+func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCategory) {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	client, sid, gen := chat.client, chat.session, chat.gen
+	chat.mu.Unlock()
+	if client == nil || sid == "" {
+
+		return
+	}
+	info, ok := client.Session(sid)
+	if !ok {
+		return
+	}
+	ui.Row(c.Key("ai-chat-config-" + string(category))).Gap(6).Children(func() {
+		for _, option := range info.ConfigOptions {
+			if option.Select != nil && option.Select.Category != nil && *option.Select.Category == category {
+				opt := option.Select
+				label := string(opt.CurrentValue)
+				findLabel := func(values []sdk.SessionConfigSelectOption) {
+					for _, value := range values {
+						if value.Value == opt.CurrentValue {
+							label = value.Name
+						}
+					}
+				}
+				if opt.Options.Ungrouped != nil {
+					findLabel(*opt.Options.Ungrouped)
+				}
+				if opt.Options.Grouped != nil {
+					for _, group := range *opt.Options.Grouped {
+						findLabel(group.Options)
+					}
+				}
+				button := ui.ButtonBase(c.Key("ai-chat-config-"+string(opt.Id))).Height(26).Padding(0, 8).Radius(6).
+					Label(opt.Name+": "+label).Background(a.pal.surface).Border(1, a.pal.border).Disabled(chat.configuring || chat.sending)
+				button.Children(func() {
+					ui.Text(c, label).FontSize(11).TextColor(a.pal.muted).SingleLine().Shrink(1)
+					ui.Icon(c, iconChevronDown).FontSize(10).TextColor(a.pal.muted).Shrink(0)
+				})
+				if category == sdk.SessionConfigOptionCategoryModel {
+					a.aiChatModelPicker(c, button, opt, client, sid, gen)
+					continue
+				}
+				button.Menu(func(m *ui.Menu) {
+					items := func(m *ui.Menu, values []sdk.SessionConfigSelectOption) {
+						for _, value := range values {
+							if m.Item(value.Name).Checked(value.Value == opt.CurrentValue).Chosen() && value.Value != opt.CurrentValue {
+								a.post(func() {
+									a.setAIChatConfig(client, sid, gen, string(opt.Id), string(value.Value), nil, category == sdk.SessionConfigOptionCategoryModel)
+								})
+							}
+						}
+					}
+					if opt.Options.Ungrouped != nil {
+						items(m, *opt.Options.Ungrouped)
+					}
+					if opt.Options.Grouped != nil {
+						for _, group := range *opt.Options.Grouped {
+							m.Submenu(group.Name, func(m *ui.Menu) { items(m, group.Options) })
+						}
+					}
+				})
+			} else if option.Boolean != nil && option.Boolean.Category != nil && *option.Boolean.Category == category {
+				opt := option.Boolean
+				label := "Off"
+				if opt.CurrentValue {
+					label = "On"
+				}
+				button := ui.ButtonBase(c.Key("ai-chat-config-"+string(opt.Id))).Height(26).Padding(0, 8).Radius(6).
+					Label(opt.Name+": "+label).Background(a.pal.surface).Border(1, a.pal.border).Disabled(chat.configuring || chat.sending)
+				button.Children(func() {
+					ui.Text(c, label).FontSize(11).TextColor(a.pal.muted).SingleLine().Shrink(1)
+					ui.Icon(c, iconChevronDown).FontSize(10).TextColor(a.pal.muted).Shrink(0)
+				})
+				button.Menu(func(m *ui.Menu) {
+					for _, value := range []bool{false, true} {
+						name := "Off"
+						if value {
+							name = "On"
+						}
+						if m.Item(name).Checked(value == opt.CurrentValue).Chosen() && value != opt.CurrentValue {
+							a.post(func() { a.setAIChatConfig(client, sid, gen, string(opt.Id), "", &value, false) })
+						}
+					}
+				})
+			}
+		}
+	})
+}
+
+type aiChatModelChoice struct {
+	group  string
+	option sdk.SessionConfigSelectOption
+}
+
+type aiChatModelPickerState struct {
+	open     bool
+	query    string
+	selected int
+	reveal   bool
+}
+
+func aiChatModelChoices(opt *sdk.SessionConfigOptionSelect, query string) []aiChatModelChoice {
+	var choices []aiChatModelChoice
+	query = strings.ToLower(strings.TrimSpace(query))
+	add := func(group string, options []sdk.SessionConfigSelectOption) {
+		for _, option := range options {
+			if query == "" || strings.Contains(strings.ToLower(option.Name), query) || strings.Contains(strings.ToLower(group), query) {
+				choices = append(choices, aiChatModelChoice{group: group, option: option})
+			}
+		}
+	}
+	if opt.Options.Ungrouped != nil {
+		add("", *opt.Options.Ungrouped)
+	}
+	if opt.Options.Grouped != nil {
+		for _, group := range *opt.Options.Grouped {
+			add(group.Name, group.Options)
+		}
+	}
+	return choices
+}
+
+func (a *app) aiChatModelPicker(c *ui.Context, button ui.Element, opt *sdk.SessionConfigOptionSelect, client *acp.Client, sid string, gen uint64) {
+	state := ui.Local(button, "model-picker", func() aiChatModelPickerState { return aiChatModelPickerState{} })
+	if button.Clicked() {
+		state.open = !state.open
+		state.query, state.selected = "", 0
+		if state.open {
+			for i, choice := range aiChatModelChoices(opt, "") {
+				if choice.option.Value == opt.CurrentValue {
+					state.selected = i
+					break
+				}
+			}
+			state.reveal = true
+		}
+	}
+	button.Expanded(state.open)
+	if !state.open {
+		return
+	}
+	ui.PopoverBase(c.Key("ai-chat-model-popup-"+string(opt.Id)), button, &state.open, func(panel ui.Element) {
+		a.floating(c, panel.Width(280).MaxWidthPercent(92).Padding(4).Radius(8).KeepFocus(), false).
+			Role(ui.RoleDialog).Label(opt.Name)
+		panel.Children(func() {
+			in := a.textKeys(ui.TextInputBase(c.Key("ai-chat-model-filter"), &state.query)).
+				FillWidth().Height(30).Padding(0, 8).FontSize(12).TextColor(a.pal.text).
+				Placeholder("Filter models").Label("Filter models").AutoFocus()
+			choices := aiChatModelChoices(opt, state.query)
+			moved := state.reveal || in.Changed()
+			state.reveal = false
+			if in.Changed() {
+				state.selected = 0
+			}
+			state.selected = max(0, min(state.selected, len(choices)-1))
+			if in.Shortcut(0, ui.KeyDown) && len(choices) > 0 {
+				state.selected = min(state.selected+1, len(choices)-1)
+				moved = true
+			}
+			if in.Shortcut(0, ui.KeyUp) && len(choices) > 0 {
+				state.selected = max(state.selected-1, 0)
+				moved = true
+			}
+			choose := func(choice aiChatModelChoice) {
+				state.open = false
+				button.Focus()
+				if choice.option.Value != opt.CurrentValue {
+					value := string(choice.option.Value)
+					a.post(func() { a.setAIChatConfig(client, sid, gen, string(opt.Id), value, nil, true) })
+				}
+			}
+			if in.Submitted() && len(choices) > 0 {
+				choose(choices[state.selected])
+			}
+			ui.Scroll(c.Key("ai-chat-model-results")).MaxHeight(280).Padding(4).Children(func() {
+				for i, choice := range choices {
+					if choice.group != "" && (i == 0 || choices[i-1].group != choice.group) {
+						ui.Text(c, choice.group).FontSize(11).TextColor(a.pal.muted).Padding(6, 8, 2, 8)
+					}
+					row := ui.Row(c.Key(fmt.Sprintf("ai-chat-model-%d", i))).Height(28).Padding(0, 8).Gap(8).Radius(5).AlignItems(ui.Center).
+						Role(ui.RoleListItem).Label(choice.option.Name).Checked(choice.option.Value == opt.CurrentValue).
+						OnClick(func() { choose(choice) })
+					if i == state.selected {
+						row.Background(a.pal.active)
+						in.ActiveDescendant(row)
+						if moved {
+							row.ScrollIntoView()
+						}
+					} else if row.Hovered() {
+						row.Background(a.pal.hover)
+					}
+					row.Children(func() {
+						ui.Text(c, choice.option.Name).FontSize(12).TextColor(a.pal.text).SingleLine().Grow(1).Shrink(1)
+						if choice.option.Value == opt.CurrentValue {
+							ui.Icon(c, iconCheck).FontSize(12).TextColor(a.pal.accent).Shrink(0)
+						}
+					})
+				}
+			})
+		})
+	})
+}
+
+func aiChatConfigCategory(category *sdk.SessionConfigOptionCategory) bool {
+	return category != nil && (*category == sdk.SessionConfigOptionCategoryModel || *category == sdk.SessionConfigOptionCategoryThoughtLevel)
+}
+
+func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, value string, boolean *bool, model bool) {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	current := chat.client == client && chat.session == sid && chat.gen == gen
+	chat.mu.Unlock()
+	if chat.configuring || chat.sending || !current {
+		return
+	}
+	chat.configuring = true
+	chat.err = ""
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		var err error
+		if boolean != nil {
+			err = client.SetConfigOptionBoolean(ctx, sid, id, *boolean)
+		} else {
+			err = client.SetConfigOption(ctx, sid, id, value)
+		}
+		a.postAIChat(gen, func() {
+			if a.finishAIChatConfig(client, sid, gen, value, model, err) {
+				a.invalidate()
+			}
+		})
+	}()
+}
+
+// aiChatMessageView renders one message of the chat.
+func (a *app) finishAIChatConfig(client *acp.Client, sid string, gen uint64, value string, model bool, err error) bool {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	current := chat.client == client && chat.session == sid && chat.gen == gen
+	provider := chat.config.provider
+	chat.mu.Unlock()
+	if !current {
+		return false
+	}
+	chat.configuring = false
+	if err != nil {
+		chat.err = "AI Chat: cannot change agent option"
+	} else if model && provider != "" {
+		a.setPref("default_model", func(p *settings.Prefs) {
+			p.DefaultModel = maps.Clone(p.DefaultModel)
+			if p.DefaultModel == nil {
+				p.DefaultModel = make(map[string]string)
+			}
+			p.DefaultModel[provider] = value
+		})
+	}
+	return true
+}
+
+func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
+	p := a.pal
+	ui.Row(c.Key(fmt.Sprintf("ai-chat-msg-%d", i))).FillWidth().Padding(4, 12).Gap(6).AlignItems(ui.Start).Children(func() {
+		// Avatar/icon
+		if m.role == "user" {
+			ui.Icon(c, iconPerson).FontSize(14).TextColor(p.muted)
+		} else {
+			ui.Icon(c, iconSparkles).FontSize(14).TextColor(p.accent)
+		}
+		// Text
+		text := m.text
+		if m.role == "thinking" || m.role == "compaction summary" {
+			text = m.role + ":\n" + text
+		}
+		if m.partial && text == "" {
+			text = "…"
+		}
+		col := p.text
+		if m.role != "assistant" {
+			col = p.muted
+		}
+		ui.Text(c, text).FontSize(13).TextColor(col).FillWidth()
+	})
+}
+
+type aiChatProviderDefinition struct {
+	Type     string                     `json:"type"`
+	Command  string                     `json:"command"`
+	Args     []string                   `json:"args"`
+	Env      map[string]string          `json:"env"`
+	Defaults map[string]json.RawMessage `json:"default_config_options"`
+}
+
+func aiChatResolveConfig(prefs settings.Prefs, selected, cwd string) aiChatConfig {
+	config := aiChatConfig{cwd: cwd}
+
+	name := selected
+	if name == "" {
+		name = prefs.DefaultProvider
+		if name == "" && len(prefs.AgentACP) == 1 {
+			for key := range prefs.AgentACP {
+				name = key
+			}
+		}
+	}
+	config.provider = name
+	if name == "" {
+		config.problem = "AI Chat: select an agent provider"
+		return config
+	}
+	raw, ok := prefs.AgentACP[name]
+	if !ok {
+		config.problem = "AI Chat: configured agent provider not found"
+		return config
+	}
+	var def aiChatProviderDefinition
+	if json.Unmarshal(raw, &def) != nil {
+		config.problem = "AI Chat: invalid agent provider definition"
+		return config
+	}
+	if def.Type != "custom" {
+		config.problem = "AI Chat: unsupported agent provider type (expected custom)"
+		return config
+	}
+	config.command, config.args, config.env = def.Command, def.Args, def.Env
+	for key, value := range def.Defaults {
+		var target *string
+		switch key {
+		case "model":
+			target = &config.model
+		case "thought_level":
+			target = &config.thought
+		default:
+			config.problem = "AI Chat: unsupported default config option"
+			return config
+		}
+		if string(value) == "null" || json.Unmarshal(value, target) != nil || *target == "" {
+			config.problem = "AI Chat: default config options must be non-empty strings"
+			return config
+		}
+	}
+	if model := prefs.DefaultModel[name]; model != "" {
+		config.model = model
+	}
+	return config
+}
+
+func (a *app) aiChatConfig() aiChatConfig {
+	cwd := a.root
+	if cwd == "" {
+		cwd = homeDir()
+	}
+	return aiChatResolveConfig(a.settings.Prefs, a.aiChatState.provider, cwd)
+}
+
+func (a *app) aiChatProviderView(c *ui.Context) {
+	registry := a.settings.Prefs.AgentACP
+	if len(registry) == 0 {
+		return
+	}
+	selected := a.aiChatConfig().provider
+	label := selected
+	if label == "" {
+		label = "Select provider"
+	}
+	button := ui.ButtonBase(c.Key("ai-chat-provider")).Height(26).Padding(0, 8).Radius(6).
+		Label("Provider: "+label).Background(a.pal.surface).Border(1, a.pal.border)
+	button.Children(func() {
+		ui.Text(c, label).FontSize(11).TextColor(a.pal.muted).SingleLine().Shrink(1)
+		ui.Icon(c, iconChevronDown).FontSize(10).TextColor(a.pal.muted).Shrink(0)
+	})
+	button.Menu(func(m *ui.Menu) {
+		for _, name := range slices.Sorted(maps.Keys(registry)) {
+			if m.Item(name).Checked(name == selected).Chosen() {
+				a.post(func() {
+					if a.settings.Prefs.DefaultProvider != name {
+						a.setPref("default_provider", func(p *settings.Prefs) { p.DefaultProvider = name })
+					}
+					if name == selected {
+						return
+					}
+					a.closeAIChat()
+					a.aiChatState.provider = name
+					a.aiChatState.messages = nil
+					a.aiChatState.err = ""
+					a.startAIChat()
+					a.invalidate()
+				})
+			}
+		}
+	})
+}
+
+// closeAIChat invalidates pending callbacks and stops the subprocess, including startup.
+func (a *app) closeAIChat() {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	chat.gen++
+	client := chat.client
+	chat.client, chat.session = nil, ""
+	chat.mu.Unlock()
+	chat.configuring = false
+	chat.starting = false
+	chat.attempted = false
+	chat.warning = ""
+	chat.pending = nil
+	chat.picker.open = false
+	if client != nil {
+		go client.Close()
+	}
+	if chat.sending {
+		chat.sending = false
+		if n := len(chat.messages); n > 0 && chat.messages[n-1].partial {
+			chat.messages[n-1].partial = false
+		}
+	}
+}
+
+func (a *app) checkAIChatConfig() {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	active := chat.attempted
+	changed := active && !chat.config.equal(a.aiChatConfig())
+	chat.mu.Unlock()
+	if changed {
+		a.closeAIChat()
+		chat.messages = nil
+		chat.err = "AI Chat: configuration changed; session closed"
+	}
+}
+
+// sendAIChatPrompt sends the input as a user message to the ACP agent.
+func (a *app) sendAIChatPrompt() {
+	chat := &a.aiChatState
+	text := strings.TrimSpace(chat.input)
+	if text == "" || chat.sending || chat.configuring || chat.starting {
+		return
+	}
+	a.checkAIChatConfig()
+	chat.mu.Lock()
+	client, sid, gen := chat.client, chat.session, chat.gen
+	chat.mu.Unlock()
+	if client == nil || sid == "" {
+		a.startAIChat()
+		return
+	}
+	blocks, err := a.aiChatPromptBlocks(text)
+	if err != nil {
+		chat.err = err.Error()
+		return
+	}
+	input := chat.input
+	attachments := slices.Clone(chat.attachments)
+	chat.messages = append(chat.messages, aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments)}, aiChatMessage{role: "assistant", partial: true})
+	chat.picker.open = false
+	chat.sending = true
+	chat.err = ""
+	a.invalidate()
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+		_, err := client.PromptBlocks(ctx, sid, blocks)
+		if err != nil {
+			a.postAIChat(gen, func() {
+				if a.aiChatSessionIs(sid) {
+					a.aiChatError("AI Chat: prompt failed")
+					a.closeAIChat()
+					chat.attempted = true
+				}
+			})
+		} else {
+			a.postAIChat(gen, func() {
+				if a.aiChatSessionIs(sid) {
+					if chat.input == input {
+						chat.input = ""
+					}
+					chat.attachments = slices.DeleteFunc(chat.attachments, func(item aiChatAttachment) bool {
+						return slices.Contains(attachments, item)
+					})
+					a.aiChatDone()
+					a.invalidate()
+				}
+			})
+		}
+	}()
+}
+
+// cancelAIChat cancels the current prompt.
+func (a *app) cancelAIChat() {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	client, sid, gen := chat.client, chat.session, chat.gen
+	chat.mu.Unlock()
+	if client == nil || sid == "" {
+		a.closeAIChat()
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := client.Cancel(ctx, sid); err != nil {
+			a.postAIChat(gen, func() {
+				a.aiChatError("AI Chat: cancel failed")
+				a.closeAIChat()
+				chat.attempted = true
+				a.invalidate()
+			})
+		}
+	}()
+}
+
+func (a *app) postAIChat(gen uint64, fn func()) {
+	a.post(func() {
+		chat := &a.aiChatState
+		chat.mu.Lock()
+		current := chat.gen == gen
+		chat.mu.Unlock()
+		if current {
+			fn()
+		}
+	})
+}
+
+func (a *app) aiChatSessionIs(sid string) bool {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	defer chat.mu.Unlock()
+	return chat.session == sid
+}
+
+// aiChatError sets an error and ends the current turn.
+func (a *app) aiChatError(msg string) {
+	chat := &a.aiChatState
+	chat.err = msg
+	chat.sending = false
+	for i := range chat.messages {
+		chat.messages[i].partial = false
+	}
+}
+
+// aiChatDone ends the current turn.
+func (a *app) aiChatDone() {
+	chat := &a.aiChatState
+	chat.sending = false
+	for i := range chat.messages {
+		chat.messages[i].partial = false
+	}
+}
+
+// aiChatUpdate reduces wire updates in arrival order on the UI thread.
+func (chat *aiChat) aiChatUpdate(data json.RawMessage) {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(data, &fields) != nil {
+		return
+	}
+	var kind string
+	_ = json.Unmarshal(fields["sessionUpdate"], &kind)
+	stringField := func(key string) string {
+		var value string
+		_ = json.Unmarshal(fields[key], &value)
+		return value
+	}
+	appendChunk := func(role, id, text string) {
+		if text == "" {
+			return
+		}
+		n := len(chat.messages)
+		if n > 0 && chat.messages[n-1].role == "assistant" && chat.messages[n-1].partial && chat.messages[n-1].text == "" && (role != "assistant" || chat.messages[n-1].id != id) {
+			chat.messages = chat.messages[:n-1]
+			n--
+		}
+		if n > 0 && chat.messages[n-1].role == role && chat.messages[n-1].id == id && chat.messages[n-1].partial {
+			chat.messages[n-1].text += text
+			return
+		}
+		chat.messages = append(chat.messages, aiChatMessage{role: role, id: id, text: text, partial: true})
+	}
+	contentText := func() string {
+		var content struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		}
+		_ = json.Unmarshal(fields["content"], &content)
+		if content.Type == "text" {
+			return content.Text
+		}
+		return ""
+	}
+	if kind != "agent_message_chunk" && (kind == "agent_thought_chunk" || kind == "tool_call" || kind == "tool_call_update" || kind == "plan" || kind == "notice" || kind == "compaction_update" || kind == "compaction_summary_chunk") {
+		if n := len(chat.messages); n > 0 && chat.messages[n-1].role == "assistant" && chat.messages[n-1].partial && chat.messages[n-1].text == "" {
+			chat.messages = chat.messages[:n-1]
+		}
+	}
+	if kind == "agent_message_chunk" || kind == "agent_thought_chunk" || kind == "compaction_summary_chunk" {
+		role, id := "assistant", stringField("messageId")
+		if kind == "agent_thought_chunk" {
+			role = "thinking"
+		} else if kind == "compaction_summary_chunk" {
+			role, id = "compaction summary", stringField("compactionId")
+		}
+		appendChunk(role, id, contentText())
+		return
+	}
+	if kind == "tool_call" || kind == "tool_call_update" {
+		id := stringField("toolCallId")
+		if id == "" {
+			return
+		}
+		toolID := fmt.Sprintf("%d:%s", chat.gen, id)
+		index := -1
+		for i := range chat.messages {
+			if chat.messages[i].role == "tool" && chat.messages[i].id == toolID {
+				index = i
+				break
+			}
+		}
+		if index < 0 {
+			chat.messages = append(chat.messages, aiChatMessage{role: "tool", id: toolID, fields: make(map[string]json.RawMessage)})
+			index = len(chat.messages) - 1
+		}
+		m := &chat.messages[index]
+		for _, key := range []string{"title", "name", "kind", "status", "locations", "content", "rawInput", "rawOutput"} {
+			if value, ok := fields[key]; ok && string(value) != "null" {
+				m.fields[key] = value
+			}
+		}
+		m.text = aiChatFieldsText("Tool "+id, m.fields, []string{"title", "name", "kind", "status", "locations", "content", "rawInput", "rawOutput"})
+		return
+	}
+	if kind == "plan_update" || kind == "plan_removed" {
+		id := stringField("planId")
+		if kind == "plan_update" {
+			var plan struct {
+				ID string `json:"planId"`
+			}
+			_ = json.Unmarshal(fields["plan"], &plan)
+			id = plan.ID
+		}
+		if id != "" {
+			key := fmt.Sprintf("%d:%s", chat.gen, id)
+			text := aiChatFieldsText(kind, fields, []string{"planId", "plan"})
+			for i := range chat.messages {
+				if chat.messages[i].role == "plan_update" && chat.messages[i].id == key {
+					chat.messages[i].text = text
+					return
+				}
+			}
+			chat.messages = append(chat.messages, aiChatMessage{role: "plan_update", id: key, text: text})
+		}
+		return
+	}
+	if kind == "plan" || kind == "notice" || kind == "compaction_update" {
+		keys := []string{"title", "description", "severity", "entries", "planId", "plan", "content", "compactionId", "status", "summary", "error"}
+		if kind == "plan" || kind == "compaction_update" {
+			id := fmt.Sprintf("%d:%s", chat.gen, stringField("compactionId"))
+			for i := range chat.messages {
+				m := &chat.messages[i]
+				if m.role == kind && m.id == id {
+					for _, key := range keys {
+						if value, ok := fields[key]; ok && string(value) != "null" {
+							m.fields[key] = value
+						}
+					}
+					m.text = aiChatFieldsText(kind, m.fields, keys)
+					return
+				}
+			}
+			chat.messages = append(chat.messages, aiChatMessage{role: kind, id: id, fields: fields, text: aiChatFieldsText(kind, fields, keys)})
+			return
+		}
+		chat.messages = append(chat.messages, aiChatMessage{role: kind, text: aiChatFieldsText(kind, fields, keys)})
+	}
+}
+
+func aiChatFieldsText(label string, fields map[string]json.RawMessage, keys []string) string {
+	var out strings.Builder
+	out.WriteString(label)
+	for _, key := range keys {
+		value, ok := fields[key]
+		if !ok || string(value) == "null" {
+			continue
+		}
+		var text string
+		if json.Unmarshal(value, &text) != nil {
+			text = string(value)
+		}
+		if len(text) > 16384 {
+			text = strings.ToValidUTF8(text[:16384], "�") + "… [truncated]"
+		}
+		out.WriteByte('\n')
+		out.WriteString(key)
+		out.WriteString(": ")
+		out.WriteString(text)
+	}
+	return out.String()
+}
+
+func (a *app) startAIChat() {
+	chat := &a.aiChatState
+	if chat.attempted {
+		return
+	}
+	config := a.aiChatConfig()
+	if config.provider != "" {
+		chat.provider = config.provider
+		if a.settings.Prefs.DefaultProvider == "" && len(a.settings.Prefs.AgentACP) == 1 {
+			a.setPref("default_provider", func(p *settings.Prefs) { p.DefaultProvider = config.provider })
+		}
+	}
+	chat.mu.Lock()
+	chat.config = config
+	gen := chat.gen
+	chat.mu.Unlock()
+	chat.attempted = true
+	chat.starting = true
+	chat.err = ""
+	go func() {
+		_, _, err := a.ensureAIAgent(gen, config)
+		a.postAIChat(gen, func() {
+			chat.starting = false
+			if err != nil {
+				chat.err = err.Error()
+			}
+			a.invalidate()
+		})
+	}()
+}
+
+type aiChatOptionsClient interface {
+	Session(string) (acp.SessionInfo, bool)
+	SetConfigOption(context.Context, string, string, string) error
+}
+
+func aiChatSetInitialOptions(ctx context.Context, client aiChatOptionsClient, sid string, config aiChatConfig) (string, error) {
+	var warnings []string
+	for _, item := range []struct {
+		category sdk.SessionConfigOptionCategory
+		value    string
+	}{
+		{sdk.SessionConfigOptionCategoryModel, config.model},
+		{sdk.SessionConfigOptionCategoryThoughtLevel, config.thought},
+	} {
+		if item.value == "" {
+			continue
+		}
+		info, ok := client.Session(sid)
+		if !ok {
+			return "", errors.New("AI Chat: session unavailable while setting defaults")
+		}
+		found := false
+		for _, option := range info.ConfigOptions {
+			if option.Select != nil && option.Select.Category != nil && *option.Select.Category == item.category {
+				found = true
+				if client.SetConfigOption(ctx, sid, string(option.Select.Id), item.value) != nil {
+					warnings = append(warnings, fmt.Sprintf("default %s unsupported or rejected by agent", item.category))
+				}
+				break
+			}
+		}
+		if !found {
+			warnings = append(warnings, fmt.Sprintf("agent does not advertise a %s select option", item.category))
+		}
+	}
+	if len(warnings) > 0 {
+		return "AI Chat warning: " + strings.Join(warnings, "; ") + ". Current agent settings remain in use where defaults failed.", nil
+	}
+	return "", nil
+}
+
+// ensureAIAgent starts the ACP client and session if they are not running.
+func (a *app) ensureAIAgent(gen uint64, config aiChatConfig) (*acp.Client, string, error) {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	if chat.gen != gen {
+		chat.mu.Unlock()
+		return nil, "", context.Canceled
+	}
+	if chat.client != nil && chat.session != "" {
+		client, sid := chat.client, chat.session
+		chat.mu.Unlock()
+		return client, sid, nil
+	}
+	chat.mu.Unlock()
+	if config.problem != "" {
+		return nil, "", errors.New(config.problem)
+	}
+	if config.command == "" {
+		return nil, "", errAIChatNoAgent
+	}
+	client, err := acp.StartWithEnv(config.command, config.args, config.cwd, config.env, acp.Handlers{
+		OnUpdate: func(sid string, update json.RawMessage) {
+			data := append(json.RawMessage(nil), update...)
+			a.postAIChat(gen, func() {
+				chat.mu.Lock()
+				bound := chat.session
+				chat.mu.Unlock()
+				if bound == "" {
+					if chat.pending == nil {
+						chat.pending = make(map[string][]json.RawMessage)
+					}
+					chat.pending[sid] = append(chat.pending[sid], data)
+				} else if bound == sid {
+					for _, queued := range chat.pending[sid] {
+						chat.aiChatUpdate(queued)
+					}
+					chat.pending = nil
+					chat.aiChatUpdate(data)
+					a.invalidate()
+				}
+			})
+		},
+	})
+	if err != nil {
+		return nil, "", errors.New("AI Chat: cannot start agent; check command and environment")
+	}
+	chat.mu.Lock()
+	if chat.gen != gen {
+		chat.mu.Unlock()
+		client.Close()
+		return nil, "", context.Canceled
+	}
+	chat.client = client
+	chat.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err = client.Initialize(ctx); err == nil {
+		var info acp.SessionInfo
+		info, err = client.NewSession(ctx, config.cwd, "")
+		if err != nil {
+			err = errors.New("AI Chat: cannot create agent session")
+		}
+		if err == nil && info.SessionID == "" {
+			err = errors.New("acp: session response missing sessionId")
+		}
+		var warning string
+		if err == nil {
+			warning, err = aiChatSetInitialOptions(ctx, client, info.SessionID, config)
+		}
+		if err == nil {
+			chat.mu.Lock()
+			if chat.gen == gen {
+				chat.session = info.SessionID
+				chat.mu.Unlock()
+				a.postAIChat(gen, func() {
+					if a.aiChatSessionIs(info.SessionID) {
+						for _, update := range chat.pending[info.SessionID] {
+							chat.aiChatUpdate(update)
+						}
+						chat.pending = nil
+						chat.warning = warning
+						a.invalidate()
+					}
+				})
+				return client, info.SessionID, nil
+			}
+			chat.mu.Unlock()
+			err = context.Canceled
+		}
+	} else {
+		err = errors.New("AI Chat: cannot initialize agent")
+	}
+	client.Close()
+	chat.mu.Lock()
+	if chat.gen == gen {
+		chat.client, chat.session = nil, ""
+	}
+	chat.mu.Unlock()
+	return nil, "", err
+}
+
+// errAIChatNoAgent is that no agent command is configured.
+var errAIChatNoAgent = errors.New("AI Chat: no agent command is set; set one in Settings → AI")

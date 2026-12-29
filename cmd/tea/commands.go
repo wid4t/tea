@@ -252,6 +252,7 @@ func (a *app) commandsIn(t locales.Messages) []command {
 		{"review.send", a.reviewLabel(t.CmdReviewSend(), t.CmdReviewSendItems()), "", a.sendReview},
 		{"review.clear", a.reviewLabel(t.CmdReviewClear(), t.CmdReviewClearItems()), "", a.clearReview},
 		{"view.terminal", t.CmdViewTerminal(), "Ctrl+`", a.togglePanel},
+		{"view.aichat", t.CmdViewAIChat(), "Ctrl+Shift+A", a.toggleAIChat},
 		{"view.newTerminal", t.CmdViewNewTerminal(), "Ctrl+Shift+`", func() { a.openTerminal(a.workDir()) }},
 		{"view.terminalTab", t.CmdViewTerminalTab(), "", func() { a.newTerminalTab(a.fileColumn(), a.workDir(), true) }},
 		{"view.terminalMove", t.CmdViewTerminalMove(), "", a.moveTerminal},
@@ -827,6 +828,7 @@ func (a *app) menu(cli bool, run func(id string, win *mygo.Window)) *mygo.Menu {
 			item("view.moveTabNext"), item("view.moveTabPrev"), mygo.Separator(),
 			item("view.terminal"), item("view.newTerminal"), item("view.terminalTab"), item("view.terminalMove"), attachHC, installHC,
 			checkbox("view.terminalLocation", a.settings.TerminalLocation == "editor"),
+			checkbox("view.aichat", a.window.AIPanelOpen),
 			{Label: locales.MenuPanelPosition(), Submenu: []*mygo.MenuItem{
 				radio("view.panelPosition.bottom", a.panelSide() == "bottom"),
 				radio("view.panelPosition.left", a.panelSide() == "left"),

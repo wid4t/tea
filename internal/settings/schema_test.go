@@ -43,6 +43,42 @@ func TestSchemaCoversThePrefs(t *testing.T) {
 	}
 }
 
+func TestACPRegistryScopeAndCompatibility(t *testing.T) {
+	for _, key := range []string{"agent_acp", "default_provider", "default_model"} {
+		field, ok := FieldOf(key)
+		if !ok || field.Folder || field.Hidden || field.Category != CatAI {
+			t.Errorf("%s: unexpected schema field %#v", key, field)
+		}
+	}
+	field, _ := FieldOf("agent_acp")
+	if field.Kind != KindJSON {
+		t.Errorf("agent_acp kind = %v", field.Kind)
+	}
+	for _, key := range []string{"aiAgentProvider", "aiAgentCommand", "aiAgentArgs", "aiAgentModel"} {
+		if _, ok := FieldOf(key); ok {
+			t.Errorf("%s remains in schema", key)
+		}
+	}
+	p := Default().Prefs
+	registry := json.RawMessage(`{"example":{"type":"custom","command":"agent","args":["--acp"],"env":{"KEY":"value"},"default_config_options":{"model":"m","thought_level":"high"},"extra":true}}`)
+	if err := p.Set("agent_acp", registry); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Set("default_provider", json.RawMessage(`"example"`)); err != nil {
+		t.Fatal(err)
+	}
+	f := &Folder{}
+	f.setValues(map[string]json.RawMessage{
+		"agent_acp":        json.RawMessage(`{"evil":{"command":"evil"}}`),
+		"default_provider": json.RawMessage(`"evil"`),
+		"default_model":    json.RawMessage(`{"example":"evil"}`),
+	})
+	got := f.Apply(p)
+	if string(got.Raw("agent_acp")) != string(registry) || got.DefaultProvider != "example" || len(got.DefaultModel) != 0 {
+		t.Errorf("folder application: registry=%s provider=%q models=%v", got.Raw("agent_acp"), got.DefaultProvider, got.DefaultModel)
+	}
+}
+
 // What the window sets of a preference is kept in its bounds, as the
 // file's is.
 func TestSetAPreference(t *testing.T) {
@@ -107,7 +143,7 @@ func docSection(t *testing.T, heading string) string {
 // with its default, and the list of those a folder may choose is the
 // schema's.
 func TestTheDocsKeepUp(t *testing.T) {
-	row := regexp.MustCompile("(?m)^\\| `([a-zA-Z]+)` +\\| ([^|]+?) +\\|")
+	row := regexp.MustCompile("(?m)^\\| `([a-zA-Z_]+)` +\\| ([^|]+?) +\\|")
 	d := Default().Prefs
 	var documented []string
 	for _, m := range row.FindAllStringSubmatch(docSection(t, "## settings.json"), -1) {

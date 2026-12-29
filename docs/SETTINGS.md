@@ -14,17 +14,17 @@ All of Mayoi's files are in one data folder:
 | Linux   | `$XDG_CONFIG_HOME/Mayoi`, or `~/.config/Mayoi` if it's unset |
 | Windows | `%AppData%\Mayoi`                                            |
 
-| File                | Who writes it | What it holds                                                                     |
-| ------------------- | ------------- | --------------------------------------------------------------------------------- |
-| `settings.json`     | you and Mayoi | [Preferences](#settingsjson): fonts, theme, auto save, vim and more               |
-| `keybindings.json`  | you and Mayoi | [Keyboard shortcuts](#keybindingsjson), in VS Code's format                       |
-| `state.json`        | Mayoi         | Windows, tabs, recent folders and layout                                          |
-| `window-state.json` | Mayoi         | Each window's position and size                                                   |
-| `updater.json`      | Mayoi         | Update choices: automatic downloads, a skipped version, the last check            |
-| `sync.json`         | Mayoi         | [Settings sync](#settings-sync): the account, and the settings as last synced     |
-| `crash.log`         | Mayoi         | Mayoi's version and system, then what ended it if it crashed, with every stack    |
-| `crashes/`          | Mayoi         | The last 10 crash logs, by time; `.sent` or `.unsent` once asked about            |
-| `usage.json`        | Mayoi         | [`usageStats`](#the-rest): the day and version of the last count sent             |
+| File                | Who writes it | What it holds                                                                  |
+| ------------------- | ------------- | ------------------------------------------------------------------------------ |
+| `settings.json`     | you and Mayoi | [Preferences](#settingsjson): fonts, theme, auto save, vim and more            |
+| `keybindings.json`  | you and Mayoi | [Keyboard shortcuts](#keybindingsjson), in VS Code's format                    |
+| `state.json`        | Mayoi         | Windows, tabs, recent folders and layout                                       |
+| `window-state.json` | Mayoi         | Each window's position and size                                                |
+| `updater.json`      | Mayoi         | Update choices: automatic downloads, a skipped version, the last check         |
+| `sync.json`         | Mayoi         | [Settings sync](#settings-sync): the account, and the settings as last synced  |
+| `crash.log`         | Mayoi         | Mayoi's version and system, then what ended it if it crashed, with every stack |
+| `crashes/`          | Mayoi         | The last 10 crash logs, by time; `.sent` or `.unsent` once asked about         |
+| `usage.json`        | Mayoi         | [`usageStats`](#the-rest): the day and version of the last count sent          |
 
 Plugins, user scripts and what plugins store are in `~/.mayoi` instead: see [PLUGINS.md](PLUGINS.md#where-they-are).
 
@@ -58,79 +58,82 @@ account's panel opens it at `syncIgnored`.
 **File → Open Settings (JSON)** opens `settings.json` in a tab. Each key below is optional, and a key you leave out
 takes its default.
 
-| Key                     | Default       | Values                                                      | Also set by                                    |
-| ----------------------- | ------------- | ----------------------------------------------------------- | ---------------------------------------------- |
-| `zoomLevel`             | `0`           | -5 to 8, including decimals                                 | **View → Zoom In / Zoom Out / Reset Zoom**; [shortcuts](#window-zoom) |
-| `fontFamily`            | `"monospace"` | Font names, separated by commas                             |                                                |
-| `fontSize`              | `13`          | 9 to 28                                                     | **Increase / Decrease / Reset Editor Font Size** in the command palette |
-| `fontWeight`            | `400`         | 100 (thin) to 900 (black)                                   |                                                |
-| `fontFeatures`          | none          | A list of OpenType features                                 |                                                |
-| `lineHeight`            | `1.55`        | 1 to 3, as a multiple of `fontSize`                         |                                                |
-| `terminalFontFamily`    | `""`          | Font names, separated by commas                             |                                                |
-| `terminalFontSize`      | `0`           | 0, or 9 to 28                                               |                                                |
-| `terminalCopyOnSelect`  | `true`        | `true`, `false`                                             |                                                |
-| `theme`                 | `""`          | `""` (Mayoi), `"matrix"`, `"claude"`, `"qoder"`, `"grokbot"`, `"cursor"`, `"purplegold"`, `"pumpkin"`, `"witchsbrew"`, `"bloodmoon"`, `"gtavi"` | **View → Theme**, **Color Theme…**             |
-| `appearance`            | `""`          | `""` (follow the system), `"light"`, `"dark"`               | **View → Theme**                               |
-| `appIcon`               | `""`          | `""` (Mayoi's own), `"amber"`                               | **Settings → Appearance → App Icon**           |
-| `iconTheme`             | `""`          | `""` (Mayoi's icons), or the id of a plugin's file icon theme | **View → Theme → File Icon Theme**           |
-| `iconThemeAssociations` | none          | Icons of the file icon theme for files and folders          | Only this file                                 |
-| `sidebarRight`          | `false`       | `true`, `false`                                             | **View → Sidebar on Right**                    |
-| `panelPosition`         | `""`          | `""` (bottom), `"left"`, `"right"`                          | **View → Panel Position**                      |
-| `terminalLocation`      | `"editor"`    | `"editor"`, `""` (the panel)                                | **View → New Terminals in Editor Area**        |
-| `terminalShell`         | `""`          | `""` (your usual shell), a path to a program, or a name on `PATH` |                                          |
-| `terminalShellArgs`     | none          | A list of arguments for `terminalShell`                     |                                                |
-| `terminalBackend`       | `""`          | `""` (Mayoi), `"hc"` (herdr-core)                           |                                                |
-| `terminalBackendHcPath` | `""`          | A path to `hc`, a folder that has it, or a name on `PATH`   |                                                |
-| `terminalBackendHcEnv`  | none          | A list of `KEY=value` environment variables for `hc`        |                                                |
-| `terminalBackendHcShowInHerdr` | `true` | `true`, `false`                                      |                                                |
-| `terminalClaudeTheme`   | `false`       | `true`, `false`                                             |                                                |
-| `agentSessionsClaudeDirs` | none        | A list of more Claude Code config folders                   |                                                |
-| `projectTabs`           | `false`       | `true`, `false`                                             | **View → Project Tabs**                        |
-| `projectTabStyle`       | none          | A label, color and icon for each folder                     | A square's context menu on the rail            |
-| `locale`                | `""`          | `""` (follow the system), `"en"`, `"zh-Hans"`, `"ja"`       | **View → Language**                            |
-| `autoSave`              | `true`        | `true`, `false`                                             | **File → Auto Save**                           |
-| `wordWrap`              | `false`       | `true`, `false`                                             | **View → Word Wrap**                           |
-| `trimTrailingWhitespace` | `false`      | `true`, `false`                                             |                                                |
-| `columnGuides`          | `[]`          | Integer column widths, such as `[80, 120]`                  |                                                |
-| `tabSize`               | `4`           | `1` to `8`                                                  |                                                |
-| `jsonlMode`             | `""`          | `""` (table), `"source"`                                    | **View → Open JSON Lines As**                  |
-| `editorAgentContext`    | `false`       | `true`, `false`                                             | Only this file                                 |
-| `editorHover`           | `true`        | `true`, `false`                                             | Only this file                                 |
-| `searchFollowSymlinks`  | `true`        | `true`, `false` for local Find in Files                     | **Settings → Editor**                          |
-| `previewMermaid`        | `true`        | `true`, `false`                                             | Only this file                                 |
-| `previewMath`           | `true`        | `true`, `false`                                             | Only this file                                 |
-| `markdownMode`          | `""`          | `""` (source), `"live"`, `"reading"`                        | **View → Open Markdown As**                    |
-| `vim`                   | `false`       | `true`, `false`                                             | **View → Vim Mode**                            |
-| `vimCtrlKeys`           | `false`       | `true`, `false`                                             | Only this file                                 |
-| `blame`                 | `true`        | `true`, `false`                                             | **Git → Inline Blame**                         |
-| `diffLayout`            | `""`          | `""` (side by side when wide enough), `"split"`, `"inline"` | A diff's **Layout** button                     |
-| `diffFiles`             | `""`          | `""` (every file in one scroll), `"one"` (one file at a time, not in a commit's changes) | A diff's **Layout** menu                   |
-| `diffEditMode`          | `false`       | `true`, `false`                                                | **Settings → Diffs and Merges**            |
-| `diffHistoryOnly`       | `true`        | `true`, `false`                                                | A diff's **Only Selected Paths** button    |
-| `diffCrossFiles`        | `""`          | `""` (say it, and cross on one more step), `"always"`, `"never"` | Only this file                            |
-| `diffHighlight`         | `""`          | `""` (changed words), `"line"`, `"char"`, `"none"`             | A diff's **Highlight** menu                |
-| `diffWhitespace`        | `""`          | `""` (exact), `"eol"`, `"all"`, `"blank"`                      | A diff's **Whitespace** menu               |
-| `diffContext`           | `3`           | `0` to `100` unchanged lines around each change                | A diff's **Context** menu                  |
-| `diffSyncScroll`        | `true`        | `true`, `false`                                                | A diff's **Synchronized Scrolling** menu   |
-| `diffAlignedRows`       | `true`        | `true`, `false`                                                | A diff's **Layout** menu                   |
-| `mergeAutoApply`        | `true`        | `true`, `false`                                                | **Apply Automatically** in a merge's menu  |
-| `explorerCompactFolders` | `false`     | `true`, `false`                                                | **View → Compact Folders**                 |
-| `scmTree`               | `false`       | `true`, `false`                                             | **View as Tree** in Source Control's menu      |
-| `scmAllBranches`        | `false`       | `true`, `false`                                             | **Show All Branches** in Source Control's menu |
-| `prDeleteBranch`        | `false`       | `true`, `false`                                             | **Merge** in a pull request's tab             |
-| `syncIgnored`           | none          | Keys, `"settings.json"`, `"keybindings.json"`               | The [settings sync](#settings-sync) panel      |
-| `aiModel`               | `""`          | `""` (`deepseek-flash`), or a model of the AI gateway       | Only this file                                 |
-| `aiSecretFiles`         | none          | Patterns of files AI commit messages send by name only      | Only this file                                 |
-| `crashReports`          | `""`          | `""` (ask), `"always"`, `"never"`                           | **Don't ask again** when Mayoi asks           |
-| `restoreWindows`        | `""`          | `""` (every window as you left it), `"none"` (the welcome page) | **Settings → General**                    |
-| `usageStats`            | `true`        | `true`, `false`                                             | Only this file                                 |
-| `confirmBeforeQuit`     | `true`        | `true`, `false`                                             | **Don't ask again** when Mayoi asks to quit   |
-| `plugins`               | none          | Each plugin's own settings, and `"enabled": false` to turn it off | The **Plugins** page of the settings window |
-| `formatOnSave`          | none          | `true` for each language to format as it saves, or `"*"` for all | Only this file                          |
-| `organizeImportsOnSave` | none          | `true` for each language to organize imports through LSP on manual saves, or `"*"` for all | Only this file              |
-| `fixAllOnSave`          | none          | `true` for each language to apply LSP fixes on manual saves, or `"*"` for all | Only this file            |
-| `formatters`            | none          | The formatter of each language, where plugins offer several | Only this file                                 |
-| `languageServers`       | none          | Each language server's `initializationOptions`, by its id   | Only this file                                 |
+| Key                            | Default       | Values                                                                                                                                          | Also set by                                                             |
+| ------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `zoomLevel`                    | `0`           | -5 to 8, including decimals                                                                                                                     | **View → Zoom In / Zoom Out / Reset Zoom**; [shortcuts](#window-zoom)   |
+| `fontFamily`                   | `"monospace"` | Font names, separated by commas                                                                                                                 |                                                                         |
+| `fontSize`                     | `13`          | 9 to 28                                                                                                                                         | **Increase / Decrease / Reset Editor Font Size** in the command palette |
+| `fontWeight`                   | `400`         | 100 (thin) to 900 (black)                                                                                                                       |                                                                         |
+| `fontFeatures`                 | none          | A list of OpenType features                                                                                                                     |                                                                         |
+| `lineHeight`                   | `1.55`        | 1 to 3, as a multiple of `fontSize`                                                                                                             |                                                                         |
+| `terminalFontFamily`           | `""`          | Font names, separated by commas                                                                                                                 |                                                                         |
+| `terminalFontSize`             | `0`           | 0, or 9 to 28                                                                                                                                   |                                                                         |
+| `terminalCopyOnSelect`         | `true`        | `true`, `false`                                                                                                                                 |                                                                         |
+| `theme`                        | `""`          | `""` (Mayoi), `"matrix"`, `"claude"`, `"qoder"`, `"grokbot"`, `"cursor"`, `"purplegold"`, `"pumpkin"`, `"witchsbrew"`, `"bloodmoon"`, `"gtavi"` | **View → Theme**, **Color Theme…**                                      |
+| `appearance`                   | `""`          | `""` (follow the system), `"light"`, `"dark"`                                                                                                   | **View → Theme**                                                        |
+| `appIcon`                      | `""`          | `""` (Mayoi's own), `"amber"`                                                                                                                   | **Settings → Appearance → App Icon**                                    |
+| `iconTheme`                    | `""`          | `""` (Mayoi's icons), or the id of a plugin's file icon theme                                                                                   | **View → Theme → File Icon Theme**                                      |
+| `iconThemeAssociations`        | none          | Icons of the file icon theme for files and folders                                                                                              | Only this file                                                          |
+| `sidebarRight`                 | `false`       | `true`, `false`                                                                                                                                 | **View → Sidebar on Right**                                             |
+| `panelPosition`                | `""`          | `""` (bottom), `"left"`, `"right"`                                                                                                              | **View → Panel Position**                                               |
+| `terminalLocation`             | `"editor"`    | `"editor"`, `""` (the panel)                                                                                                                    | **View → New Terminals in Editor Area**                                 |
+| `terminalShell`                | `""`          | `""` (your usual shell), a path to a program, or a name on `PATH`                                                                               |                                                                         |
+| `terminalShellArgs`            | none          | A list of arguments for `terminalShell`                                                                                                         |                                                                         |
+| `terminalBackend`              | `""`          | `""` (Mayoi), `"hc"` (herdr-core)                                                                                                               |                                                                         |
+| `terminalBackendHcPath`        | `""`          | A path to `hc`, a folder that has it, or a name on `PATH`                                                                                       |                                                                         |
+| `terminalBackendHcEnv`         | none          | A list of `KEY=value` environment variables for `hc`                                                                                            |                                                                         |
+| `terminalBackendHcShowInHerdr` | `true`        | `true`, `false`                                                                                                                                 |                                                                         |
+| `terminalClaudeTheme`          | `false`       | `true`, `false`                                                                                                                                 |                                                                         |
+| `agentSessionsClaudeDirs`      | none          | A list of more Claude Code config folders                                                                                                       |                                                                         |
+| `projectTabs`                  | `false`       | `true`, `false`                                                                                                                                 | **View → Project Tabs**                                                 |
+| `projectTabStyle`              | none          | A label, color and icon for each folder                                                                                                         | A square's context menu on the rail                                     |
+| `locale`                       | `""`          | `""` (follow the system), `"en"`, `"zh-Hans"`, `"ja"`                                                                                           | **View → Language**                                                     |
+| `autoSave`                     | `true`        | `true`, `false`                                                                                                                                 | **File → Auto Save**                                                    |
+| `wordWrap`                     | `false`       | `true`, `false`                                                                                                                                 | **View → Word Wrap**                                                    |
+| `trimTrailingWhitespace`       | `false`       | `true`, `false`                                                                                                                                 |                                                                         |
+| `columnGuides`                 | `[]`          | Integer column widths, such as `[80, 120]`                                                                                                      |                                                                         |
+| `tabSize`                      | `4`           | `1` to `8`                                                                                                                                      |                                                                         |
+| `jsonlMode`                    | `""`          | `""` (table), `"source"`                                                                                                                        | **View → Open JSON Lines As**                                           |
+| `editorAgentContext`           | `false`       | `true`, `false`                                                                                                                                 | Only this file                                                          |
+| `editorHover`                  | `true`        | `true`, `false`                                                                                                                                 | Only this file                                                          |
+| `searchFollowSymlinks`         | `true`        | `true`, `false` for local Find in Files                                                                                                         | **Settings → Editor**                                                   |
+| `previewMermaid`               | `true`        | `true`, `false`                                                                                                                                 | Only this file                                                          |
+| `previewMath`                  | `true`        | `true`, `false`                                                                                                                                 | Only this file                                                          |
+| `markdownMode`                 | `""`          | `""` (source), `"live"`, `"reading"`                                                                                                            | **View → Open Markdown As**                                             |
+| `vim`                          | `false`       | `true`, `false`                                                                                                                                 | **View → Vim Mode**                                                     |
+| `vimCtrlKeys`                  | `false`       | `true`, `false`                                                                                                                                 | Only this file                                                          |
+| `blame`                        | `true`        | `true`, `false`                                                                                                                                 | **Git → Inline Blame**                                                  |
+| `diffLayout`                   | `""`          | `""` (side by side when wide enough), `"split"`, `"inline"`                                                                                     | A diff's **Layout** button                                              |
+| `diffFiles`                    | `""`          | `""` (every file in one scroll), `"one"` (one file at a time, not in a commit's changes)                                                        | A diff's **Layout** menu                                                |
+| `diffEditMode`                 | `false`       | `true`, `false`                                                                                                                                 | **Settings → Diffs and Merges**                                         |
+| `diffHistoryOnly`              | `true`        | `true`, `false`                                                                                                                                 | A diff's **Only Selected Paths** button                                 |
+| `diffCrossFiles`               | `""`          | `""` (say it, and cross on one more step), `"always"`, `"never"`                                                                                | Only this file                                                          |
+| `diffHighlight`                | `""`          | `""` (changed words), `"line"`, `"char"`, `"none"`                                                                                              | A diff's **Highlight** menu                                             |
+| `diffWhitespace`               | `""`          | `""` (exact), `"eol"`, `"all"`, `"blank"`                                                                                                       | A diff's **Whitespace** menu                                            |
+| `diffContext`                  | `3`           | `0` to `100` unchanged lines around each change                                                                                                 | A diff's **Context** menu                                               |
+| `diffSyncScroll`               | `true`        | `true`, `false`                                                                                                                                 | A diff's **Synchronized Scrolling** menu                                |
+| `diffAlignedRows`              | `true`        | `true`, `false`                                                                                                                                 | A diff's **Layout** menu                                                |
+| `mergeAutoApply`               | `true`        | `true`, `false`                                                                                                                                 | **Apply Automatically** in a merge's menu                               |
+| `explorerCompactFolders`       | `false`       | `true`, `false`                                                                                                                                 | **View → Compact Folders**                                              |
+| `scmTree`                      | `false`       | `true`, `false`                                                                                                                                 | **View as Tree** in Source Control's menu                               |
+| `scmAllBranches`               | `false`       | `true`, `false`                                                                                                                                 | **Show All Branches** in Source Control's menu                          |
+| `prDeleteBranch`               | `false`       | `true`, `false`                                                                                                                                 | **Merge** in a pull request's tab                                       |
+| `syncIgnored`                  | none          | Keys, `"settings.json"`, `"keybindings.json"`                                                                                                   | The [settings sync](#settings-sync) panel                               |
+| `aiModel`                      | `""`          | `""` (`deepseek-flash`), or a model of the AI gateway                                                                                           | Only this file                                                          |
+| `aiSecretFiles`                | none          | Patterns of files AI commit messages send by name only                                                                                          | Only this file                                                          |
+| `agent_acp`                    | none          | Named ACP agent definitions                                                                                                                     | **Settings → AI**, edit in JSON                                         |
+| `default_provider`             | `""`          | Name of a provider in `agent_acp`                                                                                                               | **Settings → AI**                                                       |
+| `default_model`                | none          | Last selected model by provider                                                                                                                 | **Settings → AI**, edit in JSON                                         |
+| `crashReports`                 | `""`          | `""` (ask), `"always"`, `"never"`                                                                                                               | **Don't ask again** when Mayoi asks                                     |
+| `restoreWindows`               | `""`          | `""` (every window as you left it), `"none"` (the welcome page)                                                                                 | **Settings → General**                                                  |
+| `usageStats`                   | `true`        | `true`, `false`                                                                                                                                 | Only this file                                                          |
+| `confirmBeforeQuit`            | `true`        | `true`, `false`                                                                                                                                 | **Don't ask again** when Mayoi asks to quit                             |
+| `plugins`                      | none          | Each plugin's own settings, and `"enabled": false` to turn it off                                                                               | The **Plugins** page of the settings window                             |
+| `formatOnSave`                 | none          | `true` for each language to format as it saves, or `"*"` for all                                                                                | Only this file                                                          |
+| `organizeImportsOnSave`        | none          | `true` for each language to organize imports through LSP on manual saves, or `"*"` for all                                                      | Only this file                                                          |
+| `fixAllOnSave`                 | none          | `true` for each language to apply LSP fixes on manual saves, or `"*"` for all                                                                   | Only this file                                                          |
+| `formatters`                   | none          | The formatter of each language, where plugins offer several                                                                                     | Only this file                                                          |
+| `languageServers`              | none          | Each language server's `initializationOptions`, by its id                                                                                       | Only this file                                                          |
 
 ### Language
 
@@ -147,11 +150,11 @@ The scale is `1.2 ^ zoomLevel`: `0` is 100%, `1` is 120%, and `1.5` is about 131
 Negative levels make the interface smaller. Decimal values such as `0.5` are supported.
 Changes apply to every window as you save `settings.json`, and stay after a restart.
 
-| Action | macOS | Windows / Linux |
-| ------ | ----- | --------------- |
-| Zoom in (level +1) | `⌘=` | `Ctrl+=` |
-| Zoom out (level -1) | `⌘-` | `Ctrl+-` |
-| Reset (level 0) | `⌘0` | `Ctrl+0` |
+| Action              | macOS | Windows / Linux |
+| ------------------- | ----- | --------------- |
+| Zoom in (level +1)  | `⌘=`  | `Ctrl+=`        |
+| Zoom out (level -1) | `⌘-`  | `Ctrl+-`        |
+| Reset (level 0)     | `⌘0`  | `Ctrl+0`        |
 
 These shortcuts zoom the window even when an image has focus.
 
@@ -210,7 +213,7 @@ differ in width lines them up only roughly.
   of the two.
 - **`terminalLocation`** is where a new terminal opens: `"editor"`, the default, in a tab of the editor area, in the
   column files open in, as **New Terminal in Editor Area** does, or `""` in the panel. It applies to New Terminal (⌃⇧`)
-  and the Explorer's **Open in Terminal**. Toggle Terminal (⌃`), the title bar's terminal button and the panel's **+**
+and the Explorer's **Open in Terminal**. Toggle Terminal (⌃`), the title bar's terminal button and the panel's **+**
   still open the panel.
 - **`terminalShell`** is the program a new local terminal runs, as **Shell** in **Settings → Terminal**: a path to
   it, which may have spaces, or a name found on `PATH`. Empty runs the shell Mayoi picks: `$SHELL` as a login shell,
@@ -243,6 +246,7 @@ differ in width lines them up only roughly.
 
   or **Shell** `C:\Program Files\Git\bin\bash.exe` and **Shell Arguments** `--login` and `-i`. Use the path Git
   for Windows has on your machine.
+
 - **`terminalBackend`** is what runs a terminal's shell: `""` Mayoi, or `"hc"` a terminal of
   [herdr-core](https://herdr.dev/core/), which `hc attach` shows. Its shell keeps running as the window closes or Mayoi
   quits, where `hc ls` and the Herdr app see it, and the next start attaches to it again, in its tab or the panel,
@@ -268,7 +272,7 @@ differ in width lines them up only roughly.
   ends its shell, which closes it in the other. Terminals of a remote folder stay out of Herdr.
 - **`terminalClaudeTheme`** has Claude Code on this machine use Mayoi's theme. Mayoi writes `themes/mayoi.json` in
   the config folder `CLAUDE_CONFIG_DIR` names, as your shell sets it, or `~/.claude`, and sets `"theme":
-  "custom:mayoi"` in its `settings.json`, keeping every other setting. That changes Claude Code started anywhere with
+"custom:mayoi"` in its `settings.json`, keeping every other setting. That changes Claude Code started anywhere with
   that folder, not only in Mayoi's terminals; a terminal that sets another `CLAUDE_CONFIG_DIR`, the folders of
   `agentSessionsClaudeDirs` and remote folders are left alone. The theme has the colors of Mayoi's terminal in the
   theme and appearance shown, a plugin's theme too, and Mayoi writes it again as they change, or as the system turns
@@ -383,10 +387,43 @@ differ in width lines them up only roughly.
   `"!.env.local"`. Whatever the patterns say, keys and tokens in any file's lines are left out, line by line. A
   folder's `.mayoi/settings.json` can't set it.
 
+### ACP agents
+
+User settings can store multiple named agent definitions and a separate default provider:
+
+```json
+{
+  "agent_acp": {
+    "example": {
+      "type": "custom",
+      "command": "agent-program",
+      "args": ["--acp"],
+      "env": {},
+      "default_config_options": {
+        "model": "example-model",
+        "thought_level": "medium"
+      }
+    }
+  },
+  "default_provider": "example",
+  "default_model": { "example": "example-model" }
+}
+```
+
+`agent_acp`, `default_provider`, and `default_model` are user-wide only; folder settings cannot override them.
+Legacy user settings are migrated in memory on load and reload. A legacy command becomes an
+`agent_acp` provider unless an existing provider has the same command. Existing provider
+configurations and model selections are never overwritten. Legacy keys are removed when
+settings are next written. Folder overrides of legacy keys are not migrated.
+
+Settings are stored as plaintext. Values in `env` may contain secrets and can be included in
+settings sync or backups. Avoid storing credentials here; use your agent's secure credential
+mechanism, or exclude `agent_acp` from settings sync.
+
 ### Plugins
 
 - **`plugins`** holds each plugin's settings under its name, as its `plugin.json` declares them, and `"enabled":
-  false` turns a plugin off. A folder can't set it, so that a repository can't turn on a plugin. See
+false` turns a plugin off. A folder can't set it, so that a repository can't turn on a plugin. See
   [PLUGINS.md](PLUGINS.md).
 - **`formatOnSave`** formats a document with a plugin's formatter as it saves, by language, as `{"go": true}`, or
   `{"*": true}` for every language that has a formatter. A language-specific value overrides `"*"`, so
@@ -413,7 +450,10 @@ fixes to offer; for example, gopls chooses imports from the workspace and module
 
 ```json
 {
-  "plugins": { "word-count": { "wordsPerMinute": 200 }, "prettier": { "enabled": false } },
+  "plugins": {
+    "word-count": { "wordsPerMinute": 200 },
+    "prettier": { "enabled": false }
+  },
   "formatOnSave": { "typescript": true },
   "organizeImportsOnSave": { "go": true },
   "fixAllOnSave": { "go": true },
@@ -432,12 +472,21 @@ details in the settings window show the id of every server.
 {
   "languageServers": {
     "rust-analyzer.server": {
-      "initializationOptions": { "check": { "command": "clippy" }, "cargo": { "features": "all" } }
+      "initializationOptions": {
+        "check": { "command": "clippy" },
+        "cargo": { "features": "all" }
+      }
     },
-    "gopls.server": { "initializationOptions": { "staticcheck": true, "gofumpt": true } },
-    "clangd.server": { "initializationOptions": { "fallbackFlags": ["-std=c++20"] } },
+    "gopls.server": {
+      "initializationOptions": { "staticcheck": true, "gofumpt": true }
+    },
+    "clangd.server": {
+      "initializationOptions": { "fallbackFlags": ["-std=c++20"] }
+    },
     "typescript-language-server.server": {
-      "initializationOptions": { "preferences": { "includeInlayParameterNameHints": "all" } }
+      "initializationOptions": {
+        "preferences": { "includeInlayParameterNameHints": "all" }
+      }
     }
   }
 }
@@ -605,7 +654,7 @@ account's panel. The panel shows:
 ```jsonc
 {
   // This laptop keeps its own font size and keyboard shortcuts.
-  "syncIgnored": ["fontSize", "keybindings.json"]
+  "syncIgnored": ["fontSize", "keybindings.json"],
 }
 ```
 
@@ -662,7 +711,11 @@ Explorer, diffs, pictures, and the text fields of find, search, quick open and t
 [
   { "key": "ctrl+. s", "command": "editor.action.indentUsingSpaces" },
   { "key": "ctrl+. g p", "command": "git.push" },
-  { "key": "d", "command": "deleteFile", "when": "filesExplorerFocus && !inputFocus" },
+  {
+    "key": "d",
+    "command": "deleteFile",
+    "when": "filesExplorerFocus && !inputFocus"
+  },
   { "key": "cmd+1", "command": "workbench.action.toggleSidebarVisibility" }
 ]
 ```
@@ -709,6 +762,7 @@ as `{ "key": "ctrl+k s", "command": "workbench.action.files.saveAll" }`. A file 
 `isWindows`, `isLinux` and `isMac`. With the arrows, which AltGr types nothing with, Windows takes VS Code's Ctrl+Alt
 keys to add cursors and select a column. Linux has none for them, as Xfce and older GNOME switch workspaces with Ctrl+Alt
 and the arrows: bind your own, as `{ "key": "ctrl+shift+alt+down", "command": "cursorColumnSelectDown" }`.
+
 ### `diffWhitespace`
 
 Controls which whitespace participates in diff comparison: `""` for exact,

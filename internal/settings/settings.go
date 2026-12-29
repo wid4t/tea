@@ -6,6 +6,8 @@ package settings
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -350,6 +352,12 @@ type Prefs struct {
 	// like a key is left out whatever it says. A folder can't set it, so
 	// that a repository can't send what its cloner keeps out.
 	AISecretFiles []string `json:"aiSecretFiles,omitempty"`
+	// AgentACP stores named ACP agent definitions from user settings only.
+	AgentACP map[string]json.RawMessage `json:"agent_acp,omitempty"`
+	// DefaultProvider names the default ACP agent in AgentACP.
+	DefaultProvider string `json:"default_provider,omitempty"`
+	// DefaultModel stores the last selected model for each provider.
+	DefaultModel map[string]string `json:"default_model,omitempty"`
 	// CrashReports is what Mayoi does with the report of a crash at the
 	// next launch: "" asks whether to send it to Mon, "always" sends it
 	// and "never" doesn't.
@@ -543,6 +551,10 @@ type Layout struct {
 	OutlineHeight float32 `json:"outlineHeight,omitempty"`
 	PanelHeight   float32 `json:"panelHeight,omitempty"`
 	PanelWidth    float32 `json:"panelWidth,omitempty"`
+	// AIPanelOpen is whether the AI Chat pane is shown on the right of
+	// the workspace, and AIPanelWidth how wide it is.
+	AIPanelOpen  bool    `json:"aiPanelOpen,omitempty"`
+	AIPanelWidth float32 `json:"aiPanelWidth,omitempty"`
 	// CommitFilesOpen shows the panel of the files of a commit's tab, hidden
 	// at first, and CommitFilesWidth is how wide it is.
 	CommitFilesOpen  bool    `json:"commitFilesOpen,omitempty"`
@@ -553,7 +565,7 @@ type Layout struct {
 }
 
 // DefaultLayout is the layout of a first launch.
-var DefaultLayout = Layout{SidebarWidth: 248, PanelHeight: 260, PanelWidth: 400, CommitFilesWidth: 240}
+var DefaultLayout = Layout{SidebarWidth: 248, PanelHeight: 260, PanelWidth: 400, CommitFilesWidth: 240, AIPanelWidth: 420}
 
 // Normalize keeps the layout in its bounds, as base has it where it has
 // none, as a session an older version kept.
@@ -567,8 +579,12 @@ func (l *Layout) Normalize(base Layout) {
 	if l.CommitFilesWidth == 0 {
 		l.CommitFilesWidth = base.CommitFilesWidth
 	}
+	if l.AIPanelWidth == 0 {
+		l.AIPanelWidth = base.AIPanelWidth
+	}
 	l.SidebarWidth = clamp(l.SidebarWidth, 160, 600)
 	l.PanelWidth = clamp(l.PanelWidth, 160, 2000)
+	l.AIPanelWidth = clamp(l.AIPanelWidth, 160, 2000)
 	l.CommitFilesWidth = clamp(l.CommitFilesWidth, 140, 800)
 	l.PanelHeight = clamp(l.PanelHeight, 100, 2000)
 }
@@ -685,7 +701,9 @@ func Load(path string) *Settings {
 	var layout oldLayout
 	data, err := os.ReadFile(path)
 	if err == nil {
-		json.Unmarshal(data, &s.Prefs)
+		if json.Unmarshal(data, &s.Prefs) == nil {
+			migrateACP(data, &s.Prefs)
+		}
 		json.Unmarshal(data, &old)
 		// The file as read is no edit of the person's to take again.
 		s.written = data
@@ -711,9 +729,83 @@ func Load(path string) *Settings {
 	}
 	s.layOut(layout)
 	if moved {
-		s.Flush()
+		// Keep legacy ACP data intact until preferences are explicitly saved.
+		var fields map[string]json.RawMessage
+		json.Unmarshal(data, &fields)
+		if fields["aiAgentProvider"] != nil || fields["aiAgentCommand"] != nil || fields["aiAgentArgs"] != nil || fields["aiAgentModel"] != nil {
+			_, state := s.Encode()
+			s.write(1, data, state)
+		} else {
+			s.Flush()
+		}
 	}
 	return s
+}
+
+// migrateACP translates old ACP settings in memory without changing the file.
+func migrateACP(data []byte, p *Prefs) {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(data, &fields) != nil {
+		return
+	}
+	var old struct {
+		Provider string   `json:"aiAgentProvider"`
+		Command  string   `json:"aiAgentCommand"`
+		Args     []string `json:"aiAgentArgs"`
+		Model    string   `json:"aiAgentModel"`
+	}
+	// Read each legacy key independently so one malformed value does not
+	// prevent migration of the others.
+	json.Unmarshal(fields["aiAgentProvider"], &old.Provider)
+	json.Unmarshal(fields["aiAgentCommand"], &old.Command)
+	json.Unmarshal(fields["aiAgentArgs"], &old.Args)
+	json.Unmarshal(fields["aiAgentModel"], &old.Model)
+	if _, exists := fields["default_provider"]; !exists {
+		p.DefaultProvider = old.Provider
+	}
+	name := ""
+	if old.Command == "" {
+		name = p.DefaultProvider
+	}
+	for _, key := range slices.Sorted(maps.Keys(p.AgentACP)) {
+		raw := p.AgentACP[key]
+		var provider struct {
+			Command string `json:"command"`
+		}
+		if old.Command != "" && json.Unmarshal(raw, &provider) == nil && provider.Command == old.Command {
+			name = key
+			break
+		}
+	}
+	if name == "" && old.Command != "" {
+		name = "legacy"
+		for i := 2; ; i++ {
+			if _, exists := p.AgentACP[name]; !exists {
+				break
+			}
+			name = fmt.Sprintf("legacy-%d", i)
+		}
+		if p.AgentACP == nil {
+			p.AgentACP = make(map[string]json.RawMessage)
+		}
+		definition, _ := json.Marshal(struct {
+			Type    string   `json:"type"`
+			Command string   `json:"command"`
+			Args    []string `json:"args,omitempty"`
+		}{"custom", old.Command, old.Args})
+		p.AgentACP[name] = definition
+	}
+	if _, exists := fields["default_provider"]; !exists && p.DefaultProvider == "" {
+		p.DefaultProvider = name
+	}
+	if old.Model != "" && name != "" {
+		if p.DefaultModel == nil {
+			p.DefaultModel = make(map[string]string)
+		}
+		if _, exists := p.DefaultModel[name]; !exists {
+			p.DefaultModel[name] = old.Model
+		}
+	}
 }
 
 // layOut gives the windows and the sessions an older version kept the
@@ -1333,6 +1425,7 @@ func (s *Settings) read() ([]byte, Prefs, bool) {
 	if json.Unmarshal(data, &f.Prefs) != nil {
 		return nil, Prefs{}, false
 	}
+	migrateACP(data, &f.Prefs)
 	f.normalize()
 	return data, f.Prefs, true
 }

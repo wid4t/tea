@@ -3598,6 +3598,16 @@ func (msgs Messages) CmdViewSplitRight() string {
 	return Catalog.Format(msgs.locale, "cmdViewSplitRight", nil)
 }
 
+// CmdViewAIChat says "Toggle AI Chat"
+// in the language the app shows.
+func CmdViewAIChat() string { return In(i18n.Locale()).CmdViewAIChat() }
+
+// CmdViewAIChat says "Toggle AI Chat"
+// in the language of msgs.
+func (msgs Messages) CmdViewAIChat() string {
+	return Catalog.Format(msgs.locale, "cmdViewAIChat", nil)
+}
+
 // CmdViewTerminal says "Toggle Terminal"
 // in the language the app shows.
 func CmdViewTerminal() string { return In(i18n.Locale()).CmdViewTerminal() }
@@ -15560,6 +15570,16 @@ func (msgs Messages) PrefSectionGit() string {
 	return Catalog.Format(msgs.locale, "prefSectionGit", nil)
 }
 
+// PrefSectionAi says "AI"
+// in the language the app shows.
+func PrefSectionAi() string { return In(i18n.Locale()).PrefSectionAi() }
+
+// PrefSectionAi says "AI"
+// in the language of msgs.
+func (msgs Messages) PrefSectionAi() string {
+	return Catalog.Format(msgs.locale, "prefSectionAi", nil)
+}
+
 // PrefSectionVim says "Vim"
 // in the language the app shows.
 func PrefSectionVim() string { return In(i18n.Locale()).PrefSectionVim() }
@@ -16654,6 +16674,66 @@ func PrefDescAiSecretFiles() string { return In(i18n.Locale()).PrefDescAiSecretF
 // in the language of msgs.
 func (msgs Messages) PrefDescAiSecretFiles() string {
 	return Catalog.Format(msgs.locale, "prefDescAiSecretFiles", nil)
+}
+
+// PrefTitleAiAgentCommand says "Agent Command"
+// in the language the app shows.
+func PrefTitleAiAgentCommand() string { return In(i18n.Locale()).PrefTitleAiAgentCommand() }
+
+// PrefTitleAiAgentCommand says "Agent Command"
+// in the language of msgs.
+func (msgs Messages) PrefTitleAiAgentCommand() string {
+	return Catalog.Format(msgs.locale, "prefTitleAiAgentCommand", nil)
+}
+
+// PrefDescAiAgentCommand says "The program of the ACP agent the AI Chat pane talks to, by name or path."
+// in the language the app shows.
+func PrefDescAiAgentCommand() string { return In(i18n.Locale()).PrefDescAiAgentCommand() }
+
+// PrefDescAiAgentCommand says "The program of the ACP agent the AI Chat pane talks to, by name or path."
+// in the language of msgs.
+func (msgs Messages) PrefDescAiAgentCommand() string {
+	return Catalog.Format(msgs.locale, "prefDescAiAgentCommand", nil)
+}
+
+// PrefTitleAiAgentArgs says "Agent Arguments"
+// in the language the app shows.
+func PrefTitleAiAgentArgs() string { return In(i18n.Locale()).PrefTitleAiAgentArgs() }
+
+// PrefTitleAiAgentArgs says "Agent Arguments"
+// in the language of msgs.
+func (msgs Messages) PrefTitleAiAgentArgs() string {
+	return Catalog.Format(msgs.locale, "prefTitleAiAgentArgs", nil)
+}
+
+// PrefDescAiAgentArgs says "Arguments to the ACP agent program."
+// in the language the app shows.
+func PrefDescAiAgentArgs() string { return In(i18n.Locale()).PrefDescAiAgentArgs() }
+
+// PrefDescAiAgentArgs says "Arguments to the ACP agent program."
+// in the language of msgs.
+func (msgs Messages) PrefDescAiAgentArgs() string {
+	return Catalog.Format(msgs.locale, "prefDescAiAgentArgs", nil)
+}
+
+// PrefTitleAiAgentModel says "Agent Model"
+// in the language the app shows.
+func PrefTitleAiAgentModel() string { return In(i18n.Locale()).PrefTitleAiAgentModel() }
+
+// PrefTitleAiAgentModel says "Agent Model"
+// in the language of msgs.
+func (msgs Messages) PrefTitleAiAgentModel() string {
+	return Catalog.Format(msgs.locale, "prefTitleAiAgentModel", nil)
+}
+
+// PrefDescAiAgentModel says "The model the ACP agent uses, empty for its default."
+// in the language the app shows.
+func PrefDescAiAgentModel() string { return In(i18n.Locale()).PrefDescAiAgentModel() }
+
+// PrefDescAiAgentModel says "The model the ACP agent uses, empty for its default."
+// in the language of msgs.
+func (msgs Messages) PrefDescAiAgentModel() string {
+	return Catalog.Format(msgs.locale, "prefDescAiAgentModel", nil)
 }
 
 // PrefTitleVim says "Vim Mode"
@@ -19418,6 +19498,36 @@ func LspPickRestart() string { return In(i18n.Locale()).LspPickRestart() }
 // in the language of msgs.
 func (msgs Messages) LspPickRestart() string {
 	return Catalog.Format(msgs.locale, "lspPickRestart", nil)
+}
+
+// AIChatEmpty says "Send a message to start chatting with an AI agent."
+// in the language the app shows.
+func AIChatEmpty() string { return In(i18n.Locale()).AIChatEmpty() }
+
+// AIChatEmpty says "Send a message to start chatting with an AI agent."
+// in the language of msgs.
+func (msgs Messages) AIChatEmpty() string {
+	return Catalog.Format(msgs.locale, "aiChatEmpty", nil)
+}
+
+// AIChatPlaceholder says "Ask anything…"
+// in the language the app shows.
+func AIChatPlaceholder() string { return In(i18n.Locale()).AIChatPlaceholder() }
+
+// AIChatPlaceholder says "Ask anything…"
+// in the language of msgs.
+func (msgs Messages) AIChatPlaceholder() string {
+	return Catalog.Format(msgs.locale, "aiChatPlaceholder", nil)
+}
+
+// AIChatSend says "Send"
+// in the language the app shows.
+func AIChatSend() string { return In(i18n.Locale()).AIChatSend() }
+
+// AIChatSend says "Send"
+// in the language of msgs.
+func (msgs Messages) AIChatSend() string {
+	return Catalog.Format(msgs.locale, "aiChatSend", nil)
 }
 
 // LspStateStarting says "Starting…"

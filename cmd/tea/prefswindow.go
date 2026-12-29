@@ -26,7 +26,7 @@ const prefsShortcuts = "shortcuts"
 var prefsIcons = map[string]*ui.SVG{
 	settings.CatAppearance: iconPalette, settings.CatFonts: iconType, settings.CatEditor: iconFileCode,
 	settings.CatMarkdown: iconFileText, settings.CatTerminal: iconTerminal, settings.CatDiff: iconDiff,
-	settings.CatGit: iconBranch, settings.CatVim: iconCommand, settings.CatPlugins: iconPlug, settings.CatGeneral: iconSettings,
+	settings.CatGit: iconBranch, settings.CatAI: iconSparkles, settings.CatVim: iconCommand, settings.CatPlugins: iconPlug, settings.CatGeneral: iconSettings,
 	prefsShortcuts: iconKeyboard,
 }
 
@@ -247,7 +247,7 @@ func (w *prefsWindow) shown(folder bool) []settings.Field {
 	words := strings.Fields(strings.ToLower(w.query))
 	var out []settings.Field
 	for _, f := range settings.Schema {
-		if f.Memory || folder && !f.Folder {
+		if f.Memory || f.Hidden || folder && !f.Folder {
 			continue
 		}
 		if len(words) == 0 {
@@ -501,7 +501,7 @@ func (w *prefsWindow) changedIn(cat string, scope *prefFolder) int {
 	}
 	user := w.m.s.Prefs
 	for _, f := range settings.Schema {
-		if f.Category != cat || f.Memory {
+		if f.Category != cat || f.Memory || f.Hidden {
 			continue
 		}
 		if scope != nil && f.Folder && scope.f.Has(f.Key) || scope == nil && !user.IsDefaultKey(f.Key) {
@@ -948,6 +948,7 @@ func (w *prefsWindow) control(c *ui.Context, f settings.Field, raw json.RawMessa
 		}
 		w.draft(f.Key, v, buf, in.Focused(), in.Submitted(), apply)
 	case settings.KindList:
+
 		var tokens []string
 		json.Unmarshal(raw, &tokens)
 		if w.first(ui.TokenField(k, &tokens, w.listSuggestions(f.Key)).Label(prefTitle(f.Key))).Changed() {
