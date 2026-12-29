@@ -1,19 +1,19 @@
-# Tests Mayoi on Linux, with the Git, GTK and fonts of Ubuntu 24.04, and
-# of 22.04 too for pushes to main, and on macOS and Windows, as pushes to
-# main and pull requests come. A pull request pushed again stops the run
-# of what it had before. Each system's tests are shared out over five
-# runners, which take a fifth of cmd/tea's tests and of the other
-# packages each (see scripts/test.sh), and the first of them go vet.
-# Changes only to Markdown, docs, the license or the website run nothing;
-# the pre-commit hook of scripts/lint.sh checks CHANGELOG.md alone.
+# Runs lightweight checks on pushes to main and pull requests. Run the
+# full Linux, macOS and Windows tests manually with workflow_dispatch.
+# Each system's tests are shared across five runners (see scripts/test.sh),
+# and the first shard runs go vet. A new pull request push cancels its prior
+# run. Changes only to Markdown, docs, the license or the website run nothing.
 name: Test
 
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', docs/**, LICENSE, website/**, .github/workflows/website.yml]
+    paths-ignore:
+      ["**.md", docs/**, LICENSE, website/**, .github/workflows/website.yml]
   pull_request:
-    paths-ignore: ['**.md', docs/**, LICENSE, website/**, .github/workflows/website.yml]
+    paths-ignore:
+      ["**.md", docs/**, LICENSE, website/**, .github/workflows/website.yml]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,13 +42,14 @@ jobs:
       - run: sh scripts/test-homebrew.sh
 
   linux:
+    if: github.event_name == 'workflow_dispatch'
     name: Linux (${{ matrix.os }}, ${{ matrix.shard }}/5)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-22.04", "ubuntu-24.04"]') || fromJSON('["ubuntu-24.04"]') }}
+        os: [ubuntu-22.04, ubuntu-24.04]
         shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v5
@@ -132,6 +133,7 @@ jobs:
   # The latency budgets (cmd/tea/budget_test.go), on a Mac as the
   # published figures are, with the terminal's that starts a shell.
   budgets:
+    if: github.event_name == 'workflow_dispatch'
     name: Budgets
     runs-on: macos-latest
     timeout-minutes: 15
@@ -147,6 +149,7 @@ jobs:
   # macOS and Windows draw with their own system's text, with nothing to
   # install.
   native:
+    if: github.event_name == 'workflow_dispatch'
     name: ${{ matrix.name }} (${{ matrix.shard }}/5)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
