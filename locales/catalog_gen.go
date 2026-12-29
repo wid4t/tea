@@ -19500,33 +19500,33 @@ func (msgs Messages) LspPickRestart() string {
 	return Catalog.Format(msgs.locale, "lspPickRestart", nil)
 }
 
-// AIChatEmpty says "Send a message to start chatting with an AI agent."
+// AiChatEmpty says "Send a message to start chatting with an AI agent."
 // in the language the app shows.
-func AIChatEmpty() string { return In(i18n.Locale()).AIChatEmpty() }
+func AiChatEmpty() string { return In(i18n.Locale()).AiChatEmpty() }
 
-// AIChatEmpty says "Send a message to start chatting with an AI agent."
+// AiChatEmpty says "Send a message to start chatting with an AI agent."
 // in the language of msgs.
-func (msgs Messages) AIChatEmpty() string {
+func (msgs Messages) AiChatEmpty() string {
 	return Catalog.Format(msgs.locale, "aiChatEmpty", nil)
 }
 
-// AIChatPlaceholder says "Ask anything…"
+// AiChatPlaceholder says "Ask anything…"
 // in the language the app shows.
-func AIChatPlaceholder() string { return In(i18n.Locale()).AIChatPlaceholder() }
+func AiChatPlaceholder() string { return In(i18n.Locale()).AiChatPlaceholder() }
 
-// AIChatPlaceholder says "Ask anything…"
+// AiChatPlaceholder says "Ask anything…"
 // in the language of msgs.
-func (msgs Messages) AIChatPlaceholder() string {
+func (msgs Messages) AiChatPlaceholder() string {
 	return Catalog.Format(msgs.locale, "aiChatPlaceholder", nil)
 }
 
-// AIChatSend says "Send"
+// AiChatSend says "Send"
 // in the language the app shows.
-func AIChatSend() string { return In(i18n.Locale()).AIChatSend() }
+func AiChatSend() string { return In(i18n.Locale()).AiChatSend() }
 
-// AIChatSend says "Send"
+// AiChatSend says "Send"
 // in the language of msgs.
-func (msgs Messages) AIChatSend() string {
+func (msgs Messages) AiChatSend() string {
 	return Catalog.Format(msgs.locale, "aiChatSend", nil)
 }
 

@@ -116,7 +116,7 @@ func (a *app) aiChatView(c *ui.Context) {
 		ui.Scroll(c.Key("ai-chat-messages")).TrackScroll(&chat.messagesScroll).Grow(1).MinHeight(0).Padding(8, 0).Children(func() {
 			ui.Column(c).FillWidth().Children(func() {
 				if len(chat.messages) == 0 {
-					ui.Text(c, locales.AIChatEmpty()).FontSize(12).TextColor(p.muted).Padding(12, 16)
+					ui.Text(c, locales.AiChatEmpty()).FontSize(12).TextColor(p.muted).Padding(12, 16)
 					return
 				}
 				for i, m := range chat.messages {
@@ -137,7 +137,7 @@ func (a *app) aiChatView(c *ui.Context) {
 			var chatInput ui.Element
 			ui.Column(c).MinHeight(72).FillWidth().Children(func() {
 				in := a.textKeys(ui.TextInputBase(c.Key("ai-chat-input"), &chat.input)).
-					FillWidth().FontSize(13).TextColor(p.text).Placeholder(locales.AIChatPlaceholder()).Label(locales.AIChatPlaceholder())
+					FillWidth().FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder())
 				chatInput = in
 				a.aiChatFileInput(in)
 			})
@@ -155,7 +155,7 @@ func (a *app) aiChatView(c *ui.Context) {
 				if !chat.starting && !chat.configuring {
 					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryThoughtLevel)
 				}
-				label, icon := locales.AIChatSend(), iconArrowUp
+				label, icon := locales.AiChatSend(), iconArrowUp
 				if chat.sending {
 					label, icon = "Cancel", iconStopSquare
 				}

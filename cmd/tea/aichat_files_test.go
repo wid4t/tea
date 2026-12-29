@@ -40,7 +40,7 @@ func TestAIChatFilePickerIndexesOnMention(t *testing.T) {
 	a.index = nil
 	a.indexRead.Invalidate()
 	hs.settle()
-	if err := tt.Click(locales.AIChatPlaceholder()); err != nil {
+	if err := tt.Click(locales.AiChatPlaceholder()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("@")
