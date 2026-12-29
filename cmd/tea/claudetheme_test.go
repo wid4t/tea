@@ -37,8 +37,8 @@ func TestClaudeThemeOfPalette(t *testing.T) {
 	}{{"", false, "light"}, {"", true, "dark"}, {themeMatrix, false, "dark"}, {themeClaude, false, "light"}, {themeQoder, true, "dark"}} {
 		p := paletteFor(c.theme, c.dark)
 		th := claudeThemeOf(p, "")
-		if th.Base != c.base || th.Name != "Mayoi" {
-			t.Errorf("%q dark=%v: base %q", c.theme, c.dark, th.Base)
+		if th.Base != c.base || th.Name != "Tea" {
+			t.Errorf("%q dark=%v: base %q, name %q; want base %q, name %q", c.theme, c.dark, th.Base, th.Name, c.base, "Tea")
 		}
 		for k, v := range th.Overrides {
 			if !hex.MatchString(v) {

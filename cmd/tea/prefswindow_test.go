@@ -669,7 +669,7 @@ func TestPrefsKeysKeyboard(t *testing.T) {
 	if !ph.pt.Focused("Search commands") {
 		t.Fatal("Find left the search of the shortcuts")
 	}
-	ph.pt.Type("save")
+	ph.pt.Type("file.save")
 	ph.frames()
 	ph.pt.Key(0, ui.KeyDown)
 	ph.frames()

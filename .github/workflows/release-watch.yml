@@ -1,3 +1,4 @@
+# Temporarily disabled: both jobs are skipped.
 # Watches the Release workflow, as a failed release otherwise stays a draft
 # that nobody notices: re-runs a failed run's failed jobs once (they mostly
 # fail for want of a runner), and opens an issue if that fails too. Waits for
@@ -20,7 +21,7 @@ env:
 jobs:
   retry:
     if: >-
-      github.event.workflow_run.run_attempt == 1 &&
+      false && github.event.workflow_run.run_attempt == 1 &&
       contains(fromJSON('["failure","cancelled","timed_out"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -46,7 +47,7 @@ jobs:
     # After the re-run here, whatever became of it; or after a later attempt
     # that a person started.
     if: >-
-      always() && (
+      false && always() && (
         needs.retry.result != 'skipped' || (
           github.event.workflow_run.run_attempt > 1 &&
           github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
