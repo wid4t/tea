@@ -4,8 +4,9 @@ package main
 
 import (
 	"path/filepath"
-	"syscall"
 	"testing"
+
+	"golang.org/x/sys/unix"
 )
 
 // specialFiles makes the files in dir that are not regular ones, which a
@@ -13,7 +14,7 @@ import (
 // never ends.
 func specialFiles(t *testing.T, dir string) []string {
 	fifo := filepath.Join(dir, "fifo")
-	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+	if err := unix.Mkfifo(fifo, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return []string{fifo, "/dev/zero"}
