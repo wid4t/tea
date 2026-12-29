@@ -9,10 +9,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
-	"mayoi/locales"
-	bundled "mayoi/plugins"
+	"tea/internal/plugin"
+	"tea/internal/settings"
+	"tea/locales"
+	bundled "tea/plugins"
 )
 
 const prettierManifest = `{

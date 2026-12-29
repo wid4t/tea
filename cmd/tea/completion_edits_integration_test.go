@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/lsp"
+	"tea/internal/lsp"
 )
 
 // Uses an installed server and standard-library dependencies only.

@@ -9,13 +9,13 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/highlight"
-	"mayoi/internal/linediff"
-	"mayoi/internal/settings"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/highlight"
+	"tea/internal/linediff"
+	"tea/internal/settings"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // mergeTextX is where the text of a pane of a merge starts, past the

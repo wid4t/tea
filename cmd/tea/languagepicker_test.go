@@ -10,9 +10,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 func TestLanguagePickerEntrances(t *testing.T) {

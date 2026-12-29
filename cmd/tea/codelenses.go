@@ -10,7 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/plugin"
+	"tea/internal/plugin"
 )
 
 type codeLens struct {

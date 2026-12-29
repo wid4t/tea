@@ -21,7 +21,7 @@ import (
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/text"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // mathJS is MathJax, which typesets TeX and draws it as SVG, its glyphs

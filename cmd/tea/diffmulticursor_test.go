@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func diffMultiHarness(t *testing.T, layout diffLayout, text string) (*harness, *diffView, *diffEdit) {

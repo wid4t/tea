@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func TestDiffSplitDividerDrags(t *testing.T) {

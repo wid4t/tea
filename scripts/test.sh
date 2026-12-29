@@ -43,7 +43,7 @@ trap 'rm -rf "$TMP"' EXIT
 # The other packages of this shard, every m-th from the i-th, in the
 # background while cmd/tea builds.
 others=
-go list ./... | grep -v '^mayoi/cmd/tea$' |
+go list ./... | grep -v '^tea/cmd/tea$' |
     awk -v s="$shard" -v m="$shards" '(NR - 1) % m == s - 1' > "$TMP/packages"
 if [ -s "$TMP/packages" ]; then
     # shellcheck disable=SC2046

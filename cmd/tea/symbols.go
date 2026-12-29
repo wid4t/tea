@@ -6,8 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/symbols"
+	"tea/internal/highlight"
+	"tea/internal/symbols"
 )
 
 // symbolCache keeps the symbols of a version of a document, which go to

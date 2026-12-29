@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 const testJSONL = `{"id":1,"name":"ann","age":31,"user":{"plan":"pro"}}

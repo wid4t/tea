@@ -6,9 +6,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/linediff"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/linediff"
+	"tea/locales"
 )
 
 // editorHunks returns the runs of lines of an editor's document changed

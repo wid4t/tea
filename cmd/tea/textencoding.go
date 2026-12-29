@@ -13,7 +13,7 @@ import (
 	"golang.org/x/text/encoding/traditionalchinese"
 	"golang.org/x/text/encoding/unicode"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // textEncoding is how a file's text is written in bytes. A nil one is

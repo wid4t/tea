@@ -16,8 +16,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 // layoutOf returns where each of names shows, failing for one missing.

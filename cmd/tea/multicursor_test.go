@@ -8,9 +8,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/fold"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/fold"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // expectSpans checks every selection of d, anchor and caret, in order.

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
+	"tea/internal/remote"
+	"tea/internal/settings"
 )
 
 // shellFixtureEnv makes this test binary, started as the program of

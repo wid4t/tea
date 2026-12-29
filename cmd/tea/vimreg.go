@@ -1,7 +1,7 @@
 package main
 
 import (
-	"mayoi/locales"
+	"tea/locales"
 	"regexp"
 	"slices"
 	"strconv"

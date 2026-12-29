@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // The Dock icon's menu opens a window that shows nothing, above the recent

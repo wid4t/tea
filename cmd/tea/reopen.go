@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"mayoi/internal/git"
-	"mayoi/internal/remote"
+	"tea/internal/git"
+	"tea/internal/remote"
 )
 
 // maxClosed is how many closed tabs the window remembers.

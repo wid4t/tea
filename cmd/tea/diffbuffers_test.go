@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/plugin"
+	"tea/internal/plugin"
 )
 
 func TestPluginBufferDiff(t *testing.T) {

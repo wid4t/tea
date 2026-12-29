@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // The ports of a host forward to this machine, so that a server running

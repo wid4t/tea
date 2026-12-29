@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/bg"
-	"mayoi/internal/lsp"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/lsp"
+	"tea/locales"
 )
 
 func (a *app) saveActions(d *document) []string {

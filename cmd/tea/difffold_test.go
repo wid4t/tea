@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 // A bulk choice made before the commit's file list arrives must survive

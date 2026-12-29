@@ -6,9 +6,9 @@ import (
 
 	"github.com/alecthomas/chroma/v2"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/plugin"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/internal/plugin"
+	"tea/locales"
 )
 
 // languageChoice is a row of the box of languages: Auto Detect, or a

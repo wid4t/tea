@@ -14,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	"mayoi/internal/lsp"
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
+	"tea/internal/lsp"
+	"tea/internal/plugin"
+	"tea/internal/remote"
+	"tea/internal/vfs"
 )
 
 // serverLaunch is the host-independent result of a plugin's setup command.

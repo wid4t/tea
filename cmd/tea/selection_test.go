@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/settings"
+	"tea/internal/highlight"
+	"tea/internal/settings"
 )
 
 // The editor places what it paints where the text area lays the text out,

@@ -11,8 +11,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/plugin"
-	"mayoi/locales"
+	"tea/internal/plugin"
+	"tea/locales"
 )
 
 // Two tools of the plugins, each in a tab of its own: Running Plugins, a

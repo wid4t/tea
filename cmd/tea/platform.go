@@ -7,8 +7,8 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
-	"mayoi/locales"
+	"tea/internal/keymap"
+	"tea/locales"
 )
 
 // hostOS is the system Mayoi runs on, as runtime.GOOS names it: its keys,

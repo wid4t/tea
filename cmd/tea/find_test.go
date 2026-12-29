@@ -8,7 +8,7 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // TestFindCountFits checks that find's count of matches has room for

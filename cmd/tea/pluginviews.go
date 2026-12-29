@@ -18,10 +18,10 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/plugin"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // viewNode is a node of the tree a plugin renders a view or a preview

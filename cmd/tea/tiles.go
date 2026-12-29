@@ -5,7 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // tile is a place of the editor area's layout: a column, or a group of

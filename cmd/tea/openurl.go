@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"mayoi/internal/cli"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/cli"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // openURLTarget reads the file, line and column of a tea:// URL:

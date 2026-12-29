@@ -14,10 +14,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/highlight"
-	"mayoi/internal/linediff"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/highlight"
+	"tea/internal/linediff"
+	"tea/locales"
 )
 
 // diffGeometry is where a diff's columns are, for its width.

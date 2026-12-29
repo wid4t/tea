@@ -1,8 +1,8 @@
 package main
 
 import (
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/settings"
+	"tea/locales"
 	"strconv"
 	"strings"
 	"time"

@@ -14,7 +14,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"mayoi/internal/plugin"
+	"tea/internal/plugin"
 )
 
 // zigEntry is the plugin of the index the offers' tests offer.

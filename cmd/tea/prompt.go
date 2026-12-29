@@ -2,7 +2,7 @@ package main
 
 import (
 	"cmp"
-	"mayoi/locales"
+	"tea/locales"
 	"slices"
 	"strings"
 

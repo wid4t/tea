@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mayoi/internal/keymap"
-	"mayoi/locales"
+	"tea/internal/keymap"
+	"tea/locales"
 )
 
 // snippet is a snippet of a plugin's, in VS Code's format.

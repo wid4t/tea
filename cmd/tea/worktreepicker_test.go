@@ -11,9 +11,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // worktreeFixture is the harness's repository with a linked worktree

@@ -15,7 +15,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // fakeHC stands in for hc: it records the commands run and answers them

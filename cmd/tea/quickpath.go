@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"mayoi/internal/bg"
+	"tea/internal/bg"
 )
 
 type quickPathKey struct {

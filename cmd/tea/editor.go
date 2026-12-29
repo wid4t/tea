@@ -9,10 +9,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/linediff"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/internal/linediff"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 const (

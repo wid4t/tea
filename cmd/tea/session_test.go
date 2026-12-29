@@ -10,7 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // allTabNames are the names of the tabs of every column, a column at a time.

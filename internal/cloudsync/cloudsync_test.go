@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"mayoi/internal/mon"
+	"tea/internal/mon"
 )
 
 // fakeMon is Mon's settings API for one person, as Mon answers it.

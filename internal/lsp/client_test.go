@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/lsp/lsptest"
+	"tea/internal/lsp/lsptest"
 )
 
 // TestMain runs the test binary as a fake language server when asked.

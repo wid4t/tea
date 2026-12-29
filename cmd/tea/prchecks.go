@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 // How many lines of a failed job's log go to the terminal, and how often

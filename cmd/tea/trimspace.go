@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // trimEdits are the edits that remove the spaces and tabs at the ends of

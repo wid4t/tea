@@ -17,11 +17,11 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/agents"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // The Sessions view lists the sessions of the coding agents on this

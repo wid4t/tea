@@ -14,8 +14,8 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"mayoi/internal/mon"
-	"mayoi/locales"
+	"tea/internal/mon"
+	"tea/locales"
 )
 
 // crashApp is Mayoi's client id at Mon, which takes its crash reports.

@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"mayoi/internal/linediff"
+	"tea/internal/linediff"
 )
 
 func TestDiffWhitespaceModes(t *testing.T) {

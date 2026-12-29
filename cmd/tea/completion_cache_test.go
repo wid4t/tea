@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/lsp"
+	"tea/internal/lsp"
 )
 
 func completionRequests(t *testing.T, hs *harness) []json.RawMessage {

@@ -10,9 +10,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/mon"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/mon"
+	"tea/locales"
 )
 
 // aiModel is the model of Mon's AI gateway that writes commit messages,

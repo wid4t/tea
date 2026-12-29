@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"mayoi/locales"
+	"tea/locales"
 	"sort"
 	"strings"
 	"time"

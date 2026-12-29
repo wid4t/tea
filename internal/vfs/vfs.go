@@ -18,7 +18,7 @@ import (
 	"slices"
 	"strings"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 // IsRemote reports whether p is the path of a file of another machine.

@@ -5,7 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // wraps reports whether an editor wraps its lines: as its tab chose, or

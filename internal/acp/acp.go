@@ -15,6 +15,8 @@ import (
 	"sync"
 
 	sdk "github.com/coder/acp-go-sdk"
+
+	"tea/internal/remote"
 )
 
 // Content is a piece of a message.
@@ -115,6 +117,7 @@ func StartWithEnv(command string, args []string, cwd string, env map[string]stri
 		return nil, err
 	}
 	cmd := exec.Command(command, args...)
+	remote.HideWindow(cmd)
 	cmd.Dir = cwd
 	if len(env) > 0 {
 		cmd.Env = cmd.Environ()

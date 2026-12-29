@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
+	"tea/internal/highlight"
 )
 
 // Typing in a long file keeps the colors of the line typed in, and of the

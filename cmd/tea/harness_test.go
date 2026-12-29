@@ -8,7 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
+	"tea/internal/bg"
 )
 
 func TestGitPollingUsesFrameClock(t *testing.T) {

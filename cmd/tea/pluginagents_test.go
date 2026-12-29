@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/settings"
+	"tea/internal/agents"
+	"tea/internal/settings"
 )
 
 // piPlugin adds two agents: one whose sessions its function lists, one

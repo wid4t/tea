@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // How often the checks of a commit are asked of GitHub again: while they

@@ -10,7 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
+	"tea/internal/keymap"
 )
 
 const testKeys = `// as Cursor's, with ctrl+. for the prefix

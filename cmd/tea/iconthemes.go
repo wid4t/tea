@@ -11,10 +11,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/keymap"
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
+	"tea/internal/highlight"
+	"tea/internal/keymap"
+	"tea/internal/plugin"
+	"tea/internal/settings"
 )
 
 // The file icon themes plugins contribute, in VS Code's format: icons,

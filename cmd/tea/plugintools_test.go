@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/plugin"
+	"tea/internal/plugin"
 )
 
 // The log keeps its last maxPluginLog lines in a ring, numbered on as

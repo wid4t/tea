@@ -8,7 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 // Editing a query after navigating below the fold must reveal the new

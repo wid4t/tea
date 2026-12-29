@@ -5,9 +5,9 @@ import (
 	"slices"
 	"time"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/vfs"
 )
 
 // Local reads cannot be interrupted inside the filesystem. Keep at most

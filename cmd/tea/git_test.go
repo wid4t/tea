@@ -15,10 +15,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	gitpkg "mayoi/internal/git"
-	"mayoi/internal/linediff"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	gitpkg "tea/internal/git"
+	"tea/internal/linediff"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 func TestRemoteStatusDirsKeepSlashPaths(t *testing.T) {

@@ -2,7 +2,7 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/lsp"
+	"tea/internal/lsp"
 	"strings"
 	"testing"
 	"unicode/utf8"

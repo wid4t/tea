@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // liveLongTable is a note of prose around a table of rows rows, under a

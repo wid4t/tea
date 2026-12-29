@@ -13,10 +13,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 func blockLocalReads(t *testing.T, a *app) (func(), *atomic.Int32) {

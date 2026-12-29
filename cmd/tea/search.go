@@ -19,11 +19,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 const (

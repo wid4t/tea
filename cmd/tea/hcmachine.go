@@ -5,9 +5,9 @@ import (
 	"errors"
 	"strings"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // In a remote folder, with terminalBackend "hc", a terminal's shell runs

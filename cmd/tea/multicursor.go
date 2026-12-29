@@ -12,7 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/text/width"
 
-	"mayoi/internal/highlight"
+	"tea/internal/highlight"
 )
 
 // An editor has one selection its text area holds, d.sel, with the

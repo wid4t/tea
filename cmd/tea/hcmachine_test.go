@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 func TestHCMachineName(t *testing.T) {

@@ -22,7 +22,7 @@ import (
 	"sync"
 	"time"
 
-	"mayoi/internal/mon"
+	"tea/internal/mon"
 )
 
 // App is Mayoi's client id with Mon, and its settings document's name.

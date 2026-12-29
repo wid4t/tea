@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
+	"tea/internal/remote"
+	"tea/internal/vfs"
 )
 
 // Submodules opens the initialized gitlinks in this work tree's index, of

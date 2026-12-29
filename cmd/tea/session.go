@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // session is what the window shows of its folder now: its columns and

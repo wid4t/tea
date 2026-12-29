@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func TestHoverDiagnosticsWithDocumentation(t *testing.T) {

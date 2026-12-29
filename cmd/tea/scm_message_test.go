@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func TestScmCommitMessageSizesToTextAndHint(t *testing.T) {

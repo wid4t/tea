@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/plugin"
+	"tea/internal/plugin"
 )
 
 type pluginReply struct {

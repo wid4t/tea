@@ -11,8 +11,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/settings"
+	"tea/internal/git"
+	"tea/internal/settings"
 )
 
 func scmSelectionFixture(t *testing.T, tree bool) *harness {

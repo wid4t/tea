@@ -11,10 +11,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/symbols"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/symbols"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // quickOpen is the state of the quick open box: files by fuzzy name or

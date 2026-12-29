@@ -10,7 +10,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
+	"tea/internal/highlight"
 )
 
 // matrixHarness is a dark window in The Matrix.

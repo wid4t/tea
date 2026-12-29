@@ -11,10 +11,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/vfs"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/vfs"
+	"tea/internal/workspace"
+	"tea/locales"
 
 	"github.com/egoist/mygo/ui"
 )

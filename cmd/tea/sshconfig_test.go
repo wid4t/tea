@@ -9,7 +9,7 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // sshHome is a home folder of its own for the test, with its config path.

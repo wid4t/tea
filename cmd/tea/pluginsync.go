@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/plugin"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // The plugins installed from Git follow the person to their other

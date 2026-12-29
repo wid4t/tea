@@ -9,10 +9,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // prPage is a part of a pull request's tab: its conversation, its

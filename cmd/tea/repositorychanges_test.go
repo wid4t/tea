@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func TestRepositoryHeaderRowTogglesChanges(t *testing.T) {

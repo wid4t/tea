@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/lsp"
-	"mayoi/internal/lsp/lsptest"
-	"mayoi/locales"
+	"tea/internal/lsp"
+	"tea/internal/lsp/lsptest"
+	"tea/locales"
 )
 
 func installFakeLSP(t *testing.T, bin string) {

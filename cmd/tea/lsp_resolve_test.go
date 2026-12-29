@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/lsp"
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
+	"tea/internal/lsp"
+	"tea/internal/plugin"
+	"tea/internal/remote"
 )
 
 func init() {

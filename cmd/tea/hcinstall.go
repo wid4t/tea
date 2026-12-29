@@ -5,8 +5,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"mayoi/internal/bg"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/locales"
 )
 
 // Install hc… runs herdr's own installer, which puts hc in hcLocalBin,

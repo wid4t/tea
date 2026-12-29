@@ -12,9 +12,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/keymap"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // keyPlace is where the keyboard is as the shortcuts of keybindings.json

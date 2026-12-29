@@ -5,7 +5,7 @@ import (
 	"runtime"
 	"strings"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // reportProblem opens a new issue of Mayoi's repository in the browser,

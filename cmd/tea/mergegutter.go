@@ -6,8 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/linediff"
-	"mayoi/locales"
+	"tea/internal/linediff"
+	"tea/locales"
 )
 
 // mergeMidW is the width of the gutters between the panes of a merge,

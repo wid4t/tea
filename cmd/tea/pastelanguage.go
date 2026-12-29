@@ -10,8 +10,8 @@ import (
 
 	"github.com/alecthomas/chroma/v2/lexers"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/keymap"
+	"tea/internal/highlight"
+	"tea/internal/keymap"
 )
 
 func (a *app) detectPastedLanguage(d *document, text string) {

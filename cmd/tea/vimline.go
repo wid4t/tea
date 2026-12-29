@@ -1,8 +1,8 @@
 package main
 
 import (
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/locales"
 	"path/filepath"
 	"regexp"
 	"slices"

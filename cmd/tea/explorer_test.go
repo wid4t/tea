@@ -12,8 +12,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 const packageChain = "src/main/java/com/example"

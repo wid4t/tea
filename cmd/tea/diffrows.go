@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"mayoi/internal/linediff"
+	"tea/internal/linediff"
 )
 
 // rowKind is what a row of a diff shows.

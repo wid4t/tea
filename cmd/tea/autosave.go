@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // autoSaveDelay is how long after the last edit a changed file saves.

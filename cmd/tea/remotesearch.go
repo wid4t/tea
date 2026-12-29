@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/workspace"
+	"tea/internal/remote"
+	"tea/internal/workspace"
 )
 
 // grepQuery is a query of search in files, as rg or grep take it, to find

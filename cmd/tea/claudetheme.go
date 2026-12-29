@@ -16,8 +16,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/claudetheme"
-	"mayoi/locales"
+	"tea/internal/claudetheme"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // claudeThemeMin is the first version of Claude Code known to read custom
@@ -293,7 +294,9 @@ func probeClaude(ctx context.Context) (string, error) {
 	if bin == "" {
 		return "", errClaudeNotFound
 	}
-	out, err := exec.CommandContext(ctx, bin, "--version").Output()
+	cmd := exec.CommandContext(ctx, bin, "--version")
+	remote.HideWindow(cmd)
+	out, err := cmd.Output()
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}

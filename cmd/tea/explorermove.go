@@ -4,10 +4,10 @@ import (
 	"errors"
 	"path/filepath"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 
 	"github.com/egoist/mygo/ui"
 )

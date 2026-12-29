@@ -2,10 +2,10 @@ package main
 
 import (
 	"errors"
-	"mayoi/internal/git"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 	"os"
 )
 

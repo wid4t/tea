@@ -9,7 +9,7 @@ import (
 
 	mtransfer "github.com/egoist/mygo/transfer"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 func tabNames(col *column) string {

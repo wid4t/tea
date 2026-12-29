@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/lsp"
-	"mayoi/locales"
+	"tea/internal/lsp"
+	"tea/locales"
 )
 
 // How a hover card sits by what it is of: no wider or higher than these,

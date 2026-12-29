@@ -5,9 +5,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // recentPicker is the box of the recent folders, found by path: but the

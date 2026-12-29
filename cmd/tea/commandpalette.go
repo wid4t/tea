@@ -7,8 +7,8 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // paletteEntry is a command as the command palette lists it: its title,

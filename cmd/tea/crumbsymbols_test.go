@@ -8,8 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/symbols"
-	"mayoi/locales"
+	"tea/internal/symbols"
+	"tea/locales"
 )
 
 // symbolsHarness opens a file of symbols with the Explorer hidden, so that

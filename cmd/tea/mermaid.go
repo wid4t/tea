@@ -19,7 +19,7 @@ import (
 	"github.com/MoeForge/moejs"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // peleJS is Pele, which lays Mermaid diagrams out and draws them as SVG,

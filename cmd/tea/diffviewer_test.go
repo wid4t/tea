@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"mayoi/internal/linediff"
+	"tea/internal/linediff"
 )
 
 func TestCompareWithClipboardAndSwap(t *testing.T) {

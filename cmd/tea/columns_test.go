@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 	"os"
 	"path/filepath"
 	"slices"

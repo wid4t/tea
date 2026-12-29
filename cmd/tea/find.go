@@ -2,8 +2,8 @@ package main
 
 import (
 	"fmt"
-	"mayoi/internal/bg"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/locales"
 	"regexp"
 	"sort"
 	"strings"

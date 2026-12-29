@@ -18,7 +18,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 // Settings are what Mayoi remembers between launches: the preferences,

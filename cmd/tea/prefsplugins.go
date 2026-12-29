@@ -15,10 +15,10 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/keymap"
+	"tea/internal/plugin"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // pluginsPage is what the Plugins page of the settings window keeps: what

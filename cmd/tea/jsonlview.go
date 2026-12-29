@@ -10,10 +10,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/highlight"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/highlight"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // The Table view of a file of JSON Lines: a row a line, a column a key,

@@ -6,9 +6,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/highlight"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/highlight"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // themeChoice is a theme of the box of the color themes: its id in the

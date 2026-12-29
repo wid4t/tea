@@ -1,6 +1,6 @@
 package main
 
-import "mayoi/internal/git"
+import "tea/internal/git"
 
 // The tests drive the selected repository through the window, as the
 // commands of gitcommands.go do; the app itself calls the gitContext.

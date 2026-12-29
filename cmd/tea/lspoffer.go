@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/plugin"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // A file of a language no plugin has a server for offers the plugin of

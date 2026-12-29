@@ -15,8 +15,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
+	"tea/internal/remote"
+	"tea/internal/settings"
 )
 
 const featW, featH = 1440, 900

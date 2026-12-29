@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 func TestWordHighlightsAfterScrollingSelectionAway(t *testing.T) {

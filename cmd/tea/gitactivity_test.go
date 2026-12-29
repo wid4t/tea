@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
+	"tea/internal/bg"
+	"tea/internal/git"
 )
 
 // chainWaits reports whether the chain waits for the command running in

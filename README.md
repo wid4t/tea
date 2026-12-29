@@ -137,6 +137,15 @@ go run ./cmd/tea ~/some/project    # open a folder or a file
 go tool mygo build                   # build the application and distributable package
 ```
 
+On Windows, run `scripts\build-windows.bat` to build `build\tea.exe` without
+an extra console window. If building directly, use:
+
+```powershell
+go build -ldflags="-H=windowsgui" -o .\build\tea.exe .\cmd\tea
+```
+
+Plain `go build` produces a console application on Windows.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and testing.
 
 ## Keyboard shortcuts

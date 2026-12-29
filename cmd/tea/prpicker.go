@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 // prPicker is the box of the pull requests open, whose changes ↵ shows; a

@@ -4,8 +4,8 @@ import (
 	"errors"
 	"slices"
 
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/locales"
 )
 
 // syncState is where a document is in reading and writing its file. Clean

@@ -1,6 +1,6 @@
 package main
 
-import "mayoi/internal/git"
+import "tea/internal/git"
 
 // graphLane is a lane of the history's graph between two rows: the commit
 // it leads down to, "" while free, and its color.

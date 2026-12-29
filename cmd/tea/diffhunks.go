@@ -10,10 +10,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/linediff"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/internal/linediff"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // hunkAction is what a button of a run of changes in a diff does to them.

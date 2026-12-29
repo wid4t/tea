@@ -14,11 +14,11 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/cloudsync"
-	"mayoi/internal/keymap"
-	"mayoi/internal/mon"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/cloudsync"
+	"tea/internal/keymap"
+	"tea/internal/mon"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // TestSigninDialog: the code shows until the sign-in is cancelled, by its

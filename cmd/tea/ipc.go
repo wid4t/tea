@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 	"log"
-	"mayoi/internal/cli"
-	"mayoi/internal/remote"
-	"mayoi/locales"
+	"tea/internal/cli"
+	"tea/internal/remote"
+	"tea/locales"
 	"os"
 	"path"
 	"path/filepath"

@@ -16,8 +16,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
-	"mayoi/internal/settings"
+	"tea/internal/keymap"
+	"tea/internal/settings"
 )
 
 // barItem finds the item of a menu bar's menu by its labels.

@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/internal/linediff"
+	"tea/internal/git"
+	"tea/internal/linediff"
 )
 
 func TestOverlappingAndInverted(t *testing.T) {

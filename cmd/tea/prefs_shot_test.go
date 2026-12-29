@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/keymap"
-	"mayoi/internal/settings"
+	"tea/internal/keymap"
+	"tea/internal/settings"
 )
 
 // shot writes the settings window to the folder of $SHOTS.

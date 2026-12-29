@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
+	"tea/internal/bg"
+	"tea/internal/git"
 )
 
 // gitContext binds source control state, UI and asynchronous commands to a

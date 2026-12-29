@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	gitpkg "mayoi/internal/git"
-	"mayoi/locales"
+	gitpkg "tea/internal/git"
+	"tea/locales"
 )
 
 func TestGitSyncStatusBar(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 
 	"github.com/egoist/mygo/plugins/terminal"
 
-	"mayoi/internal/agents"
+	"tea/internal/agents"
 )
 
 // With the terminal backend "hc", the Sessions view knows which sessions

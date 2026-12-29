@@ -19,11 +19,11 @@ import (
 	"github.com/egoist/mygo/ui"
 	xdraw "golang.org/x/image/draw"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // imageExts are the files a viewer shows: those MyGo decodes.

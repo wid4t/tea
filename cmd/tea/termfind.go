@@ -1,7 +1,7 @@
 package main
 
 import (
-	"mayoi/locales"
+	"tea/locales"
 
 	"github.com/egoist/mygo/ui"
 )

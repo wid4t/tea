@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 
 	"github.com/egoist/mygo/ui"
 )

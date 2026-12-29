@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // A plugin command in editor/context shows in the editor's right-click

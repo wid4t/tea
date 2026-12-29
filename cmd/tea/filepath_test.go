@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"mayoi/internal/lsp"
+	"tea/internal/lsp"
 )
 
 func TestNavigationReusesPathAlias(t *testing.T) {

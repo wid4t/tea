@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"mayoi/internal/git"
+	"tea/internal/git"
 )
 
 // TestFolderOpenedIsListedAtOnce: the files of a folder opened are listed

@@ -1,10 +1,10 @@
 package main
 
 import (
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/internal/vfs"
+	"tea/locales"
 
 	"github.com/egoist/mygo/ui"
 )

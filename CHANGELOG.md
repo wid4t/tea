@@ -5,6 +5,9 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Background commands no longer open extra console windows on Windows.
+- Windows source builds can use `scripts\build-windows.bat` to build a GUI executable.
+
 ## 0.1.1
 
 - Type `@` in AI Chat to attach a local workspace file as a link for the agent.

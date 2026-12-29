@@ -8,10 +8,10 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/bg"
-	"mayoi/internal/lsp"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/lsp"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 type completionSuggest struct {

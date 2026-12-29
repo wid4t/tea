@@ -3,7 +3,7 @@ package main
 import (
 	"image"
 	"image/color"
-	"mayoi/locales"
+	"tea/locales"
 	"os"
 	"strings"
 	"testing"

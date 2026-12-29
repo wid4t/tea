@@ -11,9 +11,9 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/plugin"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // The details of a plugin, which open in place of the Plugins page's list

@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mayoi/internal/git"
-	"mayoi/internal/settings"
+	"tea/internal/git"
+	"tea/internal/settings"
 )
 
 // lockedHarness leaves a file workspace beside an empty locked column.

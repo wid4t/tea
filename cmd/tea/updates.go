@@ -10,7 +10,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
 
-	"mayoi/locales"
+	"tea/locales"
 )
 
 // Mayoi checks for a new version itself, every updateInterval, and shows

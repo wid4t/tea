@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 func clickDiffText(t *testing.T, hs *harness, v *diffView, row, side int, col float32) {

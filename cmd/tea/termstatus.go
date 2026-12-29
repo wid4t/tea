@@ -11,9 +11,9 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/bg"
-	"mayoi/locales"
+	"tea/internal/agents"
+	"tea/internal/bg"
+	"tea/locales"
 )
 
 // A terminal whose shell runs in herdr-core, or waits for one, says so:

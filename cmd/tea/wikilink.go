@@ -12,11 +12,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/internal/workspace"
+	"tea/locales"
 
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"

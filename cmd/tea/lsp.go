@@ -17,12 +17,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/lsp"
-	"mayoi/internal/plugin"
-	"mayoi/internal/remote"
-	"mayoi/internal/vfs"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/lsp"
+	"tea/internal/plugin"
+	"tea/internal/remote"
+	"tea/internal/vfs"
+	"tea/locales"
 )
 
 // The language servers plugins declare: started for a folder as a
@@ -391,6 +391,7 @@ func (s *lspServer) autoInstall(a *app) {
 	defer cancel()
 	name, args := parseInstallCommand(install)
 	cmd := exec.CommandContext(ctx, name, args...)
+	remote.HideWindow(cmd)
 	cmd.Dir = s.root
 	out, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {

@@ -12,10 +12,10 @@ import (
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/text"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/symbols"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/internal/symbols"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // headingOutline is the outline of a Markdown document's headings, as the

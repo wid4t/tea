@@ -9,8 +9,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/locales"
+	"tea/internal/bg"
+	"tea/locales"
 )
 
 // diffMatch is a match of find in a diff: in line of a side of file, 0 the

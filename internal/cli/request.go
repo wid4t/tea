@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"mayoi/internal/remote"
+	"tea/internal/remote"
 )
 
 // Request is what the mayoi command asks the running app.

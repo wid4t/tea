@@ -3,8 +3,8 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/symbols"
-	"mayoi/locales"
+	"tea/internal/symbols"
+	"tea/locales"
 )
 
 // openFileSymbols opens the box of the symbols of the file of tab t of

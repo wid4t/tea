@@ -9,8 +9,8 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"mayoi/internal/cli"
-	"mayoi/locales"
+	"tea/internal/cli"
+	"tea/locales"
 )
 
 // The box of the terminals of herdr-core of the window's machine lists the

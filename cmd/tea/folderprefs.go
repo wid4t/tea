@@ -3,9 +3,9 @@ package main
 import (
 	"os"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/settings"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/settings"
+	"tea/locales"
 )
 
 // folderPrefs is what the window's folder chooses of the preferences, in

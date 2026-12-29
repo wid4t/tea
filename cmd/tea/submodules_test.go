@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 // A real gitlink, with its own index and detached HEAD, reproduces the

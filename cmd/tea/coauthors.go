@@ -7,10 +7,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/agents"
-	"mayoi/internal/bg"
-	"mayoi/internal/git"
-	"mayoi/locales"
+	"tea/internal/agents"
+	"tea/internal/bg"
+	"tea/internal/git"
+	"tea/locales"
 )
 
 // coAuthorAgents are the agents co-authors are, by name and email, matched

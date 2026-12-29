@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"mayoi/internal/plugin"
-	"mayoi/locales"
+	"tea/internal/plugin"
+	"tea/locales"
 )
 
 // fakeServers is a plugin whose servers, fake.<language> for each

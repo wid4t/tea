@@ -17,13 +17,13 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/bg"
-	"mayoi/internal/highlight"
-	"mayoi/internal/keymap"
-	"mayoi/internal/plugin"
-	"mayoi/internal/settings"
-	"mayoi/locales"
-	bundled "mayoi/plugins"
+	"tea/internal/bg"
+	"tea/internal/highlight"
+	"tea/internal/keymap"
+	"tea/internal/plugin"
+	"tea/internal/settings"
+	"tea/locales"
+	bundled "tea/plugins"
 )
 
 // pluginHost is the app's side of the plugins: the registry, and what the

@@ -8,7 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/agents"
+	"tea/internal/agents"
 )
 
 // Icons from Lucide (ISC license), drawn in the color of the text.

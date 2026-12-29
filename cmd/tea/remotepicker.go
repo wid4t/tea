@@ -16,9 +16,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mayoi/internal/remote"
-	"mayoi/internal/workspace"
-	"mayoi/locales"
+	"tea/internal/remote"
+	"tea/internal/workspace"
+	"tea/locales"
 )
 
 // remotePicker is the box that connects to a host and chooses a folder

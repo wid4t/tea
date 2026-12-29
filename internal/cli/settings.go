@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"mayoi/internal/settings"
+	"tea/internal/settings"
 )
 
 // doSettings does what a mayoi settings asks and returns the command's

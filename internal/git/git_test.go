@@ -1,7 +1,7 @@
 package git
 
 import (
-	"mayoi/internal/cli"
+	"tea/internal/cli"
 	"os"
 	"os/exec"
 	"path/filepath"

@@ -12,7 +12,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
 
-	"mayoi/internal/usage"
+	"tea/internal/usage"
 )
 
 // Mayoi counts its use anonymously, as usageStats in the settings allows:
