@@ -971,50 +971,51 @@ func cursorDarkPalette() *palette {
 	return p
 }
 
-// ayuMiragePalette is Ayu Mirage: blue-grey surfaces with warm syntax colors.
+// ayuMiragePalette is Ayu Mirage as Zed has it: dark blue-grey surfaces with
+// a cool blue accent and Zed's syntax colors, after EnhancedJax/vscode-ayu-zed.
 func ayuMiragePalette() *palette {
 	p := &palette{
 		dark:   true,
-		editor: ui.Hex("#1f2430"), chrome: ui.Hex("#191e2a"), panel: ui.Hex("#1f2430"),
-		border: ui.Hex("#303846"), hover: ui.RGBA(203, 204, 198, 0.07), active: ui.RGBA(255, 204, 102, 0.14),
-		text: ui.Hex("#cbccc6"), muted: ui.Hex("#9da5b4"), faint: ui.Hex("#707a8c"),
-		accent: ui.Hex("#ffcc66"), accentDim: ui.RGBA(255, 204, 102, 0.55),
-		line: ui.RGBA(255, 255, 255, 0.04), selection: ui.RGBA(112, 133, 160, 0.35),
-		gutter: ui.Hex("#707a8c"), gutterNow: ui.Hex("#cbccc6"),
-		status: ui.Hex("#191e2a"), statusFg: ui.Hex("#9da5b4"),
-		modified: ui.Hex("#ffcc66"), danger: ui.Hex("#f28779"),
-		match: ui.RGBA(255, 204, 102, 0.2), matchNow: ui.RGBA(255, 204, 102, 0.4), matchRing: ui.RGBA(255, 204, 102, 0.85),
-		guide: ui.RGBA(203, 204, 198, 0.08), guideNow: ui.RGBA(203, 204, 198, 0.25),
-		bracket: ui.RGBA(203, 204, 198, 0.3), word: ui.RGBA(203, 204, 198, 0.09), shadow: ui.RGBA(0, 0, 0, 0.4),
-		added: ui.Hex("#bae67e"), changed: ui.Hex("#73d0ff"), removed: ui.Hex("#f28779"),
-		fill: ui.Hex("#ffcc66"), fillText: ui.Hex("#1f2430"),
-		dangerFill: ui.Hex("#f28779"), dangerText: ui.Hex("#1f2430"),
-		surface: ui.Hex("#292f3b"), surfaceHover: ui.Hex("#343b49"), surfacePressed: ui.Hex("#3e4858"),
-		scrollbar: ui.RGBA(203, 204, 198, 0.18), inverse: ui.Hex("#343b49"), inverseText: ui.Hex("#cbccc6"),
+		editor: ui.Hex("#242835"), chrome: ui.Hex("#353944"), panel: ui.Hex("#242835"),
+		border: ui.Hex("#54565D"), hover: ui.RGBA(204, 202, 194, 0.07), active: ui.RGBA(114, 207, 254, 0.14),
+		text: ui.Hex("#cccac2"), muted: ui.Hex("#9A9A98"), faint: ui.Hex("#707a8c"),
+		accent: ui.Hex("#72CFFE"), accentDim: ui.RGBA(114, 207, 254, 0.55),
+		line: ui.Hex("#313540"), selection: ui.RGBA(64, 159, 255, 0.25),
+		gutter: ui.RGBA(138, 145, 153, 0.4), gutterNow: ui.RGBA(138, 145, 153, 0.8),
+		status: ui.Hex("#464A52"), statusFg: ui.Hex("#cccac2"),
+		modified: ui.Hex("#80bfff"), danger: ui.Hex("#ff6666"),
+		match: ui.RGBA(105, 83, 128, 0.4), matchNow: ui.Hex("#695380"), matchRing: ui.RGBA(105, 83, 128, 0.85),
+		guide: ui.RGBA(138, 145, 153, 0.18), guideNow: ui.RGBA(138, 145, 153, 0.35),
+		bracket: ui.RGBA(138, 145, 153, 0.3), word: ui.RGBA(128, 191, 255, 0.08), shadow: ui.RGBA(18, 21, 28, 0.7),
+		added: ui.Hex("#87d96c"), changed: ui.Hex("#80bfff"), removed: ui.Hex("#f27983"),
+		fill: ui.Hex("#72CFFE"), fillText: ui.Hex("#1f2430"),
+		dangerFill: ui.Hex("#f27983"), dangerText: ui.Hex("#1f2430"),
+		surface: ui.Hex("#353944"), surfaceHover: ui.Hex("#3d4350"), surfacePressed: ui.Hex("#454c5b"),
+		scrollbar: ui.RGBA(112, 122, 140, 0.4), inverse: ui.Hex("#1c212b"), inverseText: ui.Hex("#cccac2"),
 		ansi: [16]ui.Color{
-			ui.Hex("#191e2a"), ui.Hex("#f28779"), ui.Hex("#bae67e"), ui.Hex("#ffd580"),
-			ui.Hex("#73d0ff"), ui.Hex("#d4bfff"), ui.Hex("#95e6cb"), ui.Hex("#cbccc6"),
-			ui.Hex("#707a8c"), ui.Hex("#f28779"), ui.Hex("#bae67e"), ui.Hex("#ffd580"),
-			ui.Hex("#73d0ff"), ui.Hex("#d4bfff"), ui.Hex("#95e6cb"), ui.Hex("#ffffff"),
+			ui.Hex("#171b24"), ui.Hex("#ed8274"), ui.Hex("#87d96c"), ui.Hex("#facc6e"),
+			ui.Hex("#6dcbfa"), ui.Hex("#dabafa"), ui.Hex("#90e1c6"), ui.Hex("#c7c7c7"),
+			ui.Hex("#686868"), ui.Hex("#f28779"), ui.Hex("#d5ff80"), ui.Hex("#ffd173"),
+			ui.Hex("#73d0ff"), ui.Hex("#dfbfff"), ui.Hex("#95e6cb"), ui.Hex("#ffffff"),
 		},
 	}
 	p.fillHover, p.fillPressed = p.fill.Mix(white, 0.1), p.fill.Mix(black, 0.15)
 	s := &p.syntax
 	s[highlight.Plain] = p.text
-	s[highlight.Keyword] = ui.Hex("#ffa759")
+	s[highlight.Keyword] = ui.Hex("#ffad66")
 	s[highlight.Type] = ui.Hex("#73d0ff")
-	s[highlight.Function] = ui.Hex("#ffd580")
-	s[highlight.String] = ui.Hex("#bae67e")
-	s[highlight.Number] = ui.Hex("#d4bfff")
-	s[highlight.Comment] = ui.Hex("#707a8c")
+	s[highlight.Function] = ui.Hex("#ffd173")
+	s[highlight.String] = ui.Hex("#d5ff80")
+	s[highlight.Number] = ui.Hex("#dfbfff")
+	s[highlight.Comment] = ui.RGBA(184, 207, 230, 0.5)
 	s[highlight.Operator] = ui.Hex("#f29e74")
-	s[highlight.Punctuation] = ui.Hex("#cbccc6")
-	s[highlight.Constant] = ui.Hex("#d4bfff")
-	s[highlight.Builtin] = ui.Hex("#ffcc66")
+	s[highlight.Punctuation] = ui.Hex("#cccac2")
+	s[highlight.Constant] = ui.Hex("#dfbfff")
+	s[highlight.Builtin] = ui.Hex("#5ccfe6")
 	s[highlight.Tag] = ui.Hex("#5ccfe6")
-	s[highlight.Attribute] = ui.Hex("#ffd580")
+	s[highlight.Attribute] = ui.Hex("#ffd173")
 	s[highlight.Variable] = p.text
-	s[highlight.Heading] = ui.Hex("#73d0ff")
+	s[highlight.Heading] = ui.Hex("#d5ff80")
 	s[highlight.Deleted] = p.removed
 	s[highlight.Inserted] = p.added
 	return p

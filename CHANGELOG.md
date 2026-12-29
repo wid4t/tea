@@ -5,6 +5,10 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+## 0.1.1
+
+- The **Ayu Mirage** theme now uses Zed's colors: a cool blue accent (`#72CFFE`), lighter chrome surfaces, and Zed's syntax and terminal palette, after [EnhancedJax/vscode-ayu-zed](https://github.com/EnhancedJax/vscode-ayu-zed).
+
 ## 0.1.0
 
 - Deep links now use `tea://` instead of `mayoi://`.
