@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Scrolling Explorer no longer shows a shadow above its contents.
+
 - Explorer and Outline labels now use the editor font and font size.
 
 ## 0.1.2
