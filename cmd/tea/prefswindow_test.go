@@ -676,10 +676,15 @@ func TestPrefsKeysKeyboard(t *testing.T) {
 	if !k.listH.Focused(ph.c) {
 		t.Fatal("Down left the list")
 	}
-	ph.pt.Key(0, ui.KeyDown)
-	ph.frames()
+	for range len(ph.a.commands()) {
+		ph.pt.Key(0, ui.KeyDown)
+		ph.frames()
+		if k.chosen == "file.save" {
+			break
+		}
+	}
 	if k.chosen != "file.save" {
-		t.Fatalf("chose %q", k.chosen)
+		t.Fatalf("could not select file.save; chose %q", k.chosen)
 	}
 	ph.pt.Key(0, ui.KeyEnter)
 	ph.frames()

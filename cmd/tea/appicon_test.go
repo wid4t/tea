@@ -106,7 +106,7 @@ func TestPrefsAppIconUnknownAndReset(t *testing.T) {
 }
 
 // Starting with Amber chosen shows it; an icon the system can't show
-// leaves Mayoi's own, and the settings say why.
+// leaves Tea's own, and the settings say why.
 func TestApplyAppIcon(t *testing.T) {
 	onOS(t, "darwin")
 	got := dockIcons(t, amberIcon)
@@ -117,7 +117,7 @@ func TestApplyAppIcon(t *testing.T) {
 		t.Fatalf("showed %d icons", len(*got))
 	}
 	ph.frames()
-	if ph.m.appIconErr == nil || !ph.pt.HasText("Could not show the icon: no image. Mayoi shows its own.") {
+	if ph.m.appIconErr == nil || !ph.pt.HasText("Could not show the icon: no image. Tea shows its own.") {
 		t.Error("no failure shown")
 	}
 	ph.m.s.AppIcon = ""
