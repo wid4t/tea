@@ -5,8 +5,14 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
-- Background commands no longer open extra console windows on Windows.
+## 0.1.2
+
+- Launching Tea and running background commands no longer opens extra Command Prompt windows on Windows.
 - Windows source builds can use `scripts\build-windows.bat` to build a GUI executable.
+- The Go module is now named `tea`.
+- The README documents how to configure ACP providers for AI Chat.
+- Pull requests and pushes run lightweight checks; the full cross-platform test suite is available as a manual GitHub Actions workflow.
+- Tea continues to use MyGo 0.7.1.
 
 ## 0.1.1
 
