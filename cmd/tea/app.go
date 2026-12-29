@@ -233,6 +233,7 @@ type app struct {
 	outlineVersion  uint64
 	outlineMarkdown bool
 	outlineClosed   bool
+	explorerClosed  bool
 	// crumbs is the box a folder of the breadcrumbs opens.
 	crumbs  crumbsPicker
 	fileRow int

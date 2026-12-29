@@ -140,6 +140,9 @@ func (a *app) sidebar(c *ui.Context) {
 					a.toggleCompactFolders()
 				}
 			})
+			if head.Clicked() {
+				a.explorerClosed = !a.explorerClosed
+			}
 			// A file or a folder of the explorer dropped on it, or below the
 			// rows, moves into the workspace's folder.
 			var moveHere func()
@@ -150,6 +153,11 @@ func (a *app) sidebar(c *ui.Context) {
 				a.post(moveHere)
 			}
 			head.Children(func() {
+				expIcon := iconChevronDown
+				if a.explorerClosed {
+					expIcon = iconChevronRight
+				}
+				ui.Icon(c, expIcon).FontSize(12).TextColor(p.muted)
 				// The folder's own name in sentence case, not recased.
 				name, size, spacing := strings.ToUpper(filepath.Base(a.root)), float32(11), float32(0.4)
 				if len(a.window.AdditionalRoots) > 0 {
@@ -163,7 +171,7 @@ func (a *app) sidebar(c *ui.Context) {
 				}
 				ui.Text(c, name).FontSize(size).FontWeight(700).LetterSpacing(spacing).
 					TextColor(p.text).SingleLine().Grow(1)
-				if !hovered && !a.files.List.FocusWithin(c) {
+				if a.explorerClosed || !hovered && !a.files.List.FocusWithin(c) {
 					return
 				}
 				if a.iconButton(c, iconFilePlus, locales.NewFileEllipsis(), false).Clicked() {
@@ -196,7 +204,16 @@ func (a *app) sidebar(c *ui.Context) {
 				if a.outlineClosed {
 					outlineHeight = min(24, height)
 				}
-				ui.Column(c.Key("explorer-tree-pane")).Height(0).Grow(1).MinHeight(0).Children(func() {
+				if a.explorerClosed {
+					outlineHeight = height
+				}
+				treePane := ui.Column(c.Key("explorer-tree-pane")).MinHeight(0)
+				if a.explorerClosed {
+					treePane.Height(0).Shrink(0)
+				} else {
+					treePane.Height(0).Grow(1)
+				}
+				treePane.Children(func() {
 					if t := a.tree; len(a.window.AdditionalRoots) == 0 && t.Loaded(a.root) && len(t.Children(a.root)) == 0 {
 						a.emptyFolder(c)
 					}
@@ -206,7 +223,12 @@ func (a *app) sidebar(c *ui.Context) {
 						a.fileTree(c)
 					}
 				})
-				pane := ui.Column(c.Key("explorer-outline-pane")).Height(outlineHeight).Shrink(0).MinHeight(0)
+				pane := ui.Column(c.Key("explorer-outline-pane")).MinHeight(0)
+				if a.explorerClosed {
+					pane.Height(0).Grow(1)
+				} else {
+					pane.Height(outlineHeight).Shrink(0)
+				}
 				pane.Children(func() {
 					a.sidebarOutline(c)
 					if !a.outlineClosed {
