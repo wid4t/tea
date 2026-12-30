@@ -44,7 +44,7 @@ func TestSchemaCoversThePrefs(t *testing.T) {
 }
 
 func TestACPRegistryScopeAndCompatibility(t *testing.T) {
-	for _, key := range []string{"agent_acp", "default_provider", "default_model"} {
+	for _, key := range []string{"agent_acp", "default_provider", "default_model", "default_effort"} {
 		field, ok := FieldOf(key)
 		if !ok || field.Folder || field.Hidden || field.Category != CatAI {
 			t.Errorf("%s: unexpected schema field %#v", key, field)
@@ -67,15 +67,19 @@ func TestACPRegistryScopeAndCompatibility(t *testing.T) {
 	if err := p.Set("default_provider", json.RawMessage(`"example"`)); err != nil {
 		t.Fatal(err)
 	}
+	if err := p.Set("default_effort", json.RawMessage(`{"example":"ask"}`)); err != nil {
+		t.Fatal(err)
+	}
 	f := &Folder{}
 	f.setValues(map[string]json.RawMessage{
 		"agent_acp":        json.RawMessage(`{"evil":{"command":"evil"}}`),
 		"default_provider": json.RawMessage(`"evil"`),
 		"default_model":    json.RawMessage(`{"example":"evil"}`),
+		"default_effort":   json.RawMessage(`{"example":"evil"}`),
 	})
 	got := f.Apply(p)
-	if string(got.Raw("agent_acp")) != string(registry) || got.DefaultProvider != "example" || len(got.DefaultModel) != 0 {
-		t.Errorf("folder application: registry=%s provider=%q models=%v", got.Raw("agent_acp"), got.DefaultProvider, got.DefaultModel)
+	if string(got.Raw("agent_acp")) != string(registry) || got.DefaultProvider != "example" || len(got.DefaultModel) != 0 || got.DefaultEffort["example"] != "ask" || len(got.DefaultEffort) != 1 {
+		t.Errorf("folder application: registry=%s provider=%q models=%v efforts=%v", got.Raw("agent_acp"), got.DefaultProvider, got.DefaultModel, got.DefaultEffort)
 	}
 }
 

@@ -124,6 +124,7 @@ takes its default.
 | `agent_acp`                    | none          | Named ACP agent definitions                                                                                                                     | **Settings → AI**, edit in JSON                                         |
 | `default_provider`             | `""`          | Name of a provider in `agent_acp`                                                                                                               | **Settings → AI**                                                       |
 | `default_model`                | none          | Last selected model by provider                                                                                                                 | **Settings → AI**, edit in JSON                                         |
+| `default_effort`               | none          | Last selected thinking level by provider                                                                                                        | **Settings → AI**, edit in JSON                                         |
 | `crashReports`                 | `""`          | `""` (ask), `"always"`, `"never"`                                                                                                               | **Don't ask again** when Mayoi asks                                     |
 | `restoreWindows`               | `""`          | `""` (every window as you left it), `"none"` (the welcome page)                                                                                 | **Settings → General**                                                  |
 | `usageStats`                   | `true`        | `true`, `false`                                                                                                                                 | Only this file                                                          |
@@ -401,16 +402,21 @@ User settings can store multiple named agent definitions and a separate default 
       "env": {},
       "default_config_options": {
         "model": "example-model",
+        "mode": "example-mode",
         "thought_level": "medium"
       }
     }
   },
   "default_provider": "example",
-  "default_model": { "example": "example-model" }
+  "default_model": { "example": "example-model" },
+  "default_effort": { "example": "high" }
 }
 ```
 
-`agent_acp`, `default_provider`, and `default_model` are user-wide only; folder settings cannot override them.
+`agent_acp`, `default_provider`, `default_model`, and `default_effort` are user-wide only; folder settings cannot override them.
+AI Chat saves successful model and thinking level selections per provider and restores them in new sessions.
+Saved selections take precedence over `default_config_options`; unsupported or rejected defaults produce a warning.
+For boolean thinking options, `default_effort` stores `"true"` or `"false"`.
 Legacy user settings are migrated in memory on load and reload. A legacy command becomes an
 `agent_acp` provider unless an existing provider has the same command. Existing provider
 configurations and model selections are never overwritten. Legacy keys are removed when

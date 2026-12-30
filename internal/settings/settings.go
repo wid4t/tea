@@ -358,6 +358,8 @@ type Prefs struct {
 	DefaultProvider string `json:"default_provider,omitempty"`
 	// DefaultModel stores the last selected model for each provider.
 	DefaultModel map[string]string `json:"default_model,omitempty"`
+	// DefaultEffort stores the last selected thinking level for each provider.
+	DefaultEffort map[string]string `json:"default_effort,omitempty"`
 	// CrashReports is what Mayoi does with the report of a crash at the
 	// next launch: "" asks whether to send it to Mon, "always" sends it
 	// and "never" doesn't.

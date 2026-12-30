@@ -1882,6 +1882,8 @@
   "prefDescDefault_provider": "Name of the default ACP agent in agent_acp.",
   "prefTitleDefault_model": "Last ACP Models",
   "prefDescDefault_model": "Last selected model for each ACP provider. Edit in JSON.",
+  "prefTitleDefault_effort": "Last ACP Thinking Levels",
+  "prefDescDefault_effort": "Last selected thinking level for each ACP provider. Edit in JSON.",
   "prefTitleVim": "Vim Mode",
   "prefDescVim": "Edits with vim's keys: the editors start in normal mode.",
   "prefTitleVimCtrlKeys": "Vim Control Keys",

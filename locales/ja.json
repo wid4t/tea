@@ -1654,6 +1654,8 @@
   "prefDescDefault_provider": "agent_acp で指定したデフォルト ACP エージェントの名前。",
   "prefTitleDefault_model": "最近の ACP モデル",
   "prefDescDefault_model": "プロバイダーごとに最後に選択したモデル。JSON で編集します。",
+  "prefTitleDefault_effort": "最近の ACP 思考レベル",
+  "prefDescDefault_effort": "プロバイダーごとに最後に選択した思考レベル。JSON で編集します。",
   "prefTitleVim": "Vim モード",
   "prefDescVim": "vim のキーで編集します。エディターはノーマル モードで始まります。",
   "prefTitleVimCtrlKeys": "Vim の Ctrl キー",

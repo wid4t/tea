@@ -132,6 +132,7 @@ var Schema = []Field{
 	{Key: "agent_acp", Category: CatAI, Kind: KindJSON},
 	{Key: "default_provider", Category: CatAI, Kind: KindText},
 	{Key: "default_model", Category: CatAI, Kind: KindJSON},
+	{Key: "default_effort", Category: CatAI, Kind: KindJSON},
 
 	{Key: "vim", Category: CatVim, Kind: KindBool, Folder: true},
 	{Key: "vimCtrlKeys", Category: CatVim, Kind: KindBool, Folder: true},

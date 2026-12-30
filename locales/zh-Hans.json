@@ -1654,6 +1654,8 @@
   "prefDescDefault_provider": "agent_acp 中默认 ACP agent 的名称。",
   "prefTitleDefault_model": "最近使用的 ACP 模型",
   "prefDescDefault_model": "每个 ACP provider 最近选择的模型。在 JSON 中编辑。",
+  "prefTitleDefault_effort": "最近使用的 ACP 思考级别",
+  "prefDescDefault_effort": "每个 ACP provider 最近选择的思考级别。在 JSON 中编辑。",
   "prefTitleVim": "Vim 模式",
   "prefDescVim": "使用 vim 按键编辑：编辑器以普通模式启动。",
   "prefTitleVimCtrlKeys": "Vim Ctrl 键",

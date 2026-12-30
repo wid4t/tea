@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -17,6 +18,7 @@ type initialOptionsClient struct {
 	info       acp.SessionInfo
 	afterModel acp.SessionInfo
 	calls      []string
+	values     []string
 	reject     bool
 }
 
@@ -24,8 +26,9 @@ func (c *initialOptionsClient) Session(string) (acp.SessionInfo, bool) {
 	return c.info, true
 }
 
-func (c *initialOptionsClient) SetConfigOption(_ context.Context, _, id, _ string) error {
+func (c *initialOptionsClient) SetConfigOption(_ context.Context, _, id, value string) error {
 	c.calls = append(c.calls, id)
+	c.values = append(c.values, value)
 	if id == "model" && c.afterModel.ConfigOptions != nil {
 		c.info = c.afterModel
 	}
@@ -33,6 +36,10 @@ func (c *initialOptionsClient) SetConfigOption(_ context.Context, _, id, _ strin
 		return errors.New("secret from agent")
 	}
 	return nil
+}
+
+func (c *initialOptionsClient) SetConfigOptionBoolean(ctx context.Context, sid, id string, value bool) error {
+	return c.SetConfigOption(ctx, sid, id, fmt.Sprint(value))
 }
 
 func TestAIChatInitialOptionsWarnings(t *testing.T) {
@@ -68,6 +75,48 @@ func TestAIChatInitialOptionsRefreshAfterModel(t *testing.T) {
 	warning, err := aiChatSetInitialOptions(context.Background(), client, "s", aiChatConfig{model: "a", thought: "low"})
 	if err != nil || warning != "" || strings.Join(client.calls, ",") != "model,new-reason" {
 		t.Fatalf("warning=%q error=%v calls=%v", warning, err, client.calls)
+	}
+}
+
+func TestAIChatInitialOptionsRestoreEffort(t *testing.T) {
+	var options sdk.SessionConfigOptionUpdate
+	if err := json.Unmarshal([]byte(`{"configOptions":[{"type":"select","id":"session-effort","name":"Thinking","category":"thought_level","currentValue":"low","options":[{"value":"low","name":"Low"},{"value":"high","name":"High"}]}]}`), &options); err != nil {
+		t.Fatal(err)
+	}
+	definition := json.RawMessage(`{"type":"custom","command":"agent"}`)
+	prefs := settings.Prefs{
+		AgentACP:      map[string]json.RawMessage{"one": definition, "two": definition},
+		DefaultEffort: map[string]string{"one": "high", "two": "low"},
+	}
+	for _, tc := range []struct {
+		provider string
+		want     string
+	}{{"one", "high"}, {"two", "low"}} {
+		t.Run(tc.provider, func(t *testing.T) {
+			client := &initialOptionsClient{info: acp.SessionInfo{ConfigOptions: options.ConfigOptions}}
+			config := aiChatResolveConfig(prefs, tc.provider, "cwd")
+			warning, err := aiChatSetInitialOptions(context.Background(), client, "s", config)
+			if err != nil || warning != "" || strings.Join(client.calls, ",") != "session-effort" || strings.Join(client.values, ",") != tc.want {
+				t.Fatalf("warning=%q error=%v calls=%v values=%v", warning, err, client.calls, client.values)
+			}
+		})
+	}
+}
+
+func TestAIChatInitialOptionsRestoreBooleanEffort(t *testing.T) {
+	var options sdk.SessionConfigOptionUpdate
+	if err := json.Unmarshal([]byte(`{"configOptions":[{"type":"boolean","id":"thinking","name":"Thinking","category":"thought_level","currentValue":false}]}`), &options); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		value       string
+		wantWarning bool
+	}{{"true", false}, {"false", false}, {"high", true}} {
+		client := &initialOptionsClient{info: acp.SessionInfo{ConfigOptions: options.ConfigOptions}}
+		warning, err := aiChatSetInitialOptions(context.Background(), client, "s", aiChatConfig{thought: tc.value})
+		if err != nil || (warning != "") != tc.wantWarning || (!tc.wantWarning && strings.Join(client.values, ",") != tc.value) || (tc.wantWarning && len(client.calls) != 0) {
+			t.Fatalf("value=%q warning=%q error=%v calls=%v values=%v", tc.value, warning, err, client.calls, client.values)
+		}
 	}
 }
 
@@ -152,6 +201,69 @@ func TestAIChatDefaultModelPrecedence(t *testing.T) {
 	prefs.DefaultModel["one"] = "changed"
 	if after := aiChatResolveConfig(prefs, "one", "cwd"); !before.equal(after) {
 		t.Fatal("default changes must not restart an existing session")
+	}
+}
+
+func TestAIChatDefaultEffortPerProvider(t *testing.T) {
+	definition := json.RawMessage(`{"type":"custom","command":"agent","default_config_options":{"thought_level":"medium"}}`)
+	prefs := settings.Prefs{
+		AgentACP:        map[string]json.RawMessage{"one": definition, "two": definition, "three": definition},
+		DefaultProvider: "one",
+		DefaultEffort:   map[string]string{"one": "ask", "two": "act"},
+	}
+	if got := aiChatResolveConfig(prefs, "", "cwd"); got.thought != "ask" {
+		t.Fatalf("default provider effort = %q", got.thought)
+	}
+	if got := aiChatResolveConfig(prefs, "two", "cwd"); got.thought != "act" {
+		t.Fatalf("second provider effort = %q", got.thought)
+	}
+	if got := aiChatResolveConfig(prefs, "three", "cwd"); got.thought != "medium" {
+		t.Fatalf("unsaved provider effort = %q", got.thought)
+	}
+	before := aiChatResolveConfig(prefs, "one", "cwd")
+	prefs.DefaultEffort["one"] = "changed"
+	if after := aiChatResolveConfig(prefs, "one", "cwd"); !before.equal(after) {
+		t.Fatal("default effort changes must not restart an existing session")
+	}
+}
+
+func TestAIChatEffortPersistence(t *testing.T) {
+	s := settings.Default()
+	s.Prefs.DefaultEffort = map[string]string{"one": "old", "other": "keep"}
+	a := &app{settings: s}
+	client := &acp.Client{}
+	a.aiChatState.client = client
+	a.aiChatState.session = "session"
+	a.aiChatState.gen = 2
+	a.aiChatState.config.provider = "one"
+
+	for _, tc := range []struct {
+		name   string
+		client *acp.Client
+		sid    string
+		gen    uint64
+		err    error
+	}{
+		{"stale generation", client, "session", 1, nil},
+		{"stale client", &acp.Client{}, "session", 2, nil},
+		{"stale session", client, "other", 2, nil},
+		{"rejected", client, "session", 2, errors.New("rejected")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a.finishAIChatConfig(tc.client, tc.sid, tc.gen, "new", false, tc.err, true)
+			if s.Prefs.DefaultEffort["one"] != "old" || s.Prefs.DefaultEffort["other"] != "keep" {
+				t.Fatalf("saved unsuccessful or stale effort selection: %v", s.Prefs.DefaultEffort)
+			}
+		})
+	}
+	a.finishAIChatConfig(client, "session", 2, "mode-value", false, nil, false)
+	if s.Prefs.DefaultEffort["one"] != "old" {
+		t.Fatal("mode selection changed saved effort")
+	}
+	old := s.Prefs.DefaultEffort
+	a.finishAIChatConfig(client, "session", 2, "new", false, nil, true)
+	if s.Prefs.DefaultEffort["one"] != "new" || s.Prefs.DefaultEffort["other"] != "keep" || old["one"] != "old" {
+		t.Fatalf("efforts = %v, original = %v", s.Prefs.DefaultEffort, old)
 	}
 }
 

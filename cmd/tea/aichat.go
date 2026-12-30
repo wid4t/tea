@@ -8,6 +8,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -62,18 +63,20 @@ type aiChatBranch struct {
 }
 
 type aiChatConfig struct {
-	command  string
-	args     []string
-	model    string
-	thought  string
-	provider string
-	env      map[string]string
-	problem  string
-	cwd      string
+	command        string
+	args           []string
+	model          string
+	mode           string
+	thought        string
+	thoughtDefault string
+	provider       string
+	env            map[string]string
+	problem        string
+	cwd            string
 }
 
 func (c aiChatConfig) equal(other aiChatConfig) bool {
-	return c.command == other.command && c.thought == other.thought && c.provider == other.provider && c.problem == other.problem && c.cwd == other.cwd && slices.Equal(c.args, other.args) && maps.Equal(c.env, other.env)
+	return c.command == other.command && c.thoughtDefault == other.thoughtDefault && c.provider == other.provider && c.problem == other.problem && c.cwd == other.cwd && slices.Equal(c.args, other.args) && maps.Equal(c.env, other.env)
 }
 
 // aiChatMessage is one turn of the chat, as the pane shows it.
@@ -185,6 +188,7 @@ func (a *app) aiChatView(c *ui.Context) {
 					ui.Text(c, "Loading options…").FontSize(11).TextColor(p.muted).SingleLine().Shrink(1)
 				} else {
 					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryModel)
+					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryMode)
 				}
 				ui.Spacer(c)
 				if !chat.starting && !chat.configuring {
@@ -253,7 +257,7 @@ func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCa
 				a.aiChatPicker(c, button, string(opt.Id), opt.Name, "Filter "+strings.ToLower(opt.Name), string(opt.CurrentValue), choices, func(value string) {
 					if value != string(opt.CurrentValue) {
 						a.post(func() {
-							a.setAIChatConfig(client, sid, gen, string(opt.Id), value, nil, category == sdk.SessionConfigOptionCategoryModel)
+							a.setAIChatConfig(client, sid, gen, string(opt.Id), value, nil, category == sdk.SessionConfigOptionCategoryModel, category == sdk.SessionConfigOptionCategoryThoughtLevel)
 						})
 					}
 				})
@@ -273,7 +277,9 @@ func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCa
 				a.aiChatPicker(c, button, string(opt.Id), opt.Name, "Filter "+strings.ToLower(opt.Name), fmt.Sprint(opt.CurrentValue), choices, func(selected string) {
 					value := selected == "true"
 					if value != opt.CurrentValue {
-						a.post(func() { a.setAIChatConfig(client, sid, gen, string(opt.Id), "", &value, false) })
+						a.post(func() {
+							a.setAIChatConfig(client, sid, gen, string(opt.Id), strconv.FormatBool(value), &value, false, category == sdk.SessionConfigOptionCategoryThoughtLevel)
+						})
 					}
 				})
 			}
@@ -399,7 +405,7 @@ func (a *app) aiChatPicker(c *ui.Context, button ui.Element, id, label, placehol
 	})
 }
 
-func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, value string, boolean *bool, model bool) {
+func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, value string, boolean *bool, model bool, effort ...bool) {
 	chat := &a.aiChatState
 	chat.mu.Lock()
 	current := chat.client == client && chat.session == sid && chat.gen == gen
@@ -419,7 +425,7 @@ func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, va
 			err = client.SetConfigOption(ctx, sid, id, value)
 		}
 		a.postAIChat(gen, func() {
-			if a.finishAIChatConfig(client, sid, gen, value, model, err) {
+			if a.finishAIChatConfig(client, sid, gen, value, model, err, effort...) {
 				a.invalidate()
 			}
 		})
@@ -427,7 +433,7 @@ func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, va
 }
 
 // aiChatMessageView renders one message of the chat.
-func (a *app) finishAIChatConfig(client *acp.Client, sid string, gen uint64, value string, model bool, err error) bool {
+func (a *app) finishAIChatConfig(client *acp.Client, sid string, gen uint64, value string, model bool, err error, effort ...bool) bool {
 	chat := &a.aiChatState
 	chat.mu.Lock()
 	current := chat.client == client && chat.session == sid && chat.gen == gen
@@ -446,6 +452,14 @@ func (a *app) finishAIChatConfig(client *acp.Client, sid string, gen uint64, val
 				p.DefaultModel = make(map[string]string)
 			}
 			p.DefaultModel[provider] = value
+		})
+	} else if len(effort) > 0 && effort[0] && provider != "" {
+		a.setPref("default_effort", func(p *settings.Prefs) {
+			p.DefaultEffort = maps.Clone(p.DefaultEffort)
+			if p.DefaultEffort == nil {
+				p.DefaultEffort = make(map[string]string)
+			}
+			p.DefaultEffort[provider] = value
 		})
 	}
 	return true
@@ -801,6 +815,8 @@ func aiChatResolveConfig(prefs settings.Prefs, selected, cwd string) aiChatConfi
 		switch key {
 		case "model":
 			target = &config.model
+		case "mode":
+			target = &config.mode
 		case "thought_level":
 			target = &config.thought
 		default:
@@ -812,8 +828,12 @@ func aiChatResolveConfig(prefs settings.Prefs, selected, cwd string) aiChatConfi
 			return config
 		}
 	}
+	config.thoughtDefault = config.thought
 	if model := prefs.DefaultModel[name]; model != "" {
 		config.model = model
+	}
+	if effort := prefs.DefaultEffort[name]; effort != "" {
+		config.thought = effort
 	}
 	return config
 }
@@ -1358,9 +1378,10 @@ func (a *app) startAIChat() {
 type aiChatOptionsClient interface {
 	Session(string) (acp.SessionInfo, bool)
 	SetConfigOption(context.Context, string, string, string) error
+	SetConfigOptionBoolean(context.Context, string, string, bool) error
 }
 
-// aiChatCopyActiveOptions transfers advertised model and thinking selections to a branch.
+// aiChatCopyActiveOptions transfers advertised model, mode, and thinking selections to a branch.
 func aiChatCopyActiveOptions(ctx context.Context, client *acp.Client, sid string, old acp.SessionInfo) string {
 	var warnings []string
 	for _, option := range old.ConfigOptions {
@@ -1369,7 +1390,7 @@ func aiChatCopyActiveOptions(ctx context.Context, client *acp.Client, sid string
 			warnings = append(warnings, "new session options unavailable")
 			break
 		}
-		if option.Select != nil && option.Select.Category != nil && (*option.Select.Category == sdk.SessionConfigOptionCategoryModel || *option.Select.Category == sdk.SessionConfigOptionCategoryThoughtLevel) {
+		if option.Select != nil && option.Select.Category != nil && (*option.Select.Category == sdk.SessionConfigOptionCategoryModel || *option.Select.Category == sdk.SessionConfigOptionCategoryMode || *option.Select.Category == sdk.SessionConfigOptionCategoryThoughtLevel) {
 			previous := option.Select
 			found := false
 			for _, candidate := range info.ConfigOptions {
@@ -1416,6 +1437,7 @@ func aiChatSetInitialOptions(ctx context.Context, client aiChatOptionsClient, si
 		value    string
 	}{
 		{sdk.SessionConfigOptionCategoryModel, config.model},
+		{sdk.SessionConfigOptionCategoryMode, config.mode},
 		{sdk.SessionConfigOptionCategoryThoughtLevel, config.thought},
 	} {
 		if item.value == "" {
@@ -1434,9 +1456,17 @@ func aiChatSetInitialOptions(ctx context.Context, client aiChatOptionsClient, si
 				}
 				break
 			}
+			if item.category == sdk.SessionConfigOptionCategoryThoughtLevel && option.Boolean != nil && option.Boolean.Category != nil && *option.Boolean.Category == item.category {
+				found = true
+				value, err := strconv.ParseBool(item.value)
+				if (item.value != "true" && item.value != "false") || err != nil || client.SetConfigOptionBoolean(ctx, sid, string(option.Boolean.Id), value) != nil {
+					warnings = append(warnings, fmt.Sprintf("default %s unsupported or rejected by agent", item.category))
+				}
+				break
+			}
 		}
 		if !found {
-			warnings = append(warnings, fmt.Sprintf("agent does not advertise a %s select option", item.category))
+			warnings = append(warnings, fmt.Sprintf("agent does not advertise a %s option", item.category))
 		}
 	}
 	if len(warnings) > 0 {
