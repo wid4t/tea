@@ -5,50 +5,30 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+## 0.1.3
+
 - AI Chat clears sent attachments immediately, leaving new draft attachments untouched.
-
 - AI Chat now asks for tool permissions instead of automatically rejecting requests.
-
 - **Add to Chat** now supports selections from additional workspace projects.
-
 - The editor context menu now labels the AI attachment action **Add to Chat**.
-
 - Workspace files now save with the `.tea-workspace` extension; existing workspace files can still be opened.
-
 - AI Chat remembers the selected thinking level for each provider and restores it in new sessions.
-
 - AI Chat lets you edit your messages in a bordered input and regenerate the conversation from that point.
-
 - AI Chat clears the prompt input immediately after sending a message.
-
 - Source Control lets you choose which workspace project to manage.
-
 - Removing an AI Chat attachment now removes only the selected attachment.
-
 - AI Chat file attachment chips fit their labels and wrap side by side with padding.
-
 - AI Chat's prompt input wraps long text and scrolls when it reaches its maximum height.
-
 - Clicking anywhere in AI Chat's prompt area now focuses the input.
-
 - Sticky editor lines and breadcrumbs no longer cast a shadow over the text below.
-
 - The AI Chat toggle now appears beside Quick Open, and the Terminal toggle appears in the status bar.
-
 - Editor tabs no longer show a line along the bottom of the tab strip.
-
 - AI Chat's prompt input now has transparent padding.
-
 - AI Chat hides the send button while retaining the cancel button during responses.
-
 - AI Chat's provider, model, and thinking controls now have transparent buttons.
-
 - AI Chat's provider and thinking pickers now match the searchable model picker.
-
 - AI Chat's prompt area now reaches the panel edges with square corners.
-
 - Scrolling Explorer no longer shows a shadow above its contents.
-
 - Explorer and Outline labels now use the editor font and font size.
 
 ## 0.1.2
