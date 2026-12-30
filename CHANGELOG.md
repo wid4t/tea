@@ -5,6 +5,10 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Removing an AI Chat attachment now removes only the selected attachment.
+
+- AI Chat file attachment chips fit their labels and wrap side by side with padding.
+
 - AI Chat's prompt input wraps long text and scrolls when it reaches its maximum height.
 
 - Clicking anywhere in AI Chat's prompt area now focuses the input.

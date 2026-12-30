@@ -165,19 +165,25 @@ func (a *app) aiChatFilePickerView(c *ui.Context, in ui.Element) {
 
 func (a *app) aiChatAttachmentsView(c *ui.Context) {
 	chat := &a.aiChatState
-	for _, item := range slices.Clone(chat.attachments) {
-		label := aiChatAttachmentLabel(item)
-		chip := ui.Row(c.Key("ai-chat-attachment:"+item.root+":"+item.path)).Gap(4).AlignItems(ui.Center).
-			Padding(3, 6).Radius(4).Background(a.pal.chrome).Border(1, a.pal.border)
-		chip.Children(func() {
-			ui.Text(c, label).FontSize(11).TextColor(a.pal.text).SingleLine().Shrink(1)
-			button := ui.ButtonBase(c.Key("remove")).Label("Remove " + label)
-			button.Children(func() { ui.Text(c, "×").FontSize(12).TextColor(a.pal.muted) })
-			if button.Clicked() {
-				chat.attachments = slices.DeleteFunc(chat.attachments, func(other aiChatAttachment) bool { return other == item })
-			}
-		})
+	if len(chat.attachments) == 0 {
+		return
 	}
+	ui.Row(c).FillWidth().Padding(8).Gap(6).Wrap().Children(func() {
+		for _, item := range slices.Clone(chat.attachments) {
+			label := aiChatAttachmentLabel(item)
+			key := fmt.Sprintf("ai-chat-attachment:%q:%q:%d:%d", item.root, item.path, item.lineStart, item.lineEnd)
+			chip := ui.Row(c.Key(key)).Gap(4).AlignItems(ui.Center).Shrink(1).
+				Padding(3, 6).Radius(4).Background(a.pal.chrome).Border(1, a.pal.border)
+			chip.Children(func() {
+				ui.Text(c, label).FontSize(11).TextColor(a.pal.text).SingleLine().Shrink(1)
+				button := ui.ButtonBase(c.Key(key + ":remove")).Label("Remove " + label)
+				button.Children(func() { ui.Text(c, "×").FontSize(12).TextColor(a.pal.muted) })
+				if button.Clicked() {
+					chat.attachments = slices.DeleteFunc(chat.attachments, func(other aiChatAttachment) bool { return other == item })
+				}
+			})
+		}
+	})
 }
 
 func aiChatAttachmentLabel(item aiChatAttachment) string {
