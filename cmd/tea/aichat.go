@@ -132,12 +132,12 @@ func (a *app) aiChatView(c *ui.Context) {
 				FontSize(11).TextColor(p.muted).Padding(4, 12)
 		}
 		// Input
-		ui.Column(c.Key("ai-chat-input-row")).Margin(8, 10).Padding(8).Gap(6).
-			Background(p.editor).Border(1, p.border).Radius(6).Children(func() {
+		ui.Column(c.Key("ai-chat-input-row")).Gap(6).
+			Background(p.editor).Border(1, p.border).Children(func() {
 			var chatInput ui.Element
 			ui.Column(c).MinHeight(72).FillWidth().Children(func() {
 				in := a.textKeys(ui.TextInputBase(c.Key("ai-chat-input"), &chat.input)).
-					FillWidth().FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder())
+					FillWidth().Padding(8).FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder())
 				chatInput = in
 				a.aiChatFileInput(in)
 			})
@@ -155,25 +155,19 @@ func (a *app) aiChatView(c *ui.Context) {
 				if !chat.starting && !chat.configuring {
 					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryThoughtLevel)
 				}
-				label, icon := locales.AiChatSend(), iconArrowUp
 				if chat.sending {
-					label, icon = "Cancel", iconStopSquare
-				}
-				btn := ui.ButtonBase(c.Key("ai-chat-send")).Size(28, 28).
-					AlignItems(ui.Center).Justify(ui.Center).Label(label)
-				btn.Background(p.fill).TextColor(p.fillText).Radius(6)
-				if btn.Hovered() {
-					btn.Background(p.fillHover)
-				}
-				if btn.Pressed() {
-					btn.Background(p.fillPressed)
-				}
-				btn.Children(func() { ui.Icon(c, icon).FontSize(15).TextColor(p.fillText) })
-				if btn.Clicked() {
-					if chat.sending {
+					btn := ui.ButtonBase(c.Key("ai-chat-send")).Size(28, 28).
+						AlignItems(ui.Center).Justify(ui.Center).Label("Cancel")
+					btn.Background(p.fill).TextColor(p.fillText).Radius(6)
+					if btn.Hovered() {
+						btn.Background(p.fillHover)
+					}
+					if btn.Pressed() {
+						btn.Background(p.fillPressed)
+					}
+					btn.Children(func() { ui.Icon(c, iconStopSquare).FontSize(15).TextColor(p.fillText) })
+					if btn.Clicked() {
 						a.cancelAIChat()
-					} else {
-						a.sendAIChatPrompt()
 					}
 				}
 			})
@@ -215,32 +209,17 @@ func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCa
 					}
 				}
 				button := ui.ButtonBase(c.Key("ai-chat-config-"+string(opt.Id))).Height(26).Padding(0, 8).Radius(6).
-					Label(opt.Name+": "+label).Background(a.pal.surface).Border(1, a.pal.border).Disabled(chat.configuring || chat.sending)
+					Label(opt.Name + ": " + label).Disabled(chat.configuring || chat.sending)
 				button.Children(func() {
 					ui.Text(c, label).FontSize(11).TextColor(a.pal.muted).SingleLine().Shrink(1)
 					ui.Icon(c, iconChevronDown).FontSize(10).TextColor(a.pal.muted).Shrink(0)
 				})
-				if category == sdk.SessionConfigOptionCategoryModel {
-					a.aiChatModelPicker(c, button, opt, client, sid, gen)
-					continue
-				}
-				button.Menu(func(m *ui.Menu) {
-					items := func(m *ui.Menu, values []sdk.SessionConfigSelectOption) {
-						for _, value := range values {
-							if m.Item(value.Name).Checked(value.Value == opt.CurrentValue).Chosen() && value.Value != opt.CurrentValue {
-								a.post(func() {
-									a.setAIChatConfig(client, sid, gen, string(opt.Id), string(value.Value), nil, category == sdk.SessionConfigOptionCategoryModel)
-								})
-							}
-						}
-					}
-					if opt.Options.Ungrouped != nil {
-						items(m, *opt.Options.Ungrouped)
-					}
-					if opt.Options.Grouped != nil {
-						for _, group := range *opt.Options.Grouped {
-							m.Submenu(group.Name, func(m *ui.Menu) { items(m, group.Options) })
-						}
+				choices := aiChatModelChoices(opt, "")
+				a.aiChatPicker(c, button, string(opt.Id), opt.Name, "Filter "+strings.ToLower(opt.Name), string(opt.CurrentValue), choices, func(value string) {
+					if value != string(opt.CurrentValue) {
+						a.post(func() {
+							a.setAIChatConfig(client, sid, gen, string(opt.Id), value, nil, category == sdk.SessionConfigOptionCategoryModel)
+						})
 					}
 				})
 			} else if option.Boolean != nil && option.Boolean.Category != nil && *option.Boolean.Category == category {
@@ -250,20 +229,16 @@ func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCa
 					label = "On"
 				}
 				button := ui.ButtonBase(c.Key("ai-chat-config-"+string(opt.Id))).Height(26).Padding(0, 8).Radius(6).
-					Label(opt.Name+": "+label).Background(a.pal.surface).Border(1, a.pal.border).Disabled(chat.configuring || chat.sending)
+					Label(opt.Name + ": " + label).Disabled(chat.configuring || chat.sending)
 				button.Children(func() {
 					ui.Text(c, label).FontSize(11).TextColor(a.pal.muted).SingleLine().Shrink(1)
 					ui.Icon(c, iconChevronDown).FontSize(10).TextColor(a.pal.muted).Shrink(0)
 				})
-				button.Menu(func(m *ui.Menu) {
-					for _, value := range []bool{false, true} {
-						name := "Off"
-						if value {
-							name = "On"
-						}
-						if m.Item(name).Checked(value == opt.CurrentValue).Chosen() && value != opt.CurrentValue {
-							a.post(func() { a.setAIChatConfig(client, sid, gen, string(opt.Id), "", &value, false) })
-						}
+				choices := []aiChatModelChoice{{name: "Off", value: "false"}, {name: "On", value: "true"}}
+				a.aiChatPicker(c, button, string(opt.Id), opt.Name, "Filter "+strings.ToLower(opt.Name), fmt.Sprint(opt.CurrentValue), choices, func(selected string) {
+					value := selected == "true"
+					if value != opt.CurrentValue {
+						a.post(func() { a.setAIChatConfig(client, sid, gen, string(opt.Id), "", &value, false) })
 					}
 				})
 			}
@@ -272,8 +247,9 @@ func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCa
 }
 
 type aiChatModelChoice struct {
-	group  string
-	option sdk.SessionConfigSelectOption
+	group string
+	name  string
+	value string
 }
 
 type aiChatModelPickerState struct {
@@ -289,7 +265,7 @@ func aiChatModelChoices(opt *sdk.SessionConfigOptionSelect, query string) []aiCh
 	add := func(group string, options []sdk.SessionConfigSelectOption) {
 		for _, option := range options {
 			if query == "" || strings.Contains(strings.ToLower(option.Name), query) || strings.Contains(strings.ToLower(group), query) {
-				choices = append(choices, aiChatModelChoice{group: group, option: option})
+				choices = append(choices, aiChatModelChoice{group: group, name: option.Name, value: string(option.Value)})
 			}
 		}
 	}
@@ -304,14 +280,14 @@ func aiChatModelChoices(opt *sdk.SessionConfigOptionSelect, query string) []aiCh
 	return choices
 }
 
-func (a *app) aiChatModelPicker(c *ui.Context, button ui.Element, opt *sdk.SessionConfigOptionSelect, client *acp.Client, sid string, gen uint64) {
+func (a *app) aiChatPicker(c *ui.Context, button ui.Element, id, label, placeholder, current string, allChoices []aiChatModelChoice, onChoose func(string)) {
 	state := ui.Local(button, "model-picker", func() aiChatModelPickerState { return aiChatModelPickerState{} })
 	if button.Clicked() {
 		state.open = !state.open
 		state.query, state.selected = "", 0
 		if state.open {
-			for i, choice := range aiChatModelChoices(opt, "") {
-				if choice.option.Value == opt.CurrentValue {
+			for i, choice := range allChoices {
+				if choice.value == current {
 					state.selected = i
 					break
 				}
@@ -323,14 +299,20 @@ func (a *app) aiChatModelPicker(c *ui.Context, button ui.Element, opt *sdk.Sessi
 	if !state.open {
 		return
 	}
-	ui.PopoverBase(c.Key("ai-chat-model-popup-"+string(opt.Id)), button, &state.open, func(panel ui.Element) {
+	ui.PopoverBase(c.Key("ai-chat-model-popup-"+id), button, &state.open, func(panel ui.Element) {
 		a.floating(c, panel.Width(280).MaxWidthPercent(92).Padding(4).Radius(8).KeepFocus(), false).
-			Role(ui.RoleDialog).Label(opt.Name)
+			Role(ui.RoleDialog).Label(label)
 		panel.Children(func() {
-			in := a.textKeys(ui.TextInputBase(c.Key("ai-chat-model-filter"), &state.query)).
+			in := a.textKeys(ui.TextInputBase(c.Key("ai-chat-model-filter-"+id), &state.query)).
 				FillWidth().Height(30).Padding(0, 8).FontSize(12).TextColor(a.pal.text).
-				Placeholder("Filter models").Label("Filter models").AutoFocus()
-			choices := aiChatModelChoices(opt, state.query)
+				Placeholder(placeholder).Label(placeholder).AutoFocus()
+			var choices []aiChatModelChoice
+			query := strings.ToLower(strings.TrimSpace(state.query))
+			for _, choice := range allChoices {
+				if query == "" || strings.Contains(strings.ToLower(choice.name), query) || strings.Contains(strings.ToLower(choice.group), query) {
+					choices = append(choices, choice)
+				}
+			}
 			moved := state.reveal || in.Changed()
 			state.reveal = false
 			if in.Changed() {
@@ -348,21 +330,18 @@ func (a *app) aiChatModelPicker(c *ui.Context, button ui.Element, opt *sdk.Sessi
 			choose := func(choice aiChatModelChoice) {
 				state.open = false
 				button.Focus()
-				if choice.option.Value != opt.CurrentValue {
-					value := string(choice.option.Value)
-					a.post(func() { a.setAIChatConfig(client, sid, gen, string(opt.Id), value, nil, true) })
-				}
+				onChoose(choice.value)
 			}
 			if in.Submitted() && len(choices) > 0 {
 				choose(choices[state.selected])
 			}
-			ui.Scroll(c.Key("ai-chat-model-results")).MaxHeight(280).Padding(4).Children(func() {
+			ui.Scroll(c.Key("ai-chat-model-results-" + id)).MaxHeight(280).Padding(4).Children(func() {
 				for i, choice := range choices {
 					if choice.group != "" && (i == 0 || choices[i-1].group != choice.group) {
 						ui.Text(c, choice.group).FontSize(11).TextColor(a.pal.muted).Padding(6, 8, 2, 8)
 					}
-					row := ui.Row(c.Key(fmt.Sprintf("ai-chat-model-%d", i))).Height(28).Padding(0, 8).Gap(8).Radius(5).AlignItems(ui.Center).
-						Role(ui.RoleListItem).Label(choice.option.Name).Checked(choice.option.Value == opt.CurrentValue).
+					row := ui.Row(c.Key(fmt.Sprintf("ai-chat-model-%s-%d", id, i))).Height(28).Padding(0, 8).Gap(8).Radius(5).AlignItems(ui.Center).
+						Role(ui.RoleListItem).Label(choice.name).Checked(choice.value == current).
 						OnClick(func() { choose(choice) })
 					if i == state.selected {
 						row.Background(a.pal.active)
@@ -374,8 +353,8 @@ func (a *app) aiChatModelPicker(c *ui.Context, button ui.Element, opt *sdk.Sessi
 						row.Background(a.pal.hover)
 					}
 					row.Children(func() {
-						ui.Text(c, choice.option.Name).FontSize(12).TextColor(a.pal.text).SingleLine().Grow(1).Shrink(1)
-						if choice.option.Value == opt.CurrentValue {
+						ui.Text(c, choice.name).FontSize(12).TextColor(a.pal.text).SingleLine().Grow(1).Shrink(1)
+						if choice.value == current {
 							ui.Icon(c, iconCheck).FontSize(12).TextColor(a.pal.accent).Shrink(0)
 						}
 					})
@@ -786,30 +765,30 @@ func (a *app) aiChatProviderView(c *ui.Context) {
 		label = "Select provider"
 	}
 	button := ui.ButtonBase(c.Key("ai-chat-provider")).Height(26).Padding(0, 8).Radius(6).
-		Label("Provider: "+label).Background(a.pal.surface).Border(1, a.pal.border)
+		Label("Provider: " + label)
 	button.Children(func() {
 		ui.Text(c, label).FontSize(11).TextColor(a.pal.muted).SingleLine().Shrink(1)
 		ui.Icon(c, iconChevronDown).FontSize(10).TextColor(a.pal.muted).Shrink(0)
 	})
-	button.Menu(func(m *ui.Menu) {
-		for _, name := range slices.Sorted(maps.Keys(registry)) {
-			if m.Item(name).Checked(name == selected).Chosen() {
-				a.post(func() {
-					if a.settings.Prefs.DefaultProvider != name {
-						a.setPref("default_provider", func(p *settings.Prefs) { p.DefaultProvider = name })
-					}
-					if name == selected {
-						return
-					}
-					a.closeAIChat()
-					a.aiChatState.provider = name
-					a.aiChatState.messages = nil
-					a.aiChatState.err = ""
-					a.startAIChat()
-					a.invalidate()
-				})
+	var choices []aiChatModelChoice
+	for _, name := range slices.Sorted(maps.Keys(registry)) {
+		choices = append(choices, aiChatModelChoice{name: name, value: name})
+	}
+	a.aiChatPicker(c, button, "provider", "Provider", "Filter providers", selected, choices, func(name string) {
+		a.post(func() {
+			if a.settings.Prefs.DefaultProvider != name {
+				a.setPref("default_provider", func(p *settings.Prefs) { p.DefaultProvider = name })
 			}
-		}
+			if name == selected {
+				return
+			}
+			a.closeAIChat()
+			a.aiChatState.provider = name
+			a.aiChatState.messages = nil
+			a.aiChatState.err = ""
+			a.startAIChat()
+			a.invalidate()
+		})
 	})
 }
 

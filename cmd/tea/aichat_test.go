@@ -88,7 +88,7 @@ func TestAIChatModelChoices(t *testing.T) {
 	} {
 		var names []string
 		for _, choice := range aiChatModelChoices(opt, tc.query) {
-			names = append(names, choice.option.Name)
+			names = append(names, choice.name)
 		}
 		if got := strings.Join(names, ","); got != tc.want {
 			t.Errorf("query %q: got %q, want %q", tc.query, got, tc.want)

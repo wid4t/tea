@@ -5,6 +5,16 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI Chat's prompt input now has transparent padding.
+
+- AI Chat hides the send button while retaining the cancel button during responses.
+
+- AI Chat's provider, model, and thinking controls now have transparent buttons.
+
+- AI Chat's provider and thinking pickers now match the searchable model picker.
+
+- AI Chat's prompt area now reaches the panel edges with square corners.
+
 - Scrolling Explorer no longer shows a shadow above its contents.
 
 - Explorer and Outline labels now use the editor font and font size.
