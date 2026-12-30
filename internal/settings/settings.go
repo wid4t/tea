@@ -354,6 +354,10 @@ type Prefs struct {
 	AISecretFiles []string `json:"aiSecretFiles,omitempty"`
 	// AgentACP stores named ACP agent definitions from user settings only.
 	AgentACP map[string]json.RawMessage `json:"agent_acp,omitempty"`
+	// CommitProvider names the ACP agent used to write commit messages.
+	CommitProvider string `json:"commit_provider,omitempty"`
+	// CommitModel selects the model used to write commit messages.
+	CommitModel string `json:"commit_model,omitempty"`
 	// DefaultProvider names the default ACP agent in AgentACP.
 	DefaultProvider string `json:"default_provider,omitempty"`
 	// DefaultModel stores the last selected model for each provider.

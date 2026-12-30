@@ -58,7 +58,7 @@ Tea is a fork of [Mayoi](https://github.com/sorrycc/Mayoi), originally created b
 - **Settings:** a settings window with search and a keyboard shortcuts editor, over JSON files applied as you save
   them, with the code's and the terminal's fonts, weight, ligatures and line height, keyboard shortcuts in VS Code's
   format, and a folder's own settings in `.mayoi/settings.json` (see [docs/SETTINGS.md](docs/SETTINGS.md))
-- **AI commit messages:** signed in, write the commit message from the changes with Mon's AI gateway
+- **AI commit messages:** write commit messages from changes using a separately configured ACP provider and model
 - **Settings sync:** sign in with GitHub or Google, and your settings and keyboard shortcuts follow you between machines
 - **Plugins:** JavaScript or TypeScript with no build step, run in Mayoi's own engine: commands, views, previews,
   formatters, diagnostics, themes, snippets and language servers, on SSH folders too (see [docs/PLUGINS.md](docs/PLUGINS.md))

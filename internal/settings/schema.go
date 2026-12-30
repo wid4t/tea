@@ -130,6 +130,8 @@ var Schema = []Field{
 	{Key: "aiModel", Category: CatAI, Kind: KindText, Folder: true},
 	{Key: "aiSecretFiles", Category: CatAI, Kind: KindList},
 	{Key: "agent_acp", Category: CatAI, Kind: KindJSON},
+	{Key: "commit_provider", Category: CatAI, Kind: KindText},
+	{Key: "commit_model", Category: CatAI, Kind: KindText},
 	{Key: "default_provider", Category: CatAI, Kind: KindText},
 	{Key: "default_model", Category: CatAI, Kind: KindJSON},
 	{Key: "default_effort", Category: CatAI, Kind: KindJSON},

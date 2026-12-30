@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI commit messages use their own ACP provider and model settings without requiring a Tea account.
+
 - Help → About Tea… opens a dialog with the original developer, current developer and the running version.
 - Fork builds hide the Tea account sign-in entry from Help and the welcome screen.
 

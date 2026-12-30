@@ -1,92 +1,176 @@
 package main
 
 import (
+	"bufio"
+	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"tea/internal/mon"
 )
 
-// fakeGateway is Mon's AI gateway, answering each request with the
-// pieces of answer, after a thinking block, or with status and body when
-// status is set.
-type fakeGateway struct {
-	*httptest.Server
-	answer []string
-	status int
-	body   string
-	header http.Header
-	// asked is the last request.
-	asked struct {
-		Model    string        `json:"model"`
-		System   string        `json:"system"`
-		Stream   bool          `json:"stream"`
-		Messages []mon.Message `json:"messages"`
+// TestCommitACPHelper runs as a subprocess and speaks newline-delimited ACP.
+func TestCommitACPHelper(t *testing.T) {
+	if os.Getenv("TEA_COMMIT_ACP_HELPER") != "1" {
+		return
 	}
-	// hold, when set, keeps the answer back until it is closed.
-	hold chan struct{}
+	log, err := os.OpenFile(os.Getenv("TEA_COMMIT_ACP_LOG"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		os.Exit(2)
+	}
+	defer log.Close()
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 4096), 1<<20)
+	for scanner.Scan() {
+		line := append([]byte(nil), scanner.Bytes()...)
+		fmt.Fprintln(log, string(line))
+		var req struct {
+			ID     json.RawMessage `json:"id"`
+			Method string          `json:"method"`
+		}
+		if json.Unmarshal(line, &req) != nil {
+			os.Exit(3)
+		}
+		var result string
+		switch req.Method {
+		case "initialize":
+			result = `{"protocolVersion":1,"agentInfo":{"name":"fake","version":"1"},"agentCapabilities":{}}`
+		case "session/new":
+			result = `{"sessionId":"s","configOptions":[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"first","options":[{"value":"first","name":"First"},{"value":"second","name":"Second"}]}]}`
+		case "session/set_config_option":
+			result = `{"configOptions":[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"second","options":[{"value":"first","name":"First"},{"value":"second","name":"Second"}]}]}`
+		case "session/prompt":
+			fmt.Fprintln(os.Stdout, `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"`+"```"+`\nPrint one"}}}}`)
+			if os.Getenv("TEA_COMMIT_ACP_HOLD") == "1" {
+				continue
+			}
+			fmt.Fprintln(os.Stdout, `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":" from main\n`+"```"+`"}}}}`)
+			result = `{"stopReason":"end_turn"}`
+		default:
+			continue
+		}
+		fmt.Fprintf(os.Stdout, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}\n", req.ID, result)
+	}
+	os.Exit(0)
 }
 
-func newFakeGateway(t *testing.T) *fakeGateway {
-	f := &fakeGateway{}
-	f.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/v1/ai/v1/messages" || r.Header.Get("Authorization") != "Bearer mon_good" {
-			w.WriteHeader(http.StatusUnauthorized)
-			io.WriteString(w, `{"type":"error","error":{"type":"authentication_error","message":"no"}}`)
-			return
-		}
-		b, _ := io.ReadAll(r.Body)
-		json.Unmarshal(b, &f.asked)
-		if f.status != 0 {
-			for k, v := range f.header {
-				w.Header()[k] = v
-			}
-			w.WriteHeader(f.status)
-			io.WriteString(w, f.body)
-			return
-		}
-		w.Header().Set("Content-Type", "text/event-stream")
-		send := func(data string) {
-			fmt.Fprintf(w, "event: x\ndata: %s\n\n", data)
-			w.(http.Flusher).Flush()
-		}
-		send(`{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"Let me see"}}`)
-		for i, s := range f.answer {
-			if i == 1 && f.hold != nil {
-				select {
-				case <-f.hold:
-				case <-r.Context().Done():
-					return
-				}
-			}
-			q, _ := json.Marshal(s)
-			send(`{"type":"content_block_delta","delta":{"type":"text_delta","text":` + string(q) + `}}`)
-		}
-		send(`{"type":"message_stop"}`)
-	}))
-	t.Cleanup(f.Close)
-	return f
+func commitACPConfig(t *testing.T, hold bool) (aiChatConfig, string) {
+	t.Helper()
+	log := filepath.Join(t.TempDir(), "requests.jsonl")
+	env := map[string]string{"TEA_COMMIT_ACP_HELPER": "1", "TEA_COMMIT_ACP_LOG": log}
+	if hold {
+		env["TEA_COMMIT_ACP_HOLD"] = "1"
+	}
+	return aiChatConfig{command: os.Args[0], args: []string{"-test.run=^TestCommitACPHelper$"}, env: env, cwd: t.TempDir()}, log
 }
 
-// signInTo has the harness's account signed in with token, Mon being f.
-func (hs *harness) signInTo(f *fakeGateway, token string) {
-	c := mon.New(f.URL)
-	c.Token = token
-	hs.h.signedIn, hs.h.aiClient = "Ada", c
+func commitACPRequests(t *testing.T, path string) []struct {
+	Method string          `json:"method"`
+	Params json.RawMessage `json:"params"`
+} {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var requests []struct {
+		Method string          `json:"method"`
+		Params json.RawMessage `json:"params"`
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var request struct {
+			Method string          `json:"method"`
+			Params json.RawMessage `json:"params"`
+		}
+		if err := json.Unmarshal([]byte(line), &request); err != nil {
+			t.Fatal(err)
+		}
+		requests = append(requests, request)
+	}
+	return requests
+}
+
+func TestAICommitPromptACP(t *testing.T) {
+	config, log := commitACPConfig(t, false)
+	config.model = "second"
+	config.mode = "unsafe"
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	got, err := aiCommitPrompt(ctx, config, "commit prompt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "```\nPrint one from main\n```" {
+		t.Fatalf("output %q", got)
+	}
+	requests := commitACPRequests(t, log)
+	if len(requests) != 4 {
+		t.Fatalf("requests: %+v", requests)
+	}
+	for i, method := range []string{"initialize", "session/new", "session/set_config_option", "session/prompt"} {
+		if requests[i].Method != method {
+			t.Fatalf("request %d: %q, want %q", i, requests[i].Method, method)
+		}
+	}
+	var model struct {
+		ConfigID string `json:"configId"`
+		Value    string `json:"value"`
+	}
+	if err := json.Unmarshal(requests[2].Params, &model); err != nil || model.ConfigID != "model" || model.Value != "second" {
+		t.Fatalf("model request %s: %v", requests[2].Params, err)
+	}
+	var prompt struct {
+		Prompt []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"prompt"`
+	}
+	if err := json.Unmarshal(requests[3].Params, &prompt); err != nil || len(prompt.Prompt) != 1 || prompt.Prompt[0].Type != "text" || prompt.Prompt[0].Text != "commit prompt" {
+		t.Fatalf("prompt request %s: %v", requests[3].Params, err)
+	}
+}
+
+func TestAICommitPromptCancellation(t *testing.T) {
+	config, log := commitACPConfig(t, true)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := aiCommitPrompt(ctx, config, "cancel me")
+		done <- err
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		data, _ := os.ReadFile(log)
+		if strings.Contains(string(data), `"method":"session/prompt"`) {
+			break
+		}
+		select {
+		case err := <-done:
+			t.Fatalf("prompt ended before cancellation: %v", err)
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("agent never received prompt")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("cancelled prompt succeeded")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("cancelled prompt did not return")
+	}
 }
 
 // settleWriting draws frames until the AI stops writing.
 func (hs *harness) settleWriting() {
-	// The model's answer, from a server of the test's own, is not
-	// background work settle waits for.
 	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
 		hs.settle()
 		if hs.a.git.writing == nil {
@@ -100,31 +184,28 @@ func TestWriteCommitMessage(t *testing.T) {
 	hs := newHarness(t, true)
 	hs.gitRepo()
 	a := hs.a
+	config, log := commitACPConfig(t, false)
+	provider, err := json.Marshal(map[string]any{"type": "custom", "command": config.command, "args": config.args, "env": config.env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.settings.AgentACP = map[string]json.RawMessage{"fake": provider}
+	a.settings.DefaultProvider = "fake"
+	a.settings.DefaultModel = map[string]string{"fake": "second"}
 	a.run("view.scm")
 	hs.settleGit()
-
-	// Signed out, there is no button.
-	if _, ok := hs.tt.Find("Write the Message with AI"); ok {
-		t.Fatal("the button shows while signed out")
-	}
-	f := newFakeGateway(t)
-	hs.signInTo(f, "mon_good")
-	hs.settle()
 	if _, ok := hs.tt.Find("Write the Message with AI"); !ok {
-		t.Fatal("no button while signed in")
+		t.Fatal("no commit message button for ACP provider")
 	}
-
-	// Nothing changed.
 	a.writeMessage()
 	hs.settleWriting()
 	if !hs.tt.HasText("There are no changes to commit.") {
 		t.Errorf("no word of no changes: %q", hs.tt.Texts())
 	}
-
-	// The unstaged changes, as nothing is staged, and the notes in the box.
-	os.WriteFile(hs.path("main.go"), []byte("package main\n\nfunc main() { println(1) }\n"), 0o644)
+	if err := os.WriteFile(hs.path("main.go"), []byte("package main\n\nfunc main() { println(1) }\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	hs.settleGit()
-	f.answer = []string{"```\nPrint one", " from main\n```\n"}
 	a.git.message = "mention the number"
 	if err := hs.tt.Click("Write the Message with AI"); err != nil {
 		t.Fatal(err)
@@ -133,72 +214,87 @@ func TestWriteCommitMessage(t *testing.T) {
 	if a.git.message != "Print one from main" {
 		t.Errorf("message %q", a.git.message)
 	}
-	user := f.asked.Messages[0].Content
-	for _, want := range []string{"Branch: main", "- first", "Notes from the author:\nmention the number", "The changes to commit:", "+func main() { println(1) }"} {
-		if !strings.Contains(user, want) {
-			t.Errorf("the prompt lacks %q:\n%s", want, user)
+	requests := commitACPRequests(t, log)
+	var prompt string
+	for _, request := range requests {
+		if request.Method == "session/prompt" {
+			var params struct {
+				Prompt []struct {
+					Text string `json:"text"`
+				} `json:"prompt"`
+			}
+			if err := json.Unmarshal(request.Params, &params); err != nil || len(params.Prompt) != 1 {
+				t.Fatalf("prompt %s: %v", request.Params, err)
+			}
+			prompt = params.Prompt[0].Text
 		}
 	}
-	if f.asked.Model != aiModel || !f.asked.Stream || f.asked.System != aiSystem {
-		t.Errorf("asked %+v", f.asked)
-	}
-
-	// The aiModel setting names another model.
-	a.settings.AIModel = "other"
-	a.writeMessage()
-	hs.settleWriting()
-	if f.asked.Model != "other" {
-		t.Errorf("model %q, want the setting's", f.asked.Model)
-	}
-	a.settings.AIModel = ""
-
-	// Stopped as it writes, it keeps what came; the box takes no typing,
-	// and commits wait, meanwhile.
-	f.hold = make(chan struct{})
-	f.answer = []string{"Half", " and more"}
-	a.git.message = ""
-	a.writeMessage()
-	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
-		hs.settle()
-		if a.git.message == "Half" {
-			break
+	for _, want := range []string{aiSystem, "Branch: main", "- first", "Notes from the author:\nmention the number", "The changes to commit:", "+func main() { println(1) }"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("prompt lacks %q:\n%s", want, prompt)
 		}
 	}
-	if a.git.message != "Half" || a.git.writing == nil {
-		t.Fatalf("while writing: %q", a.git.message)
+}
+
+func TestWriteCommitMessageUsesSeparateACPSelection(t *testing.T) {
+	hs := newHarness(t, true)
+	hs.gitRepo()
+	a := hs.a
+	commitConfig, commitLog := commitACPConfig(t, false)
+	chatConfig, chatLog := commitACPConfig(t, false)
+	provider := func(config aiChatConfig) json.RawMessage {
+		data, err := json.Marshal(map[string]any{"type": "custom", "command": config.command, "args": config.args, "env": config.env})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
 	}
-	a.commit(false)
-	hs.settle()
-	if a.confirm != nil || a.git.busy != "" {
-		t.Error("a commit started while the AI writes")
-	}
-	if err := hs.tt.Click("Stop Writing"); err != nil {
+	a.settings.AgentACP = map[string]json.RawMessage{"commit": provider(commitConfig), "chat": provider(chatConfig)}
+	a.settings.DefaultProvider = "chat"
+	a.settings.DefaultModel = map[string]string{"chat": "first", "commit": "first"}
+	a.aiChatState.provider = "chat"
+	if err := json.Unmarshal([]byte(`{"commit_provider":"commit","commit_model":"second"}`), &a.settings.Prefs); err != nil {
 		t.Fatal(err)
 	}
-	close(f.hold)
-	f.hold = nil
-	hs.settle()
-	if a.git.writing != nil || a.git.message != "Half" {
-		t.Errorf("after stopping: writing %v, message %q", a.git.writing != nil, a.git.message)
+	a.run("view.scm")
+	hs.settleGit()
+	if err := os.WriteFile(hs.path("main.go"), []byte("package main\n\nfunc main() { println(1) }\n"), 0o644); err != nil {
+		t.Fatal(err)
 	}
-
-	// Over a limit, it says when to try again, and the box stays.
-	a.git.message = ""
-	f.status, f.body = http.StatusTooManyRequests, `{"type":"error","error":{"type":"rate_limit_error","message":"10 requests a minute"}}`
-	f.header = http.Header{"Retry-After": {"12"}}
+	hs.settleGit()
 	a.writeMessage()
 	hs.settleWriting()
-	if !hs.tt.HasText("try again in 12 seconds") || a.git.message != "" {
-		t.Errorf("over the limit: %q, message %q", hs.tt.Texts(), a.git.message)
+	if a.git.message != "Print one from main" {
+		t.Fatalf("message %q", a.git.message)
 	}
-	f.status = 0
-
-	// A token Mon refuses signs out.
-	hs.signInTo(f, "mon_revoked")
-	a.writeMessage()
-	hs.settleWriting()
-	if hs.h.aiSignOuts != 1 {
-		t.Errorf("signed out %d times", hs.h.aiSignOuts)
+	requests := commitACPRequests(t, commitLog)
+	var model string
+	for _, request := range requests {
+		if request.Method == "session/set_config_option" {
+			var params struct {
+				ConfigID string `json:"configId"`
+				Value    string `json:"value"`
+			}
+			if err := json.Unmarshal(request.Params, &params); err != nil {
+				t.Fatal(err)
+			}
+			if params.ConfigID == "model" {
+				model = params.Value
+			}
+		}
+	}
+	if model != "second" {
+		t.Errorf("commit model %q, want second", model)
+	}
+	if _, err := os.Stat(chatLog); !os.IsNotExist(err) {
+		t.Errorf("AI Chat provider started during commit: stat error %v", err)
+	}
+	chat := a.aiChatConfig()
+	if chat.provider != "chat" || chat.model != "first" || chat.problem != "" {
+		t.Errorf("AI Chat config changed: %+v", chat)
+	}
+	if a.settings.DefaultProvider != "chat" || a.settings.DefaultModel["commit"] != "first" || a.settings.DefaultModel["chat"] != "first" {
+		t.Errorf("AI Chat preferences changed: provider %q, models %v", a.settings.DefaultProvider, a.settings.DefaultModel)
 	}
 }
 
@@ -212,25 +308,6 @@ func TestCleanMessage(t *testing.T) {
 	} {
 		if got := cleanMessage(in); got != want {
 			t.Errorf("cleanMessage(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
-func TestAIFailed(t *testing.T) {
-	hs := newHarness(t, true)
-	a := hs.a
-	for _, c := range []struct {
-		err  error
-		want string
-	}{
-		{&mon.RateLimitError{RetryAfter: 3 * time.Hour}, "today's AI tokens"},
-		{&mon.RateLimitError{Message: "over"}, "limit is reached: over"},
-		{fmt.Errorf("x: %w", errors.New("boom")), "Couldn't write the message: x: boom"},
-	} {
-		a.errors = nil
-		a.aiFailed(c.err)
-		if len(a.errors) != 1 || !strings.Contains(a.errors[0], c.want) {
-			t.Errorf("aiFailed(%v): %q, want %q", c.err, a.errors, c.want)
 		}
 	}
 }

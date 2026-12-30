@@ -109,7 +109,7 @@ mode, where the caret is a block.
 - **Motions:** `h j k l`, `w b e ge` and `W B E gE`, `0 ^ $ g_`, `gg G`, `H M L`, `f F t T` with `;` and `,`, `%`,
   `{ }`, `[( [{ ]) ]}`, Enter and `-`. Arrows, Home and End move too. A count goes before any of them.
 - **Operators:** `d c y`, `> <`, `gc` to comment, and `g~ gu gU` for case. They take a motion or a text object (`iw
-  aw iW aW`, `i" a"` and the other quotes, `i( a(`, `i[`, `i{`, `i<`, `it at` for tags, `ip ap`), or apply to lines
+aw iW aW`, `i" a"` and the other quotes, `i( a(`, `i[`, `i{`, `i<`, `it at` for tags, `ip ap`), or apply to lines
   when typed twice,
   as `dd`.
 - **Commands:** `x X D C Y s S r J gJ ~ p P gp gP o O`, `i a I A gi` to insert, as many times as a count before them,
@@ -212,12 +212,12 @@ tree, with a count of them. Files are grouped as merge changes, staged changes, 
 - Write a message and press ⌘↵ or the commit button, which says what it will do: **Commit**, **Commit All** when nothing
   is staged (Mayoi asks before staging everything), or **Amend Commit**. Changed files save first. Past 50 characters
   the summary line shows its length, in a warning color past 72.
-- Signed in to your [Mon](https://mon.sorrycc.dev) account, the ✨ button at the corner of the message box has AI write
-  the message from the staged changes, or from every change when nothing is staged, in the style of the branch's last
-  commits. With nothing staged, new files go along with their lines, but files that may hold secrets, as `.env` and
-  keys, go by name only. The message streams into the box; click the button again to stop. Text already in the box goes along as
-  notes to follow. **Git: Write Commit Message with AI** in the command palette does the same. It uses Mon's AI gateway
-  and your account's daily limit; the `aiModel` setting picks another of its models.
+- The ✨ button at the corner of the message box uses the ACP provider and model configured in Settings → AI to write a message
+  from the staged changes, or from every change when nothing is staged, in the style of the branch's last commits.
+  No Tea account is required. With nothing staged, new files go along with their lines, but files that may hold secrets,
+  such as `.env` and keys, go by name only. The message streams into the box; click the button again to stop. Text already
+  in the box goes along as notes to follow. **Git: Write Commit Message with AI** in the command palette does the same.
+  The ACP agent runs as a local process and may have its own access to the workspace and network.
 - The arrow beside the commit button has **Commit & Push**, **Amend Last Commit** (which fills in the last message) and
   **Undo Last Commit**, which takes the commit back but keeps its changes staged and its message in the box.
 - The **⋯** menu by the title has the commit commands, stage, unstage and discard all, fetch, pull and push, Refresh,
@@ -392,23 +392,23 @@ file. The whole file shows by default. **Show Full Files** folds or unfolds unch
 choice for the next diff in this mode. The tab is named after the file
 shown. When the file shown is staged, discarded or committed, the next file of its group shows. With the diff focused, keys work as in a pager:
 
-| Key | Does |
-| --- | --- |
-| `j` `k`, ↓ ↑ | Choose the next or previous row |
-| `]` `[` | Go to the next or previous change |
-| `.` `,` | Go to the next or previous file |
-| Space, `f`, `b`, `d`, `u` | Scroll a page down or up, or half a page |
-| `g` `G` | Go to the top or the bottom |
-| `z` | Open the folded lines chosen, or fold them again |
-| Enter | Open folded lines, fold a file, or open the file at a line |
-| `e` | Open the file at the chosen line |
-| `s` | Stage the changes of the chosen line or run, or unstage them |
-| Shift+`j` `k`, Shift+↓ ↑ | Choose more rows, as do Shift-click and a drag |
-| `c` | Comment on the rows chosen, or edit the comment chosen |
-| `n` `N` | Go to the next or previous comment |
-| Delete | Delete the comment chosen |
-| ⌘C | Copy the lines chosen with their path and line numbers |
-| Escape | Choose one row again |
+| Key                       | Does                                                         |
+| ------------------------- | ------------------------------------------------------------ |
+| `j` `k`, ↓ ↑              | Choose the next or previous row                              |
+| `]` `[`                   | Go to the next or previous change                            |
+| `.` `,`                   | Go to the next or previous file                              |
+| Space, `f`, `b`, `d`, `u` | Scroll a page down or up, or half a page                     |
+| `g` `G`                   | Go to the top or the bottom                                  |
+| `z`                       | Open the folded lines chosen, or fold them again             |
+| Enter                     | Open folded lines, fold a file, or open the file at a line   |
+| `e`                       | Open the file at the chosen line                             |
+| `s`                       | Stage the changes of the chosen line or run, or unstage them |
+| Shift+`j` `k`, Shift+↓ ↑  | Choose more rows, as do Shift-click and a drag               |
+| `c`                       | Comment on the rows chosen, or edit the comment chosen       |
+| `n` `N`                   | Go to the next or previous comment                           |
+| Delete                    | Delete the comment chosen                                    |
+| ⌘C                        | Copy the lines chosen with their path and line numbers       |
+| Escape                    | Choose one row again                                         |
 
 ### Review comments
 

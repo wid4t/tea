@@ -1,27 +1,23 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
+	"tea/internal/acp"
 	"tea/internal/git"
 	"tea/internal/mon"
 	"tea/locales"
 )
 
-// aiModel is the model of Mon's AI gateway that writes commit messages,
-// unless the aiModel setting names another.
+// aiModel is the default model used by the Mon plugin API.
 const aiModel = "deepseek-flash"
-
-// aiMaxTokens leaves room for the thinking the model does before it
-// answers, as well as for the message.
-const aiMaxTokens = 8192
 
 // aiDiffMax is how much of the diff, in bytes, goes to the model: enough
 // for most commits, and a big one costs no more of the day's tokens.
@@ -51,7 +47,7 @@ type aiWriting struct {
 	started bool
 }
 
-// writeMessage has Mon's AI write the commit message from the changes
+// writeMessage has the selected ACP agent write the commit message from the changes
 // that will be committed, into the box as it comes, or stops it writing.
 // The box's text, if any, goes to it as the author's notes.
 func (a *gitContext) writeMessage() {
@@ -62,19 +58,25 @@ func (a *gitContext) writeMessage() {
 	if w := g.writing; w != nil {
 		w.cancel()
 		g.writing = nil
-		return
-	}
-	client := a.app.host.ai()
-	if client == nil {
-		a.app.host.signIn()
+		if w.started {
+			g.message = cleanMessage(g.message)
+		}
 		return
 	}
 	if g.repo == nil {
 		return
 	}
 	r, amend, notes, branch := g.repo, g.amend, strings.TrimSpace(g.message), a.branch()
-	model := cmp.Or(strings.TrimSpace(a.app.prefs().AIModel), aiModel)
-	secretFiles := a.app.prefs().AISecretFiles
+	config := a.app.aiCommitConfig()
+	if config.problem != "" {
+		a.app.fail("%s", config.problem)
+		return
+	}
+	if config.command == "" {
+		a.app.fail("AI commit: provider %q has no command; check agent_acp", config.provider)
+		return
+	}
+	secretFiles := append([]string(nil), a.app.prefs().AISecretFiles...)
 	ctx, cancel := context.WithTimeout(context.Background(), aiTimeout)
 	w := &aiWriting{cancel: cancel}
 	g.writing = w
@@ -96,10 +98,7 @@ func (a *gitContext) writeMessage() {
 			for _, c := range log {
 				recent = append(recent, c.Subject)
 			}
-			_, err = client.StreamMessage(ctx, mon.MessageRequest{
-				Model: model, MaxTokens: aiMaxTokens, System: aiSystem,
-				Messages: []mon.Message{{Role: "user", Content: messagePrompt(diff, staged, amend, branch, notes, recent)}},
-			}, func(s string) {
+			_, err = aiCommitPrompt(ctx, config, aiSystem+"\n\n"+messagePrompt(diff, staged, amend, branch, notes, recent), func(chunk string) {
 				a.app.post(func() {
 					if g.writing != w {
 						return
@@ -107,7 +106,7 @@ func (a *gitContext) writeMessage() {
 					if !w.started {
 						w.started, g.message = true, ""
 					}
-					g.message += s
+					g.message += chunk
 				})
 			})
 		}
@@ -124,6 +123,111 @@ func (a *gitContext) writeMessage() {
 			}
 		})
 	}()
+}
+
+// aiCommitConfig resolves commit settings without using chat selections.
+func (a *app) aiCommitConfig() aiChatConfig {
+	prefs := a.settings.Prefs
+	provider := strings.TrimSpace(prefs.CommitProvider)
+	prefs.DefaultProvider = ""
+	prefs.DefaultModel = nil
+	prefs.DefaultEffort = nil
+	cwd := a.root
+	if cwd == "" {
+		cwd = homeDir()
+	}
+	config := aiChatResolveConfig(prefs, provider, cwd)
+	if config.problem != "" {
+		config.problem = strings.Replace(config.problem, "AI Chat:", "AI commit:", 1)
+		if config.provider == "" {
+			config.problem = "AI commit: set commit_provider to an agent in agent_acp"
+		} else {
+			config.problem = fmt.Sprintf("%s (provider %q; check commit_provider and agent_acp)", config.problem, config.provider)
+		}
+		return config
+	}
+	if model := strings.TrimSpace(prefs.CommitModel); model != "" {
+		config.model = model
+	}
+	return config
+}
+
+// aiCommitPrompt uses a separate session and never grants agent permission requests.
+func aiCommitPrompt(ctx context.Context, config aiChatConfig, prompt string, onChunk ...func(string)) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	var mu sync.Mutex
+	var output strings.Builder
+	var session string
+	client, err := acp.StartWithEnv(config.command, config.args, config.cwd, config.env, acp.Handlers{
+		OnMessage: func(sid string, msg acp.Message) {
+			mu.Lock()
+			defer mu.Unlock()
+			if session == "" || sid != session || ctx.Err() != nil {
+				return
+			}
+			for _, block := range msg.Content {
+				if block.Type == "text" && block.Text != "" {
+					output.WriteString(block.Text)
+					if len(onChunk) > 0 && onChunk[0] != nil {
+						onChunk[0](block.Text)
+					}
+				}
+			}
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	defer client.Close()
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-ctx.Done():
+			_ = client.Close()
+		case <-done:
+		}
+	}()
+	if _, err = client.Initialize(ctx); err != nil {
+		return "", err
+	}
+	info, err := client.NewSession(ctx, config.cwd, "")
+	if err != nil {
+		return "", err
+	}
+	if info.SessionID == "" {
+		return "", errors.New("acp: session response missing sessionId")
+	}
+	mu.Lock()
+	session = info.SessionID
+	mu.Unlock()
+	// Avoid enabling an agent mode that may grant tools additional privileges.
+	config.mode = ""
+	warning, err := aiChatSetInitialOptions(ctx, client, info.SessionID, config)
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+	if err != nil {
+		return "", err
+	}
+	if warning != "" {
+		return "", errors.New(warning)
+	}
+	result, err := client.PromptBlocks(ctx, info.SessionID, []acp.Content{{Type: "text", Text: prompt}})
+	if err != nil {
+		return "", err
+	}
+	if result.StopReason != "end_turn" {
+		return "", fmt.Errorf("acp: commit message stopped: %s", result.StopReason)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if strings.TrimSpace(output.String()) == "" {
+		return "", errors.New("acp: empty commit message")
+	}
+	return output.String(), nil
 }
 
 // messagePrompt is what the model is asked: the changes and what tells of
@@ -197,12 +301,10 @@ func (a *app) aiFailed(err error) {
 }
 
 // writeButton is the button at the commit box's corner that has the AI
-// write the message, or stop writing it, shown while signed in.
+// write the message, or stop writing it.
 func (a *gitContext) writeButton(c *ui.Context) {
 	g := a.git
-	if a.app.host.ai() == nil && g.writing == nil {
-		return
-	}
+
 	p := a.app.pal
 	label := locales.ScmWriteMessage()
 	if g.writing != nil {

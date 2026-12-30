@@ -55,14 +55,14 @@ how:
 
 ## Decisions
 
-| Question             | Decision                                                                                      |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| Runtime              | [moejs](https://github.com/MoeForge/moejs) v0.1.0, pure Go, with its `eventloop` and `webapi` |
-| Trust                | Trusted like settings: no permission prompts                                                  |
-| Install              | A folder in `~/.mayoi/plugins`, plus `mayoi plugin install <git-url>`                         |
-| UI                   | Declarative native views, plus an opt-in webview panel                                        |
-| Built-in features    | Move gradually onto the API as bundled plugins                                                |
-| Language features    | Diagnostics and formatters first, an LSP client later                                         |
+| Question          | Decision                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| Runtime           | [moejs](https://github.com/MoeForge/moejs) v0.1.0, pure Go, with its `eventloop` and `webapi` |
+| Trust             | Trusted like settings: no permission prompts                                                  |
+| Install           | A folder in `~/.mayoi/plugins`, plus `mayoi plugin install <git-url>`                         |
+| UI                | Declarative native views, plus an opt-in webview panel                                        |
+| Built-in features | Move gradually onto the API as bundled plugins                                                |
+| Language features | Diagnostics and formatters first, an LSP client later                                         |
 
 Why moejs over goja, which Mayoi used for Mermaid and MathJax before: it starts a runtime in about 1.4 µs and calls
 in about half Sobek's time, supports modern ES and strips TypeScript, gives a runtime no host capability until the
@@ -121,14 +121,14 @@ with fifty plugins as with none.
 
 Trusted does not mean allowed to freeze the editor:
 
-| Limit                     | Default    | When it is hit                                              |
-| ------------------------- | ---------- | ----------------------------------------------------------- |
-| Activation                | 2 s        | The plugin fails to start and is logged                     |
-| A command or event        | 10 s       | Interrupted; the call fails                                 |
-| `onWillSave`              | 1 s        | The file saves without that plugin's changes (fail-open)    |
-| A file loaded             | 1 MiB      | Not compiled: moejs cannot interrupt a compile              |
-| Memory, per plugin        | 256 MiB    | Interrupted; the runtime is rebuilt                         |
-| Crashes in a row          | 3          | The plugin is disabled until reloaded, with a notification  |
+| Limit              | Default | When it is hit                                             |
+| ------------------ | ------- | ---------------------------------------------------------- |
+| Activation         | 2 s     | The plugin fails to start and is logged                    |
+| A command or event | 10 s    | Interrupted; the call fails                                |
+| `onWillSave`       | 1 s     | The file saves without that plugin's changes (fail-open)   |
+| A file loaded      | 1 MiB   | Not compiled: moejs cannot interrupt a compile             |
+| Memory, per plugin | 256 MiB | Interrupted; the runtime is rebuilt                        |
+| Crashes in a row   | 3       | The plugin is disabled until reloaded, with a notification |
 
 Interrupts come from a watchdog goroutine through `Loop.Interrupt`. A host function that waits (a process, a fetch, a
 call to the main thread) takes the call's context and returns when it ends, because an interrupt does not reach Go
@@ -152,26 +152,44 @@ A folder with a manifest and an entry module:
 
 ```jsonc
 {
-  "name": "word-count",                 // lowercase, digits, hyphens; the prefix of its ids
+  "name": "word-count", // lowercase, digits, hyphens; the prefix of its ids
   "displayName": "Word Count",
   "version": "0.1.0",
   "description": "Words and reading time in the status bar",
-  "mayoi": ">=0.20.0",                   // versions of Mayoi it works with
-  "main": "main.ts",                     // .ts, .js or .mjs
+  "mayoi": ">=0.20.0", // versions of Mayoi it works with
+  "main": "main.ts", // .ts, .js or .mjs
   "activation": ["onLanguage:markdown"],
   "contributes": {
     "commands": [
-      { "id": "word-count.show", "title": "Show Word Count", "title:zh-Hans": "显示字数" }
+      {
+        "id": "word-count.show",
+        "title": "Show Word Count",
+        "title:zh-Hans": "显示字数",
+      },
     ],
     "keybindings": [{ "key": "cmd+alt+w", "command": "word-count.show" }],
-    "menus": { "editor/context": [{ "command": "word-count.show", "when": "editorLangId == markdown" }] },
+    "menus": {
+      "editor/context": [
+        { "command": "word-count.show", "when": "editorLangId == markdown" },
+      ],
+    },
     "settings": {
-      "wordsPerMinute": { "type": "number", "default": 230, "description": "Reading speed" }
+      "wordsPerMinute": {
+        "type": "number",
+        "default": 230,
+        "description": "Reading speed",
+      },
     },
     "statusItems": [{ "id": "word-count.status", "align": "right" }],
-    "views": [], "previews": [], "themes": [], "languages": [], "snippets": [],
-    "formatters": [], "terminalLinks": [], "webviews": []
-  }
+    "views": [],
+    "previews": [],
+    "themes": [],
+    "languages": [],
+    "snippets": [],
+    "formatters": [],
+    "terminalLinks": [],
+    "webviews": [],
+  },
 }
 ```
 
@@ -199,7 +217,10 @@ function count(text: string) {
 
 events.on("editor.change", async (e) => {
   const { words, minutes } = count(await e.document.text());
-  status.set({ text: `${words} words · ${minutes} min`, command: "word-count.show" });
+  status.set({
+    text: `${words} words · ${minutes} min`,
+    command: "word-count.show",
+  });
 });
 
 commands.register("word-count.show", async () => {
@@ -216,25 +237,25 @@ A **user script** is a single `.ts` file in `scripts/` with no manifest. Each `e
 Every call that touches the editor is async: it goes to the main thread and back. Types are generated from Go
 (MyGo's `tsgen`) into `mayoi.d.ts`, which `mayoi plugin new` writes into the folder and `@mayoi/types` publishes.
 
-| Namespace     | What it holds                                                                                          | Phase |
-| ------------- | ------------------------------------------------------------------------------------------------------ | ----- |
-| `commands`    | `register`, `run` (any command, Mayoi's too, with its `mayoi run` argument), `list`                     | 0     |
-| `editor`      | the active editor and the visible ones; `selections`, `setSelections`, `edit(version, edits)`, `reveal` | 0     |
-| `document`    | `text`, `lineAt`, `path`, `language`, `version`, `isDirty`, `save`                                      | 0     |
-| `workspace`   | `root`, `isRemote`, `open(path, {line})`, `findFiles(glob)`, `readFile`, `writeFile`, `stat`, all via vfs | 0   |
-| `window`      | `notify`, `fail`, `pick(items)` (quick open's box), `prompt` (the prompt box), `progress`              | 0     |
-| `settings`    | the plugin's settings, read and watched; `get` of Mayoi's own                                           | 0     |
-| `storage`     | a JSON store per plugin, global and per folder, in `~/.mayoi/storage`                                   | 0     |
-| `log`         | to the plugin's log                                                                                     | 0     |
-| `events`      | `editor.open`, `editor.change`, `editor.focus`, `editor.willSave` (may return edits), `editor.didSave`, `workspace.changed`, `git.changed`, `theme.changed` | 1 |
-| `process`     | `run(cmd, args, {cwd, input})` on the folder's machine, through `vfs.Command`                           | 1     |
-| `fetch`       | the Web API `fetch`, `Headers`, `Response`, streams, from moejs's `webapi`                             | 1     |
-| `languages`   | `setDiagnostics`, `registerFormatter`, later `registerHover`, `registerCodeActions`                     | 1     |
-| `statusItem`  | text, icon, tooltip and command of a declared status bar item                                          | 2     |
-| `views`       | render and update a declared view                                                                       | 2     |
-| `previews`    | the render function of a declared preview                                                               | 2     |
-| `webview`     | open a declared webview panel and message it                                                            | 2     |
-| `ai`          | `complete(prompt)` through Mon's gateway when signed in                                                 | 4     |
+| Namespace    | What it holds                                                                                                                                               | Phase |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `commands`   | `register`, `run` (any command, Mayoi's too, with its `mayoi run` argument), `list`                                                                         | 0     |
+| `editor`     | the active editor and the visible ones; `selections`, `setSelections`, `edit(version, edits)`, `reveal`                                                     | 0     |
+| `document`   | `text`, `lineAt`, `path`, `language`, `version`, `isDirty`, `save`                                                                                          | 0     |
+| `workspace`  | `root`, `isRemote`, `open(path, {line})`, `findFiles(glob)`, `readFile`, `writeFile`, `stat`, all via vfs                                                   | 0     |
+| `window`     | `notify`, `fail`, `pick(items)` (quick open's box), `prompt` (the prompt box), `progress`                                                                   | 0     |
+| `settings`   | the plugin's settings, read and watched; `get` of Mayoi's own                                                                                               | 0     |
+| `storage`    | a JSON store per plugin, global and per folder, in `~/.mayoi/storage`                                                                                       | 0     |
+| `log`        | to the plugin's log                                                                                                                                         | 0     |
+| `events`     | `editor.open`, `editor.change`, `editor.focus`, `editor.willSave` (may return edits), `editor.didSave`, `workspace.changed`, `git.changed`, `theme.changed` | 1     |
+| `process`    | `run(cmd, args, {cwd, input})` on the folder's machine, through `vfs.Command`                                                                               | 1     |
+| `fetch`      | the Web API `fetch`, `Headers`, `Response`, streams, from moejs's `webapi`                                                                                  | 1     |
+| `languages`  | `setDiagnostics`, `registerFormatter`, later `registerHover`, `registerCodeActions`                                                                         | 1     |
+| `statusItem` | text, icon, tooltip and command of a declared status bar item                                                                                               | 2     |
+| `views`      | render and update a declared view                                                                                                                           | 2     |
+| `previews`   | the render function of a declared preview                                                                                                                   | 2     |
+| `webview`    | open a declared webview panel and message it                                                                                                                | 2     |
+| `ai`         | `complete(prompt)` through Mon's gateway when signed in                                                                                                     | 4     |
 
 There is no `node:` module and no `require`. Imports are relative paths inside the plugin's folder. An npm
 dependency is bundled into the folder (see `mayoi plugin pack`). `eval` and `Function` are off.
@@ -243,23 +264,23 @@ dependency is bundled into the folder (see `mayoi plugin pack`). `eval` and `Fun
 
 What a plugin declares, Mayoi shows without running it:
 
-| Point           | Where it lands                                                                                    | Phase |
-| --------------- | ------------------------------------------------------------------------------------------------- | ----- |
-| `commands`      | `commandsIn`: menus, palette (grouped under the plugin's name), keymap, shortcuts editor, `mayoi run` | 0 |
-| `keybindings`   | the keymap, below the user's own                                                                   | 0     |
-| `menus`         | a **Plugins** menu, and the context menus of the editor, the Explorer, tabs and source control     | 0     |
-| `settings`      | `plugins.<name>` in `settings.json`, and a section of the settings window with search             | 1     |
-| `formatters`    | **Format Document** and format on save, per language                                               | 1     |
-| `terminalLinks` | patterns the terminal turns into links (`terminallink.go`)                                         | 1     |
-| `statusItems`   | the status bar, through its `item` helper (`view.go`)                                             | 2     |
-| `views`         | a slot in the sidebar beside Explorer, Search and Source control, a tab, or the panel             | 2     |
-| `previews`      | a preview beside the source for files matching a glob, as Markdown, SVG and Mermaid have           | 2     |
-| `webviews`      | a panel in a tab or the sidebar                                                                     | 2     |
-| `themes`        | the theme picker and `view.theme.*` commands, from palette JSON                                    | 3     |
-| `languages`     | file associations, comment tokens, brackets, indentation, the Chroma lexer                         | 3     |
-| `snippets`      | VS Code's snippet format, per language                                                              | 3     |
-| `languageServers` | the LSP client: a command to start and the languages it serves                                  | 5     |
-| `agents`        | `internal/agents`' table of agents, beside those Mayoi knows: the **Sessions** view and terminal tabs | 6 |
+| Point             | Where it lands                                                                                        | Phase |
+| ----------------- | ----------------------------------------------------------------------------------------------------- | ----- |
+| `commands`        | `commandsIn`: menus, palette (grouped under the plugin's name), keymap, shortcuts editor, `mayoi run` | 0     |
+| `keybindings`     | the keymap, below the user's own                                                                      | 0     |
+| `menus`           | a **Plugins** menu, and the context menus of the editor, the Explorer, tabs and source control        | 0     |
+| `settings`        | `plugins.<name>` in `settings.json`, and a section of the settings window with search                 | 1     |
+| `formatters`      | **Format Document** and format on save, per language                                                  | 1     |
+| `terminalLinks`   | patterns the terminal turns into links (`terminallink.go`)                                            | 1     |
+| `statusItems`     | the status bar, through its `item` helper (`view.go`)                                                 | 2     |
+| `views`           | a slot in the sidebar beside Explorer, Search and Source control, a tab, or the panel                 | 2     |
+| `previews`        | a preview beside the source for files matching a glob, as Markdown, SVG and Mermaid have              | 2     |
+| `webviews`        | a panel in a tab or the sidebar                                                                       | 2     |
+| `themes`          | the theme picker and `view.theme.*` commands, from palette JSON                                       | 3     |
+| `languages`       | file associations, comment tokens, brackets, indentation, the Chroma lexer                            | 3     |
+| `snippets`        | VS Code's snippet format, per language                                                                | 3     |
+| `languageServers` | the LSP client: a command to start and the languages it serves                                        | 5     |
+| `agents`          | `internal/agents`' table of agents, beside those Mayoi knows: the **Sessions** view and terminal tabs | 6     |
 
 ## UI
 
@@ -277,7 +298,9 @@ views.render("todo.list", {
     label: t.title,
     description: t.file,
     onClick: () => workspace.open(t.file, { line: t.line }),
-    actions: [{ icon: "trash", tooltip: "Remove", onClick: () => remove(t.id) }],
+    actions: [
+      { icon: "trash", tooltip: "Remove", onClick: () => remove(t.id) },
+    ],
   })),
 });
 ```
@@ -329,13 +352,13 @@ Calls on a remote folder take a round trip, which is why every API is async.
 
 ### Folders
 
-| Folder                              | What                                                         |
-| ----------------------------------- | ------------------------------------------------------------ |
-| `~/.mayoi/plugins/<name>/`          | installed plugins, one folder each                           |
-| `~/.mayoi/plugins/plugins.json`     | written by Mayoi: each plugin's source URL, ref and commit   |
-| `~/.mayoi/scripts/`                 | user scripts                                                  |
-| `~/.mayoi/storage/<name>/`          | what `storage` keeps                                          |
-| bundled, in the app                 | plugins embedded with `go:embed`                              |
+| Folder                          | What                                                       |
+| ------------------------------- | ---------------------------------------------------------- |
+| `~/.mayoi/plugins/<name>/`      | installed plugins, one folder each                         |
+| `~/.mayoi/plugins/plugins.json` | written by Mayoi: each plugin's source URL, ref and commit |
+| `~/.mayoi/scripts/`             | user scripts                                               |
+| `~/.mayoi/storage/<name>/`      | what `storage` keeps                                       |
+| bundled, in the app             | plugins embedded with `go:embed`                           |
 
 Plugins live in `~/.mayoi` on every system (`%USERPROFILE%\.mayoi` on Windows), not in the data folder that
 `docs/SETTINGS.md` describes: it is a short, fixed path that people, agents and dotfile repositories find without
@@ -384,9 +407,9 @@ into place.
 {
   "plugins": {
     "word-count": { "enabled": true, "wordsPerMinute": 200 },
-    "prettier":   { "enabled": false }
+    "prettier": { "enabled": false },
   },
-  "formatOnSave": { "typescript": "prettier" }
+  "formatOnSave": { "typescript": "prettier" },
 }
 ```
 
@@ -399,7 +422,7 @@ declares. A folder's `.mayoi/settings.json` may set a plugin's settings but not 
   call, with an argument.
 - With no build step and hot reload, an agent can write a plugin into `plugins/` and see it work at once.
   `mayoi plugin new` writes an `AGENTS.md` beside `mayoi.d.ts` that tells an agent how plugins work.
-- `ai.complete` lets a plugin use Mon's gateway when the user is signed in, as AI commit messages do.
+- `ai.complete` lets a plugin use Mon's gateway when the user is signed in.
 - A plugin adds a coding agent to the **Sessions** view with `contributes.agents`. The agents Mayoi knows and those of
   plugins are rows of one table in `internal/agents` (id, names, icon, tint, resume, and how to list): a reader of
   files, a declared glob with JSON field paths, or a `List` function, which for a plugin is a request to its
@@ -410,14 +433,14 @@ declares. A folder's `.mayoi/settings.json` may set a plugin's settings but not 
 
 Mayoi's own features move onto the API, embedded in the app. Each is a test of the API:
 
-| Feature                     | Needs                                    | Phase |
-| --------------------------- | ---------------------------------------- | ----- |
-| A sample plugin, for tests  | commands, editor, events                 | 0     |
-| Mermaid preview and export  | previews, commands; then goja goes       | 3     |
-| Markdown math               | a hook in the Markdown preview           | 3     |
-| Themes                      | theme contributions, palette JSON        | 3     |
-| Halloween themes            | themes; the mascots stay in Go           | 3     |
-| Mascots and The Matrix rain | a canvas API, which this design leaves for later | —  |
+| Feature                     | Needs                                            | Phase |
+| --------------------------- | ------------------------------------------------ | ----- |
+| A sample plugin, for tests  | commands, editor, events                         | 0     |
+| Mermaid preview and export  | previews, commands; then goja goes               | 3     |
+| Markdown math               | a hook in the Markdown preview                   | 3     |
+| Themes                      | theme contributions, palette JSON                | 3     |
+| Halloween themes            | themes; the mascots stay in Go                   | 3     |
+| Mascots and The Matrix rain | a canvas API, which this design leaves for later | —     |
 
 The palette (`theme.go`) becomes JSON with the same fields, and the 15 built-in palettes are generated into it, so
 themes look the same before and after.
@@ -426,42 +449,42 @@ themes look the same before and after.
 
 New:
 
-| Path                          | What                                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------------------- |
-| `internal/plugin/manifest.go` | reading and checking `plugin.json`                                                    |
-| `internal/plugin/registry.go` | finding plugins, contributions, activation events, enabling and disabling             |
-| `internal/plugin/actor.go`    | the goroutine, mailbox, watchdog and budgets of one plugin                           |
-| `internal/plugin/runtime.go`  | the only file that imports moejs: compile, importer, options, event loop, errors      |
-| `internal/plugin/api.go`      | the `mayoi` module, calling a `Host` interface that the app implements                |
-| `internal/plugin/install.go`  | install, update, remove, `plugins.json`                                               |
-| `internal/plugin/types/`      | `mayoi.d.ts`, generated, and `go generate` for it                                     |
-| `cmd/tea/plugins.go`        | the `Host`: commands, editors, documents, notifications, through `a.post`            |
-| `cmd/tea/pluginview.go`     | drawing declarative views                                                             |
-| `cmd/tea/pluginweb.go`      | webview panels                                                                         |
-| `cmd/tea/problems.go`       | diagnostics in the editor and the Problems view                                       |
-| `cmd/tea/pluginlog.go`      | the Plugin Log tab and Show Running Plugins                                           |
-| `plugins/`                    | bundled plugins, embedded                                                              |
-| `docs/PLUGINS.md`             | the author's guide                                                                    |
+| Path                          | What                                                                             |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `internal/plugin/manifest.go` | reading and checking `plugin.json`                                               |
+| `internal/plugin/registry.go` | finding plugins, contributions, activation events, enabling and disabling        |
+| `internal/plugin/actor.go`    | the goroutine, mailbox, watchdog and budgets of one plugin                       |
+| `internal/plugin/runtime.go`  | the only file that imports moejs: compile, importer, options, event loop, errors |
+| `internal/plugin/api.go`      | the `mayoi` module, calling a `Host` interface that the app implements           |
+| `internal/plugin/install.go`  | install, update, remove, `plugins.json`                                          |
+| `internal/plugin/types/`      | `mayoi.d.ts`, generated, and `go generate` for it                                |
+| `cmd/tea/plugins.go`          | the `Host`: commands, editors, documents, notifications, through `a.post`        |
+| `cmd/tea/pluginview.go`       | drawing declarative views                                                        |
+| `cmd/tea/pluginweb.go`        | webview panels                                                                   |
+| `cmd/tea/problems.go`         | diagnostics in the editor and the Problems view                                  |
+| `cmd/tea/pluginlog.go`        | the Plugin Log tab and Show Running Plugins                                      |
+| `plugins/`                    | bundled plugins, embedded                                                        |
+| `docs/PLUGINS.md`             | the author's guide                                                               |
 
 Changed:
 
-| Path                                 | Change                                                                       |
-| ------------------------------------ | ---------------------------------------------------------------------------- |
-| `go.mod`                             | moejs v0.1.0                                                                  |
-| `cmd/tea/commands.go`              | plugin commands in `commandsIn`; Reload Plugins, Open Plugins Folder, Show Running Plugins, Run Selection as Script |
-| `cmd/tea/commandpalette.go`        | `commandGroup` for plugin and script ids                                     |
-| `cmd/tea/keymap.go`                | plugin keybindings between the defaults and the user's                       |
-| `cmd/tea/platform.go`              | the Plugins menu and context-menu items                                      |
-| `cmd/tea/app.go`                   | `saveDoc` waits for `willSave`; open and change events                       |
-| `cmd/tea/view.go`, `sidebar.go`    | plugin status items and sidebar slots                                        |
-| `cmd/tea/decorations.go`           | diagnostic underlines                                                         |
-| `cmd/tea/main.go`                  | start the registry; `--disable-plugins`                                      |
-| `cmd/tea/prefswindow.go`           | plugin settings sections; the Plugins page in phase 4                       |
-| `internal/cli/request.go`            | the `plugin` subcommand                                                      |
-| `internal/settings`                  | `Plugins`, `FormatOnSave` in `Prefs`; schema of plugin settings             |
-| `internal/cloudsync`                 | `plugins.json` (phase 4)                                                     |
-| `locales/*.json`                     | messages of the plugin UI, in en, zh-Hans and ja                             |
-| `docs/ARCHITECTURE.md`, `FEATURES.md`, `SETTINGS.md`, `README.md`, `CHANGELOG.md` | as each phase ships        |
+| Path                                                                              | Change                                                                                                              |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `go.mod`                                                                          | moejs v0.1.0                                                                                                        |
+| `cmd/tea/commands.go`                                                             | plugin commands in `commandsIn`; Reload Plugins, Open Plugins Folder, Show Running Plugins, Run Selection as Script |
+| `cmd/tea/commandpalette.go`                                                       | `commandGroup` for plugin and script ids                                                                            |
+| `cmd/tea/keymap.go`                                                               | plugin keybindings between the defaults and the user's                                                              |
+| `cmd/tea/platform.go`                                                             | the Plugins menu and context-menu items                                                                             |
+| `cmd/tea/app.go`                                                                  | `saveDoc` waits for `willSave`; open and change events                                                              |
+| `cmd/tea/view.go`, `sidebar.go`                                                   | plugin status items and sidebar slots                                                                               |
+| `cmd/tea/decorations.go`                                                          | diagnostic underlines                                                                                               |
+| `cmd/tea/main.go`                                                                 | start the registry; `--disable-plugins`                                                                             |
+| `cmd/tea/prefswindow.go`                                                          | plugin settings sections; the Plugins page in phase 4                                                               |
+| `internal/cli/request.go`                                                         | the `plugin` subcommand                                                                                             |
+| `internal/settings`                                                               | `Plugins`, `FormatOnSave` in `Prefs`; schema of plugin settings                                                     |
+| `internal/cloudsync`                                                              | `plugins.json` (phase 4)                                                                                            |
+| `locales/*.json`                                                                  | messages of the plugin UI, in en, zh-Hans and ja                                                                    |
+| `docs/ARCHITECTURE.md`, `FEATURES.md`, `SETTINGS.md`, `README.md`, `CHANGELOG.md` | as each phase ships                                                                                                 |
 
 ## Phases
 
@@ -505,7 +528,6 @@ plugins.
 - **Frames.** Plugin views are drawn each frame from the last tree a plugin sent, never by calling the plugin during a
   frame. A benchmark keeps a frame with views under the 2 ms that scrolling costs today.
 - **Webviews on Linux.** Need WebKitGTK; panels say so where it is missing.
-
 
 ## Prior art
 

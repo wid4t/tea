@@ -122,6 +122,8 @@ takes its default.
 | `aiModel`                      | `""`          | `""` (`deepseek-flash`), or a model of the AI gateway                                                                                           | Only this file                                                          |
 | `aiSecretFiles`                | none          | Patterns of files AI commit messages send by name only                                                                                          | Only this file                                                          |
 | `agent_acp`                    | none          | Named ACP agent definitions                                                                                                                     | **Settings → AI**, edit in JSON                                         |
+| `commit_provider`              | `""`          | ACP agent name for commit messages; empty selects the only configured agent                                                                     | **Settings → AI**                                                       |
+| `commit_model`                 | `""`          | Model ID for commit messages; empty uses the agent default                                                                                      | **Settings → AI**                                                       |
 | `default_provider`             | `""`          | Name of a provider in `agent_acp`                                                                                                               | **Settings → AI**                                                       |
 | `default_model`                | none          | Last selected model by provider                                                                                                                 | **Settings → AI**, edit in JSON                                         |
 | `default_effort`               | none          | Last selected thinking level by provider                                                                                                        | **Settings → AI**, edit in JSON                                         |
@@ -361,7 +363,7 @@ and the Explorer's **Open in Terminal**. Toggle Terminal (⌃`), the title bar's
 - **`scmAllBranches`** shows the commits of every branch and tag, not only those of the branch checked out.
 - **`prDeleteBranch`** has **Merge** in a pull request's tab delete its branch on GitHub once it merged, when the
   branch is of the same repository. The branch of the work tree stays.
-- **`aiModel`** is the model of Mon's AI gateway that writes commit messages, `deepseek-flash` when empty. The models
+- **`aiModel`** is the model of Mon's AI gateway used by the plugin AI API, `deepseek-flash` when empty. The models
   your account can use are listed at `https://mon.sorrycc.dev/api/v1/ai/v1/models`.
 - **`crashReports`** is what Mayoi does at launch with the crash logs of the last runs: `""` asks whether to send them
   to Mon, `"always"` sends them and `"never"` doesn't. A report is anonymous, never sent with your account's token,
