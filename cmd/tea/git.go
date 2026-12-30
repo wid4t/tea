@@ -437,6 +437,11 @@ func (a *gitContext) tookGitMeta(t, refs time.Time) {
 	g := a.git
 	if !t.Equal(g.meta) {
 		a.app.repositories.scan.Invalidate()
+		for _, p := range a.app.repositories.projects {
+			if slices.Contains(p.contexts, a) {
+				p.scan.Invalidate()
+			}
+		}
 		if !g.meta.IsZero() {
 			a.gitChanged()
 		}

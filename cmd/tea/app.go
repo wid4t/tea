@@ -835,6 +835,11 @@ func (a *app) diskChanged(changed, removed []string) {
 		if filepath.Base(path) == ".gitmodules" || a.git.repo == nil && a.mayHoldWorkTree(path) {
 			a.repositories.scan.Invalidate()
 		}
+		if root := a.explorerRoot(path); root != "" && root != a.root {
+			if p := a.repositories.projects[root]; p != nil && (filepath.Base(path) == ".gitmodules" || p.mayHoldWorkTree(root, path)) {
+				p.scan.Invalidate()
+			}
+		}
 	}
 	a.indexRead.Invalidate()
 	a.ignoredRead.Invalidate()
@@ -1066,7 +1071,7 @@ func (a *app) refreshIgnored() {
 // (#17), which source control has discovered by then.
 func (a *app) ignoredRoots(key folderKey) []string {
 	roots := []string{key.root}
-	for _, ctx := range a.repositories.contexts {
+	for _, ctx := range a.rootRepositoryList() {
 		if r := ctx.git.repo; r != nil && !slices.Contains(roots, r.Root) {
 			roots = append(roots, r.Root)
 		}

@@ -2,10 +2,12 @@ package main
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
-	"github.com/egoist/mygo/ui"
 	"tea/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 type scmSection int
@@ -26,6 +28,23 @@ type repositoryPicker struct {
 func (a *app) selectRepository(root string) {
 	if root != "" && a.repositoryForRoot(root).git.repo == nil {
 		return
+	}
+	if root != "" && !slices.ContainsFunc(a.projectRepositoryContexts(), func(ctx *gitContext) bool {
+		return ctx.git.repo != nil && ctx.git.repo.Root == root
+	}) {
+		a.repositories.project = ""
+		if !slices.ContainsFunc(a.repositories.contexts, func(ctx *gitContext) bool {
+			return ctx.git.repo != nil && ctx.git.repo.Root == root
+		}) {
+			for _, project := range a.window.AdditionalRoots {
+				if p := a.repositories.projects[project]; p != nil && slices.ContainsFunc(p.contexts, func(ctx *gitContext) bool {
+					return ctx.git.repo != nil && ctx.git.repo.Root == root
+				}) {
+					a.repositories.project = project
+					break
+				}
+			}
+		}
 	}
 	a.repositories.selected = root
 	a.repositories.picker.open = false
@@ -48,7 +67,7 @@ func (a *app) repositoryLabel() string {
 // changes sections always retain the repository named by their own header.
 func (a *app) repositoryButton(c *ui.Context, status bool) bool {
 	ctx := a.repository()
-	if ctx.git.repo == nil || len(a.repositories.contexts) < 2 {
+	if ctx.git.repo == nil || len(a.projectRepositoryContexts()) < 2 {
 		return false
 	}
 	label := a.repositoryLabel()
@@ -80,7 +99,7 @@ func (a *app) repositoryChoices() []string {
 	if query == "" || strings.Contains(strings.ToLower(locales.RepositoryAutomatic()), query) {
 		roots = append(roots, "")
 	}
-	for _, ctx := range a.rootRepositoryList() {
+	for _, ctx := range a.projectRepositoryContexts() {
 		if ctx.git.repo != nil && (query == "" || strings.Contains(filepath.ToSlash(strings.ToLower(ctx.git.repo.Root)), query)) {
 			roots = append(roots, ctx.git.repo.Root)
 		}
@@ -163,7 +182,20 @@ func (a *app) repositoryPickerView(c *ui.Context) {
 // changesContext keeps file selection separate from the history/panel state.
 // The canonical scmState is always the one used by panel commands and reads.
 func (a *gitContext) changesContext() *gitContext {
-	if len(a.app.repositories.contexts) < 2 {
+	contexts := a.app.projectRepositoryContexts()
+	count := len(contexts)
+	if !slices.ContainsFunc(contexts, func(ctx *gitContext) bool { return ctx.git == a.git }) {
+		count = 1
+		for _, project := range a.app.repositories.projects {
+			if slices.ContainsFunc(project.contexts, func(ctx *gitContext) bool { return ctx.git == a.git }) {
+				count = max(count, len(project.contexts))
+			}
+		}
+		if slices.ContainsFunc(a.app.repositories.contexts, func(ctx *gitContext) bool { return ctx.git == a.git }) {
+			count = max(count, len(a.app.repositories.contexts))
+		}
+	}
+	if count < 2 {
 		return a
 	}
 	if a.changesUI == nil {

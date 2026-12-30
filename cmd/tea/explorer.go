@@ -148,6 +148,11 @@ func (a *app) removeAdditionalRoot(root string) {
 		}
 	}
 	a.window.AdditionalRoots = slices.DeleteFunc(a.window.AdditionalRoots, func(dir string) bool { return dir == root })
+	if a.repositories.project == root {
+		a.repositories.project = ""
+		a.repositories.selected = ""
+		a.repositories.picker.open = false
+	}
 	a.window.AdditionalExpanded = slices.DeleteFunc(a.window.AdditionalExpanded, func(dir string) bool { return remote.Contains(root, dir) })
 	var open []string
 	for dir := range a.files.Open.All() {

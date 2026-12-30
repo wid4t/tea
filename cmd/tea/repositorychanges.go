@@ -4,9 +4,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/egoist/mygo/ui"
 	"tea/internal/git"
 	"tea/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 type repositoryRowKind int
@@ -61,7 +62,16 @@ func (a *app) repositoryChangeRows(contexts []*gitContext) []repositoryChangeRow
 }
 
 func (a *app) scmView(c *ui.Context) {
-	contexts := a.rootRepositoryList()
+	a.projectSelector(c)
+	a.rootRepository()
+	contexts := a.repositories.contexts
+	if p := a.selectedProject(); p != nil {
+		contexts = p.contexts
+		if len(contexts) == 0 {
+			p.empty.scmView(c)
+			return
+		}
+	}
 	if contexts[0].git.repo == nil && len(contexts) > 1 {
 		// The folder is not a work tree; those under it are (#17).
 		contexts = contexts[1:]

@@ -2408,6 +2408,10 @@ func (a *app) initRepo() {
 		return
 	}
 	root := a.root
+	project := a.selectedProject()
+	if project != nil {
+		root = a.repositories.project
+	}
 	bg.Go(func() {
 		err := git.Init(root)
 		a.post(func() {
@@ -2415,7 +2419,11 @@ func (a *app) initRepo() {
 				a.gitFailed(err)
 				return
 			}
-			if a.root == root {
+			if project != nil && a.repositories.projects[root] == project {
+				project.empty.git.looked = false
+				project.scan.Invalidate()
+				a.ignoredRead.Invalidate()
+			} else if project == nil && a.root == root {
 				a.git = gitState{}
 				a.ignoredRead.Invalidate()
 			}

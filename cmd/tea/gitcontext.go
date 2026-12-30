@@ -4,10 +4,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
-	"github.com/egoist/mygo/ui"
 	"tea/internal/bg"
 	"tea/internal/git"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // gitContext binds source control state, UI and asynchronous commands to a
@@ -23,6 +25,8 @@ type gitContext struct {
 }
 
 type repositoryState struct {
+	projects map[string]*projectRepositories
+	project  string
 	contexts []*gitContext
 	selected string // empty follows the active editor
 	// scan looks for the work trees again when Git metadata, .gitmodules
@@ -49,12 +53,61 @@ func (a *app) rootRepository() *gitContext {
 	}
 	if ctx := a.repositories.contexts[0]; ctx.identity != a.git.repo {
 		a.repositories.scan.Invalidate()
-		a.repositories.contexts[0] = &gitContext{app: a, git: &a.git, scm: &a.scm, identity: a.git.repo}
+		replacement := &gitContext{app: a, git: &a.git, scm: &a.scm, identity: a.git.repo}
+		a.repositories.contexts[0] = replacement
+		for _, p := range a.repositories.projects {
+			for i, shared := range p.contexts {
+				if shared != ctx {
+					continue
+				}
+				if ctx.identity != nil && a.git.repo != nil && ctx.identity.Root == a.git.repo.Root {
+					p.contexts[i] = replacement
+				} else {
+					p.contexts[i] = p.empty
+					p.scan.Invalidate()
+				}
+			}
+			p.contexts = slices.DeleteFunc(p.contexts, func(c *gitContext) bool { return c == p.empty })
+		}
 	}
 	return a.repositories.contexts[0]
 }
 
 func (a *app) repository() *gitContext {
+	if p := a.selectedProject(); p != nil {
+		for _, ctx := range p.contexts {
+			if ctx.git.repo != nil && ctx.git.repo.Root == a.repositories.selected {
+				return ctx
+			}
+		}
+		if len(a.cols) > 0 {
+			if t := a.activeTab(); t != nil {
+				var best *gitContext
+				for _, ctx := range p.contexts {
+					r := ctx.git.repo
+					if r == nil {
+						continue
+					}
+					if t.diff != nil && t.diff.repoRoot != "" {
+						if r.Root == t.diff.repoRoot {
+							return ctx
+						}
+					} else if t.path() != "" && a.explorerRoot(t.path()) == a.repositories.project && r.Contains(t.path()) && (best == nil || len(r.Root) > len(best.git.repo.Root)) {
+						best = ctx
+					}
+				}
+				if best != nil {
+					return best
+				}
+			}
+		}
+		for _, ctx := range p.contexts {
+			if ctx.git.repo != nil {
+				return ctx
+			}
+		}
+		return p.empty
+	}
 	ctx := a.chosenRepository()
 	if ctx.git.repo == nil {
 		// A folder that is not a work tree goes on with the first under it.
@@ -82,12 +135,12 @@ func (a *app) chosenRepository() *gitContext {
 	}
 	if t := a.activeTab(); t != nil {
 		if t.diff != nil && t.diff.repoRoot != "" {
-			if ctx := a.repositoryForRoot(t.diff.repoRoot); ctx.git.repo != nil {
+			if ctx := a.repositoryForRoot(t.diff.repoRoot); ctx.git.repo != nil && (len(a.window.AdditionalRoots) == 0 || a.explorerRoot(ctx.git.repo.Root) == a.root) {
 				return ctx
 			}
 			return root
 		}
-		if t.path() != "" {
+		if t.path() != "" && (len(a.window.AdditionalRoots) == 0 || a.explorerRoot(t.path()) == a.root) {
 			return a.repositoryForPath(t.path())
 		}
 	}
@@ -95,7 +148,7 @@ func (a *app) chosenRepository() *gitContext {
 }
 
 func (a *app) repositoryForRoot(root string) *gitContext {
-	for _, ctx := range a.repositories.contexts {
+	for _, ctx := range a.rootRepositoryList() {
 		if ctx.git.repo != nil && ctx.git.repo.Root == root {
 			return ctx
 		}
@@ -110,7 +163,18 @@ func (a *app) repositoryForRoot(root string) *gitContext {
 // status and action context. State is never keyed by the common Git dir.
 func (a *app) repositoryForPath(path string) *gitContext {
 	best := a.rootRepository()
-	for _, ctx := range a.repositories.contexts {
+	contexts := a.repositories.contexts
+	if root := a.explorerRoot(path); root != "" && root != a.root {
+		p := a.repositories.projects[root]
+		if p == nil {
+			return &gitContext{app: a, git: &gitState{}, scm: &scmState{}}
+		}
+		best, contexts = p.empty, p.contexts
+	}
+	if best.git.repo != nil && !best.git.repo.Contains(path) {
+		best = &gitContext{app: a, git: &gitState{looked: true}, scm: &scmState{}}
+	}
+	for _, ctx := range contexts {
 		r := ctx.git.repo
 		if r != nil && r.Contains(path) && (best.git.repo == nil || len(r.Root) > len(best.git.repo.Root)) {
 			best = ctx
@@ -120,7 +184,15 @@ func (a *app) repositoryForPath(path string) *gitContext {
 }
 
 func (a *app) resetRepositories() {
-	for _, ctx := range a.repositories.contexts {
+	contexts := slices.Clone(a.repositories.contexts)
+	for _, project := range a.repositories.projects {
+		for _, ctx := range project.contexts {
+			if !slices.Contains(contexts, ctx) {
+				contexts = append(contexts, ctx)
+			}
+		}
+	}
+	for _, ctx := range contexts {
 		if ctx.git.writing != nil {
 			ctx.git.writing.cancel()
 		}
@@ -139,7 +211,8 @@ func (a *app) refreshGit() {
 		return
 	}
 	a.discoverRepositories()
-	for _, ctx := range a.repositories.contexts {
+	a.refreshProjects()
+	for _, ctx := range a.rootRepositoryList() {
 		ctx.refreshGit()
 	}
 	a.repository().refreshPR()
@@ -164,7 +237,20 @@ func (a *app) discoverRepositories() {
 	bg.Go(func() {
 		defer recoverCrash()
 		// An incomplete scan must not drop live contexts and their messages.
-		failed := func() { a.post(func() { state.scan.Done(key) }) }
+		failed := func() {
+			a.post(func() {
+				if state.scan.Done(key) && a.folderKey() == key.folder && a.git.repo == root {
+					time.AfterFunc(5*time.Second, func() {
+						a.post(func() {
+							if a.folderKey() == key.folder && a.git.repo == root {
+								state.scan.Invalidate()
+								a.invalidate()
+							}
+						})
+					})
+				}
+			})
+		}
 		// repos[0] is the folder's own work tree, nil when it is none: then
 		// the work trees in the folders under it come after.
 		repos := []*git.Repo{root}
@@ -215,25 +301,25 @@ func (a *app) discoverRepositories() {
 					}
 				}
 				if ctx == nil {
+					ctx = a.existingRepository(repo.Root)
+				}
+				if ctx == nil {
 					g := &gitState{repo: repo, looked: true, remotesStale: true}
 					g.statusRead.Invalidate()
 					ctx = &gitContext{app: a, identity: repo, git: g, scm: &scmState{}}
 				}
 				next = append(next, ctx)
 			}
+			state.contexts = next
 			for _, ctx := range old {
 				if !slices.Contains(next, ctx) {
-					if ctx.git.writing != nil {
-						ctx.git.writing.cancel()
-					}
-					ctx.git.repo = nil
+					a.retireRepository(ctx)
 				}
 			}
 			if !slices.Equal(oldRoots, repoRoots(next)) {
 				a.ignoredRead.Invalidate()
 			}
-			state.contexts = next
-			if state.selected != "" && !seen[state.selected] {
+			if a.selectedProject() == nil && state.selected != "" && !seen[state.selected] {
 				state.selected = ""
 			}
 		})
@@ -262,9 +348,43 @@ func (a *app) changeCount() int {
 	return n
 }
 
+func (a *app) existingRepository(root string) *gitContext {
+	for _, ctx := range a.rootRepositoryList() {
+		if ctx.git.repo != nil && ctx.git.repo.Root == root {
+			return ctx
+		}
+	}
+	return nil
+}
+
+func (a *app) retireRepository(ctx *gitContext) {
+	if ctx.git == &a.git || slices.Contains(a.repositories.contexts, ctx) {
+		return
+	}
+	for _, p := range a.repositories.projects {
+		if slices.Contains(p.contexts, ctx) {
+			return
+		}
+	}
+	if ctx.git.writing != nil {
+		ctx.git.writing.cancel()
+	}
+	ctx.git.repo = nil
+}
+
 func (a *app) rootRepositoryList() []*gitContext {
 	a.rootRepository()
-	return a.repositories.contexts
+	contexts := slices.Clone(a.repositories.contexts)
+	for _, root := range a.window.AdditionalRoots {
+		if p := a.repositories.projects[root]; p != nil {
+			for _, ctx := range p.contexts {
+				if !slices.Contains(contexts, ctx) {
+					contexts = append(contexts, ctx)
+				}
+			}
+		}
+	}
+	return contexts
 }
 
 func (a *gitContext) owns(path string) bool {
@@ -363,7 +483,7 @@ func (a *gitContext) live() bool { return a.git.repo != nil && a.git.repo == a.i
 // repositoryQuestion identifies the target before a destructive action in a
 // window that contains more than one repository, including Auto mode.
 func (a *gitContext) repositoryQuestion(title string) string {
-	if len(a.app.repositories.contexts) < 2 {
+	if len(a.app.projectRepositoryContexts()) < 2 && len(a.app.window.AdditionalRoots) == 0 {
 		return title
 	}
 	name := filepath.ToSlash(a.relativeRoot())
