@@ -780,6 +780,7 @@ func (a *app) columnView(c *ui.Context, col *column) {
 					a.hunkPeekView(c, shown.ed)
 					a.reviewBoxView(c, shown.ed)
 					a.agentContextView(c, shown.ed)
+					a.inlineTransformView(c, shown.ed)
 					if col == a.findCol {
 						a.findView(c, shown.ed)
 					}

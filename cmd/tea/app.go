@@ -235,7 +235,8 @@ type app struct {
 	outlineClosed   bool
 	explorerClosed  bool
 	// aiChatState is the AI Chat pane's state.
-	aiChatState aiChat
+	aiChatState     aiChat
+	inlineTransform *inlineTransform
 	// crumbs is the box a folder of the breadcrumbs opens.
 	crumbs  crumbsPicker
 	fileRow int

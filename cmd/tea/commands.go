@@ -136,6 +136,7 @@ func (a *app) commandsIn(t locales.Messages) []command {
 		{"sel.insertSnippet", t.CmdSelInsertSnippet(), "", a.insertSnippet},
 		// ⌃Space, which the editor takes itself, so that a terminal keeps it.
 		{"sel.complete", t.CmdSelComplete(), "", a.completeOne},
+		{"editor.action.inlineTransform", "Transform Selection with AI", "", func() { a.openInlineTransform(a.activeEditor()) }},
 		{"markdown.toggleTask", t.CmdMarkdownToggleTask(), "", a.editActive(toggleMdTask)},
 		{"markdown.moveItemUp", t.CmdMarkdownMoveItemUp(), "", a.editActive(func(d *editor) { mdMoveItem(d, false) })},
 		{"markdown.moveItemDown", t.CmdMarkdownMoveItemDown(), "", a.editActive(func(d *editor) { mdMoveItem(d, true) })},

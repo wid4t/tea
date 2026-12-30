@@ -154,6 +154,11 @@ func (a *app) aiCommitConfig() aiChatConfig {
 
 // aiCommitPrompt uses a separate session and never grants agent permission requests.
 func aiCommitPrompt(ctx context.Context, config aiChatConfig, prompt string, onChunk ...func(string)) (string, error) {
+	return aiTextPrompt(ctx, config, prompt, "commit message", nil, onChunk...)
+}
+
+// aiTextPrompt uses an isolated ACP session and rejects permission requests.
+func aiTextPrompt(ctx context.Context, config aiChatConfig, prompt, subject string, onSession func(acp.SessionInfo), onChunk ...func(string)) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -215,17 +220,22 @@ func aiCommitPrompt(ctx context.Context, config aiChatConfig, prompt string, onC
 	if warning != "" {
 		return "", errors.New(warning)
 	}
+	if onSession != nil {
+		if current, ok := client.Session(info.SessionID); ok {
+			onSession(current)
+		}
+	}
 	result, err := client.PromptBlocks(ctx, info.SessionID, []acp.Content{{Type: "text", Text: prompt}})
 	if err != nil {
 		return "", err
 	}
 	if result.StopReason != "end_turn" {
-		return "", fmt.Errorf("acp: commit message stopped: %s", result.StopReason)
+		return "", fmt.Errorf("acp: %s stopped: %s", subject, result.StopReason)
 	}
 	mu.Lock()
 	defer mu.Unlock()
 	if strings.TrimSpace(output.String()) == "" {
-		return "", errors.New("acp: empty commit message")
+		return "", fmt.Errorf("acp: empty %s", subject)
 	}
 	return output.String(), nil
 }

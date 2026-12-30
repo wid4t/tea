@@ -418,6 +418,10 @@ func (a *app) runBinding(name string, args json.RawMessage, where keyPlace) {
 			path = remote.Join(a.root, path)
 		}
 		a.openFile(path, true)
+	case "editor.action.inlineTransform":
+		if where == placeEditor {
+			a.openInlineTransform(a.activeEditor())
+		}
 	case "editor.action.indentUsingSpaces":
 		a.openQuick(">Indent Using ")
 	case "deleteFile", "moveFileToTrash":

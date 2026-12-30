@@ -875,6 +875,10 @@ func (a *app) editorKey(d *editor, ev ui.InputEvent) bool {
 	if len(d.cursors) > 0 && a.multiKey(d, ev) {
 		return true
 	}
+	if ev.Key == ui.KeyI && ev.Mods == ui.Ctrl && !a.keyBound(ui.Ctrl, ui.KeyI) {
+		a.post(func() { a.openInlineTransform(d) })
+		return true
+	}
 	if ev.Key == ui.KeySpace && ev.Mods == ui.Ctrl && !a.keyBound(ui.Ctrl, ui.KeySpace) {
 		a.post(a.completeOne)
 		return true
