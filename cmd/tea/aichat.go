@@ -34,6 +34,7 @@ type aiChat struct {
 	messagesScroll ui.ScrollState
 	pending        map[string][]json.RawMessage
 	input          string
+	inputSubmit    bool
 	attachments    []aiChatAttachment
 	picker         aiChatFilePicker
 	// sending is whether a prompt is awaiting a response.
@@ -136,8 +137,17 @@ func (a *app) aiChatView(c *ui.Context) {
 			Background(p.editor).Border(1, p.border).Children(func() {
 			var chatInput ui.Element
 			ui.Column(c).MinHeight(72).FillWidth().Children(func() {
-				in := a.textKeys(ui.TextInputBase(c.Key("ai-chat-input"), &chat.input)).
-					FillWidth().Padding(8).FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder())
+				in := a.textKeys(ui.TextAreaBase(c.Key("ai-chat-input"), &chat.input)).
+					FillWidth().Lines(3, 8).MinHeight(72).Padding(8).FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder()).
+					OnTextKey(func(k ui.TextKey) bool {
+						if k.Key == ui.KeyEnter && k.Mods == 0 {
+							chat.input = k.Text()
+							chat.inputSubmit = true
+							a.invalidate()
+							return true
+						}
+						return false
+					})
 				chatInput = in
 				a.aiChatFileInput(in)
 			})

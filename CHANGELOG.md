@@ -5,6 +5,10 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI Chat's prompt input wraps long text and scrolls when it reaches its maximum height.
+
+- Clicking anywhere in AI Chat's prompt area now focuses the input.
+
 - Sticky editor lines and breadcrumbs no longer cast a shadow over the text below.
 
 - The AI Chat toggle now appears beside Quick Open, and the Terminal toggle appears in the status bar.

@@ -57,6 +57,8 @@ func (a *app) aiChatFileInput(in ui.Element) {
 	chat := &a.aiChatState
 	picker := &chat.picker
 	changed := in.Changed()
+	submitted := chat.inputSubmit
+	chat.inputSubmit = false
 	_, caret := in.TextAnchorCaret()
 	if changed {
 		start, query, ok := aiChatMention(chat.input, caret)
@@ -88,13 +90,13 @@ func (a *app) aiChatFileInput(in ui.Element) {
 		if in.Shortcut(0, ui.KeyEscape) {
 			picker.open = false
 		}
-		if in.Submitted() {
+		if submitted {
 			if picker.selected < len(choices) {
 				a.aiChatChooseFile(in, choices[picker.selected])
 			}
 			return
 		}
-	} else if in.Submitted() {
+	} else if submitted {
 		a.sendAIChatPrompt()
 	}
 }
