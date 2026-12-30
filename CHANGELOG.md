@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI Chat and terminal toggles now appear beside the sidebar toggle.
+
 - Editor tabs no longer show a line along the bottom of the tab strip.
 
 - AI Chat's prompt input now has transparent padding.

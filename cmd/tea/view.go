@@ -444,13 +444,8 @@ func (a *app) titleBar(c *ui.Context) {
 		BorderWidth(0, 0, 1, 0).BorderColor(p.hairline()).DragWindow()
 	a.grained(row)
 	row.Children(func() {
-		// The sidebar's button is on its side. The terminal's is on the
-		// panel's: at the left of the bar when the panel is at the
-		// window's left, past the sidebar's button when the sidebar is
-		// there too, as the panel lies past the sidebar; at the right
-		// otherwise.
+		// Keep the panel controls beside the sidebar button on its side.
 		right := a.settings.SidebarRight
-		panelLeft := a.panelSide() == "left"
 		sidebarButton := func() {
 			icon := iconSidebar
 			if right {
@@ -478,24 +473,20 @@ func (a *app) titleBar(c *ui.Context) {
 			if hostOS != "darwin" {
 				a.iconButton(c, iconMenu, locales.Menu(), false).Menu(a.appUIMenu)
 			}
-			if panelLeft {
-				aiChatButton()
-				terminalButton()
-			}
 			if !right {
 				sidebarButton()
+				aiChatButton()
+				terminalButton()
 			}
 		})
 		ui.Row(c).Width(420).MaxWidthPercent(68).Shrink(1).MinWidth(140).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 			a.commandCenter(c)
 		})
 		ui.Row(c).Basis(0).Grow(1).MinWidth(56).Justify(ui.End).Gap(2).Children(func() {
-			if !panelLeft {
-				aiChatButton()
-				terminalButton()
-			}
 			if right {
 				sidebarButton()
+				aiChatButton()
+				terminalButton()
 			}
 		})
 	})
