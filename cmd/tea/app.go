@@ -431,6 +431,7 @@ type app struct {
 	asks       []*confirm // the questions asked in the background, waiting their turn
 	signin     *signin
 	diagram    *diagramOverlay // a preview's diagram shown over the window
+	about      bool            // the About Tea dialog open over the window
 	completion completionSuggest
 	// picksOpened counts the pickers opened, Quick Open's and the plugins':
 	// an answer asked for before one opened does not take its place.

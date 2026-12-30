@@ -5,6 +5,9 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
 	"tea/locales"
 )
 
@@ -32,6 +35,53 @@ func reportURL(title, details string) string {
 // reportFromMenu is Help → Report a Problem…: an issue with nothing filled
 // in but the version and the system.
 func (a *app) reportFromMenu() { a.reportProblem("", "") }
+
+// showAbout is Help → About Tea…: a dialog of who maintains Tea and
+// the version running, drawn over the window in the active theme.
+func (a *app) showAbout() {
+	a.about = true
+	a.invalidate()
+}
+
+// aboutView draws the About Tea dialog over the window, themed as the
+// floating dialogs are, and closes on a click outside it or Escape.
+func (a *app) aboutView(c *ui.Context) {
+	if !a.about {
+		return
+	}
+	p := a.pal
+	ui.Overlay(c, func() {
+		back := ui.Column(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).Modal()
+		back.Children(func() {
+			box := a.floating(c, ui.Column(c).Width(380).MaxWidthPercent(92).Padding(20, 20).Gap(14).Radius(10), true).
+				Role(ui.RoleDialog).Label("About " + mygo.App.Name())
+			box.Children(func() {
+				ui.Text(c, mygo.App.Name()).FontSize(16).FontWeight(700).TextColor(p.text)
+				ui.Column(c).Gap(6).Children(func() {
+					aboutRow(c, p, "Maintained by", "widat")
+					aboutRow(c, p, "Version", appVersion())
+				})
+				ui.Row(c).Justify(ui.End).Children(func() {
+					ok := ui.PrimaryButton(c, "OK").AutoFocus()
+					if ok.Clicked() {
+						a.about = false
+					}
+				})
+			})
+			if box.PressedOutside() || back.OverlayShortcut(0, ui.KeyEscape) {
+				a.about = false
+			}
+		})
+	})
+}
+
+// aboutRow is a label and its value, as a row of the About dialog.
+func aboutRow(c *ui.Context, p *palette, label, value string) {
+	ui.Row(c).Gap(8).Children(func() {
+		ui.Text(c, label+":").FontSize(12.5).TextColor(p.muted)
+		ui.Text(c, value).FontSize(12.5).TextColor(p.text)
+	})
+}
 
 // dialogFailed tells that a file dialog could not open, with why, and
 // offers to report it.

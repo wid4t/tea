@@ -5,6 +5,7 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Help → About Tea… opens a dialog with the original developer, current developer and the running version.
 - Fork builds hide the Tea account sign-in entry from Help and the welcome screen.
 
 ## 0.1.3

@@ -248,6 +248,7 @@ func (a *app) view(c *ui.Context) {
 	a.promptView(c)
 	a.confirmView(c)
 	a.signinView(c)
+	a.aboutView(c)
 	a.windowKeys(c)
 	inEditor := a.keyFocus == placeEditor
 	d := a.activeEditor()

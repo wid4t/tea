@@ -69,6 +69,7 @@ func (a *app) commandsIn(t locales.Messages) []command {
 		{"account.syncNow", t.CmdAccountSyncNow(), "", a.syncNow},
 		{"account.compareKeybindings", t.CmdAccountCompareKeybindings(), "", a.compareKeybindings},
 		{"account.manage", t.CmdAccountManage(), "", func() { a.services.OpenURL(monURL()) }},
+		{"help.about", "About Tea…", "", a.showAbout},
 		{"help.reportProblem", t.CmdHelpReportProblem(), "", a.reportFromMenu},
 		{"account.signOut", t.CmdAccountSignOut(), "", a.confirmSignOut},
 		{"file.installCLI", t.CmdFileInstallCLI(), "", func() { a.host.installCLI() }},
@@ -720,7 +721,8 @@ func (a *app) menu(cli bool, run func(id string, win *mygo.Window)) *mygo.Menu {
 	}
 	// The app menu of macOS, as RoleAppMenu makes it, with room for
 	// "Check for Updates…" after About and for settings sync, and the Help
-	// menu elsewhere with them.
+	// menu elsewhere with them. About Tea… opens a dialog of who made Tea
+	// and the version running; macOS keeps that in the app menu's About.
 	var help []*mygo.MenuItem
 	about := []*mygo.MenuItem{{Role: mygo.RoleAbout}}
 	if mygo.Updater.Enabled() {
@@ -729,7 +731,7 @@ func (a *app) menu(cli bool, run func(id string, win *mygo.Window)) *mygo.Menu {
 	}
 	help = append(help, account...)
 	report := item("help.reportProblem")
-	help = append(help, mygo.Separator(), report)
+	help = append(help, mygo.Separator(), report, mygo.Separator(), item("help.about"))
 	appMenu := &mygo.MenuItem{Role: mygo.RoleAppMenu}
 	if runtime.GOOS == "darwin" {
 		// Help keeps only the report: the rest is in the app menu.
