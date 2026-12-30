@@ -262,7 +262,7 @@ func (a *app) inlineTransformView(c *ui.Context, d *editor) {
 			if in.Submitted() && !t.busy && !t.loading {
 				a.sendInlineTransform(t)
 			}
-			if ui.PrimaryButton(c, "Transform").Disabled(t.busy || t.loading || strings.TrimSpace(t.instruction) == "").Clicked() {
+			if ui.Button(c, "Send").Disabled(t.busy || t.loading || strings.TrimSpace(t.instruction) == "").Clicked() {
 				a.sendInlineTransform(t)
 			}
 			if ui.Button(c, "Cancel").Clicked() {

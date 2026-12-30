@@ -5,6 +5,7 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Inline Transform uses a styled Send button for submitting instructions.
 - Source Control lets you choose and remember the ACP provider and model for AI commit messages.
 - Inline Transform lets you choose an ACP provider and model and remembers your selection.
 - Select text and press Ctrl+I to preview and apply an AI transformation using an ACP agent.
