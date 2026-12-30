@@ -1073,13 +1073,7 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 				// A hairline closes the lines that stick off from the text.
 				pt.Fill(ui.Rect{X: x, Y: r.Y + stuck - 1, W: view.W, H: 1}, p.border, 0)
 			}
-			if top > 0 {
-				// A shadow under the breadcrumbs, or the lines that stick, as
-				// the text scrolls up under them.
-				pt.FillGradient(ui.Rect{X: x, Y: r.Y + stuck, W: view.W, H: 6}, ui.LinearGradient{
-					From: p.shadow, To: p.shadow.Alpha(0), Angle: 180,
-				}, 0)
-			}
+
 			pt.Clip(ui.Rect{X: x, Y: r.Y + stuck, W: gutterW, H: r.H - stuck}, 0, func() {
 				// The lines changed since the last commit: a bar by their
 				// numbers, down all the rows of a line that wraps, and a

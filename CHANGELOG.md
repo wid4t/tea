@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Sticky editor lines and breadcrumbs no longer cast a shadow over the text below.
+
 - AI Chat and terminal toggles now appear beside the sidebar toggle.
 
 - Editor tabs no longer show a line along the bottom of the tab strip.
