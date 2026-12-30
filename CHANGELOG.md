@@ -5,6 +5,14 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI Chat clears sent attachments immediately, leaving new draft attachments untouched.
+
+- AI Chat now asks for tool permissions instead of automatically rejecting requests.
+
+- **Add to Chat** now supports selections from additional workspace projects.
+
+- The editor context menu now labels the AI attachment action **Add to Chat**.
+
 - Workspace files now save with the `.tea-workspace` extension; existing workspace files can still be opened.
 
 - AI Chat remembers the selected thinking level for each provider and restores it in new sessions.

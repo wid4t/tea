@@ -201,8 +201,18 @@ func (a *app) sendSelectionToAIChat(path string, lineStart, lineEnd int) {
 		a.fail("AI Chat requires a local workspace")
 		return
 	}
-	rel := a.relPath(path)
-	item := aiChatAttachment{root: a.root, path: rel, lineStart: lineStart, lineEnd: lineEnd}
+
+	root := a.explorerRoot(path)
+	if root == "" {
+		a.fail("AI Chat: attachment must be a local workspace file")
+		return
+	}
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		a.fail("AI Chat: attachment must be a local workspace file")
+		return
+	}
+	item := aiChatAttachment{root: root, path: rel, lineStart: lineStart, lineEnd: lineEnd}
 	if _, err := a.aiChatAttachmentPath(item); err != nil {
 		a.fail("%s", err)
 		return
@@ -223,7 +233,7 @@ func (a *app) sendSelectionToAIChat(path string, lineStart, lineEnd int) {
 
 func (a *app) aiChatAttachmentPath(item aiChatAttachment) (string, error) {
 	fail := errors.New("AI Chat: attachment must be a local workspace file")
-	if item.root == "" || item.root != a.root || remote.Is(item.root) || remote.Is(item.path) || a.conn != nil || filepath.IsAbs(item.path) {
+	if a.root == "" || remote.Is(a.root) || item.root == "" || (item.root != a.root && !slices.Contains(a.window.AdditionalRoots, item.root)) || remote.Is(item.root) || remote.Is(item.path) || a.conn != nil || filepath.IsAbs(item.path) {
 		return "", fail
 	}
 	root, err := filepath.Abs(item.root)
@@ -231,6 +241,9 @@ func (a *app) aiChatAttachmentPath(item aiChatAttachment) (string, error) {
 		return "", fail
 	}
 	path := filepath.Join(root, item.path)
+	if !localPathContains(root, path) {
+		return "", fail
+	}
 	realRoot, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		return "", fail
@@ -255,11 +268,15 @@ func (a *app) aiChatPromptBlocks(text string) ([]acp.Content, error) {
 }
 
 func (a *app) aiChatPromptBlocksFor(text string, attachments []aiChatAttachment) ([]acp.Content, error) {
-	blocks := []acp.Content{{Type: "text", Text: aiChatPromptText(text, attachments)}}
-	for _, item := range attachments {
+	promptAttachments := slices.Clone(attachments)
+	blocks := []acp.Content{{Type: "text"}}
+	for i, item := range attachments {
 		path, err := a.aiChatAttachmentPath(item)
 		if err != nil {
 			return nil, err
+		}
+		if item.root != a.root {
+			promptAttachments[i].path = path
 		}
 		block := acp.Content{Type: "resource_link", URI: lsp.URI(path), Name: filepath.Base(path), Title: aiChatAttachmentLabel(item)}
 		if item.lineStart > 0 && item.lineEnd >= item.lineStart {
@@ -267,6 +284,7 @@ func (a *app) aiChatPromptBlocksFor(text string, attachments []aiChatAttachment)
 		}
 		blocks = append(blocks, block)
 	}
+	blocks[0].Text = aiChatPromptText(text, promptAttachments)
 	return blocks, nil
 }
 

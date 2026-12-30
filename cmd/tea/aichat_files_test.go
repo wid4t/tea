@@ -74,6 +74,65 @@ func TestAIChatAttachmentAllowsValidUnindexedFile(t *testing.T) {
 	}
 }
 
+func TestAIChatAdditionalRootAttachmentSecurity(t *testing.T) {
+	hs := newHarness(t, false)
+	root := t.TempDir()
+	outside := t.TempDir()
+	file := filepath.Join(root, "context.go")
+	outsideFile := filepath.Join(outside, "outside.go")
+	for _, path := range []string{file, outsideFile} {
+		if err := os.WriteFile(path, []byte("package main\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := hs.a
+	a.window.AdditionalRoots = []string{root}
+	item := aiChatAttachment{root: root, path: "context.go", lineStart: 1, lineEnd: 1}
+	if _, err := a.aiChatPromptBlocksFor("inspect", []aiChatAttachment{item}); err != nil {
+		t.Fatalf("registered additional root rejected: %v", err)
+	}
+	unregistered := aiChatAttachment{root: outside, path: "outside.go"}
+	if _, err := a.aiChatPromptBlocksFor("inspect", []aiChatAttachment{unregistered}); err == nil {
+		t.Fatal("unregistered root accepted")
+	}
+	escape, err := filepath.Rel(root, outsideFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.aiChatPromptBlocksFor("inspect", []aiChatAttachment{{root: root, path: escape}}); err == nil {
+		t.Fatal("attachment escaping additional root accepted")
+	}
+	a.sendSelectionToAIChat(outsideFile, 1, 1)
+	if len(a.aiChatState.attachments) != 0 {
+		t.Fatalf("unregistered root selection attached: %+v", a.aiChatState.attachments)
+	}
+	a.window.AdditionalRoots = nil
+	if _, err := a.aiChatPromptBlocksFor("inspect", []aiChatAttachment{item}); err == nil {
+		t.Fatal("removed additional root accepted")
+	}
+}
+
+func TestAIChatAdditionalRootAttachmentRejectsSymlinkEscape(t *testing.T) {
+	hs := newHarness(t, false)
+	root := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "outside.go")
+	if err := os.WriteFile(outside, []byte("package main\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, "link.go")); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	hs.a.window.AdditionalRoots = []string{root}
+	item := aiChatAttachment{root: root, path: "link.go"}
+	if _, err := hs.a.aiChatPromptBlocksFor("inspect", []aiChatAttachment{item}); err == nil {
+		t.Fatal("symlink escaping additional root accepted")
+	}
+	hs.a.sendSelectionToAIChat(filepath.Join(root, "link.go"), 1, 1)
+	if len(hs.a.aiChatState.attachments) != 0 {
+		t.Fatalf("symlink selection attached: %+v", hs.a.aiChatState.attachments)
+	}
+}
+
 func TestAIChatPromptTextScopesEditorSelection(t *testing.T) {
 	got := aiChatPromptText("refactor this", []aiChatAttachment{{path: "internal/acp/acp.go", lineStart: 58, lineEnd: 63}})
 	if !strings.Contains(got, "internal/acp/acp.go lines 58-63") || !strings.Contains(got, "selected range is the requested scope") {

@@ -81,6 +81,8 @@ type Handlers struct {
 	OnUpdate  func(sessionID string, update json.RawMessage)
 	OnError   func(id int, code int, message string)
 	OnLog     func(level, msg string)
+	// OnPermission waits for a user choice and must return when ctx is cancelled.
+	OnPermission func(ctx context.Context, request sdk.RequestPermissionRequest) sdk.PermissionOptionId
 }
 
 // Client communicates with an ACP subprocess over stdio.
@@ -92,12 +94,14 @@ type Client struct {
 	mu                 sync.Mutex
 	promptCapabilities sdk.PromptCapabilities
 	sessions           map[string]*sessionState
+	permissionTurns    map[string]chan struct{}
 	closeOnce          sync.Once
+	closed             chan struct{}
 	closeErr           error
 }
 
 func newClient(input io.WriteCloser, output io.Reader, handlers Handlers) *Client {
-	c := &Client{stdin: input, handlers: handlers}
+	c := &Client{stdin: input, handlers: handlers, closed: make(chan struct{})}
 	c.conn = sdk.NewClientSideConnection(c, input, newUpdateReader(output))
 	return c
 }
@@ -311,6 +315,34 @@ func (c *Client) PromptBlocks(ctx context.Context, sessionID string, prompt []Co
 	return result, nil
 }
 
+// BeginPermissionTurn binds permission requests to the current prompt turn.
+func (c *Client) BeginPermissionTurn(sessionID string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.permissionTurns == nil {
+		c.permissionTurns = make(map[string]chan struct{})
+	}
+	if previous := c.permissionTurns[sessionID]; previous != nil {
+		close(previous)
+	}
+	c.permissionTurns[sessionID] = make(chan struct{})
+}
+
+// CancelPermissions invalidates pending permissions and rejects new ones until the next turn.
+func (c *Client) CancelPermissions(sessionID string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.permissionTurns == nil {
+		c.permissionTurns = make(map[string]chan struct{})
+	}
+	if turn, ok := c.permissionTurns[sessionID]; ok {
+		if turn != nil {
+			close(turn)
+		}
+	}
+	c.permissionTurns[sessionID] = nil
+}
+
 // Cancel sends a cancellation notification.
 func (c *Client) Cancel(ctx context.Context, sessionID string) error {
 	if err := ctx.Err(); err != nil {
@@ -325,6 +357,7 @@ func (c *Client) Cancel(ctx context.Context, sessionID string) error {
 // Close stops the subprocess. It is safe to call more than once.
 func (c *Client) Close() error {
 	c.closeOnce.Do(func() {
+		close(c.closed)
 		if c.cmd != nil && c.cmd.Process != nil {
 			if err := c.cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
 				c.closeErr = fmt.Errorf("acp: stop: %w", err)
@@ -382,16 +415,66 @@ func (c *Client) SessionUpdate(_ context.Context, params sdk.SessionNotification
 }
 
 func (c *Client) RequestPermission(ctx context.Context, req sdk.RequestPermissionRequest) (sdk.RequestPermissionResponse, error) {
-	outcome := sdk.RequestPermissionOutcome{Cancelled: &sdk.RequestPermissionOutcomeCancelled{}}
-	if ctx.Err() == nil {
-		for _, option := range req.Options {
-			if option.OptionId != "" && (option.Kind == sdk.PermissionOptionKindRejectOnce || option.Kind == sdk.PermissionOptionKindRejectAlways) {
-				outcome = sdk.RequestPermissionOutcome{Selected: &sdk.RequestPermissionOutcomeSelected{OptionId: option.OptionId}}
-				break
-			}
+	cancelled := sdk.RequestPermissionResponse{Outcome: sdk.RequestPermissionOutcome{Cancelled: &sdk.RequestPermissionOutcomeCancelled{}}}
+	if ctx.Err() != nil || c.handlers.OnPermission == nil {
+		return cancelled, nil
+	}
+	validOption := false
+	for _, option := range req.Options {
+		if option.OptionId != "" {
+			validOption = true
+			break
 		}
 	}
-	return sdk.RequestPermissionResponse{Outcome: outcome}, nil
+	if !validOption {
+		return cancelled, nil
+	}
+	c.mu.Lock()
+	turn, tracked := c.permissionTurns[string(req.SessionId)]
+	c.mu.Unlock()
+	if tracked && turn == nil {
+		return cancelled, nil
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	result := make(chan sdk.PermissionOptionId, 1)
+	go func() {
+		defer func() {
+			if recover() != nil {
+				result <- ""
+			}
+		}()
+		result <- c.handlers.OnPermission(ctx, req)
+	}()
+	select {
+	case <-ctx.Done():
+		return cancelled, nil
+	case <-turn:
+		return cancelled, nil
+	case <-c.conn.Done():
+		return cancelled, nil
+	case <-c.closed:
+		return cancelled, nil
+	case id := <-result:
+		if ctx.Err() != nil {
+			return cancelled, nil
+		}
+		select {
+		case <-turn:
+			return cancelled, nil
+		case <-c.conn.Done():
+			return cancelled, nil
+		case <-c.closed:
+			return cancelled, nil
+		default:
+		}
+		for _, option := range req.Options {
+			if id != "" && option.OptionId == id {
+				return sdk.RequestPermissionResponse{Outcome: sdk.RequestPermissionOutcome{Selected: &sdk.RequestPermissionOutcomeSelected{OptionId: id}}}, nil
+			}
+		}
+		return cancelled, nil
+	}
 }
 
 func (*Client) CompleteElicitation(context.Context, sdk.CompleteElicitationNotification) error {

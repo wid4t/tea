@@ -25,25 +25,28 @@ import (
 // aiChat is the state of the AI Chat pane: the ACP client, the session,
 // and the messages shown.
 type aiChat struct {
-	mu             sync.Mutex
-	client         *acp.Client
-	session        string
-	gen            uint64
-	config         aiChatConfig
-	provider       string
-	messages       []aiChatMessage
-	failedBranch   []aiChatMessage
-	branch         *aiChatBranch
-	contextLost    bool
-	messagesScroll ui.ScrollState
-	pending        map[string][]json.RawMessage
-	input          string
-	inputSubmit    bool
-	editing        bool
-	editIndex      int
-	editText       string
-	attachments    []aiChatAttachment
-	picker         aiChatFilePicker
+	mu              sync.Mutex
+	client          *acp.Client
+	session         string
+	gen             uint64
+	config          aiChatConfig
+	provider        string
+	messages        []aiChatMessage
+	failedBranch    []aiChatMessage
+	branch          *aiChatBranch
+	contextLost     bool
+	messagesScroll  ui.ScrollState
+	pending         map[string][]json.RawMessage
+	permissions     []*aiChatPermission
+	permissionsOpen bool
+	permissionEpoch uint64
+	input           string
+	inputSubmit     bool
+	editing         bool
+	editIndex       int
+	editText        string
+	attachments     []aiChatAttachment
+	picker          aiChatFilePicker
 	// sending is whether a prompt is awaiting a response.
 	sending     bool
 	turn        uint64
@@ -53,6 +56,12 @@ type aiChat struct {
 	// err is the last error, "" for none.
 	err     string
 	warning string
+}
+
+type aiChatPermission struct {
+	request sdk.RequestPermissionRequest
+	ctx     context.Context
+	result  chan sdk.PermissionOptionId
 }
 
 type aiChatBranch struct {
@@ -133,17 +142,19 @@ func (a *app) aiChatView(c *ui.Context) {
 			ui.Text(c, "AI Chat: previous session closed. Edit and send a message to rebuild conversation context before continuing.").FontSize(11).TextColor(p.danger).Padding(6, 12)
 		}
 		// Messages. Follow the latest agent output while a prompt is streaming.
-		if chat.sending {
+		if chat.sending && len(chat.permissions) == 0 {
 			chat.messagesScroll.Y = math.MaxFloat32
 		}
 		ui.Scroll(c.Key("ai-chat-messages")).TrackScroll(&chat.messagesScroll).Grow(1).MinHeight(0).Padding(8, 0).Children(func() {
 			ui.Column(c).FillWidth().Children(func() {
-				if len(chat.messages) == 0 {
+				if len(chat.messages) == 0 && len(chat.permissions) == 0 {
 					ui.Text(c, locales.AiChatEmpty()).FontSize(12).TextColor(p.muted).Padding(12, 16)
-					return
 				}
 				for i, m := range chat.messages {
 					a.aiChatMessageView(c, i, m)
+				}
+				for _, permission := range chat.permissions {
+					a.aiChatPermissionView(c.Key(fmt.Sprintf("ai-chat-permission-%p", permission)), permission)
 				}
 				if len(chat.failedBranch) > 0 {
 					ui.Text(c, "Output from interrupted or failed edit (not part of current conversation):").FontSize(11).TextColor(p.danger).Padding(8, 12)
@@ -212,6 +223,55 @@ func (a *app) aiChatView(c *ui.Context) {
 			})
 		})
 	})
+}
+
+func (a *app) aiChatPermissionView(c *ui.Context, permission *aiChatPermission) {
+	p := a.pal
+	detail, err := json.MarshalIndent(permission.request.ToolCall, "", "  ")
+	if err != nil {
+		detail = []byte("Tool details unavailable")
+	}
+	ui.Column(c).FillWidth().Padding(8, 12).Gap(6).Border(1, p.border).Children(func() {
+		ui.Text(c, "Tool permission requested").FontSize(12).FontWeight(700).TextColor(p.text)
+		ui.Text(c, string(detail)).FontSize(12).TextColor(p.text)
+		for i, option := range permission.request.Options {
+			label := option.Name + " (" + string(option.Kind) + ")"
+			button := ui.ButtonBase(c.Key(fmt.Sprintf("option-%d", i))).Label(label).Padding(4, 8).Background(p.fill).Radius(6).Disabled(option.OptionId == "")
+			button.Children(func() { ui.Text(c, label).FontSize(12).TextColor(p.fillText) })
+			if button.Clicked() && permission.ctx.Err() == nil {
+				select {
+				case permission.result <- option.OptionId:
+				default:
+				}
+				a.post(func() { a.removeAIChatPermission(permission) })
+			}
+		}
+	})
+}
+
+func (a *app) removeAIChatPermission(permission *aiChatPermission) {
+	chat := &a.aiChatState
+	chat.permissions = slices.DeleteFunc(chat.permissions, func(p *aiChatPermission) bool { return p == permission })
+	a.invalidate()
+}
+
+func (a *app) cancelAIChatPermissions() {
+	chat := &a.aiChatState
+	chat.mu.Lock()
+	client, sid := chat.client, chat.session
+	chat.permissionEpoch++
+	chat.mu.Unlock()
+	if client != nil && sid != "" {
+		client.CancelPermissions(sid)
+	}
+	for _, permission := range chat.permissions {
+		select {
+		case permission.result <- "":
+		default:
+		}
+	}
+	chat.permissions = nil
+	chat.permissionsOpen = false
 }
 
 func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCategory) {
@@ -888,6 +948,7 @@ func (a *app) aiChatProviderView(c *ui.Context) {
 // closeAIChat invalidates pending callbacks and stops the subprocess, including startup.
 func (a *app) closeAIChat() {
 	chat := &a.aiChatState
+	a.cancelAIChatPermissions()
 	if chat.branch != nil {
 		a.rollbackAIChatBranch(false)
 		chat.contextLost = true
@@ -959,7 +1020,13 @@ func (a *app) sendAIChatPrompt() {
 	chat.messages = append(chat.messages, aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments), userText: text, attachments: attachments}, aiChatMessage{role: "assistant", partial: true})
 	chat.picker.open = false
 	chat.input = ""
+	chat.attachments = nil
+	client.BeginPermissionTurn(sid)
 	chat.sending = true
+	chat.permissionsOpen = true
+	chat.mu.Lock()
+	chat.permissionEpoch++
+	chat.mu.Unlock()
 	chat.turn++
 	chat.err = ""
 	a.invalidate()
@@ -979,10 +1046,6 @@ func (a *app) sendAIChatPrompt() {
 		} else {
 			a.postAIChat(gen, func() {
 				if a.aiChatSessionIs(sid) {
-
-					chat.attachments = slices.DeleteFunc(chat.attachments, func(item aiChatAttachment) bool {
-						return slices.Contains(attachments, item)
-					})
 					a.aiChatDone()
 					a.invalidate()
 				}
@@ -1071,7 +1134,12 @@ func (a *app) saveAIChatEdit() {
 			chat.branch = &aiChatBranch{messages: oldMessages, oldSID: oldSID, index: i, text: text}
 			chat.messages = append(slices.Clone(oldMessages[:i]), aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments), userText: text, attachments: attachments}, aiChatMessage{role: "assistant", partial: true})
 			chat.editing = false
+			client.BeginPermissionTurn(info.SessionID)
 			chat.sending = true
+			chat.permissionsOpen = true
+			chat.mu.Lock()
+			chat.permissionEpoch++
+			chat.mu.Unlock()
 			chat.turn++
 			for _, update := range chat.pending[info.SessionID] {
 				chat.aiChatUpdate(update)
@@ -1130,6 +1198,7 @@ func (a *app) rollbackAIChatBranch(restoreSession bool) {
 // cancelAIChat cancels the current prompt.
 func (a *app) cancelAIChat() {
 	chat := &a.aiChatState
+	a.cancelAIChatPermissions()
 	chat.mu.Lock()
 	client, sid, gen := chat.client, chat.session, chat.gen
 	chat.mu.Unlock()
@@ -1177,6 +1246,7 @@ func (a *app) aiChatSessionIs(sid string) bool {
 // aiChatError sets an error and ends the current turn.
 func (a *app) aiChatError(msg string) {
 	chat := &a.aiChatState
+	a.cancelAIChatPermissions()
 	chat.err = msg
 	chat.sending = false
 	for i := range chat.messages {
@@ -1187,6 +1257,7 @@ func (a *app) aiChatError(msg string) {
 // aiChatDone ends the current turn.
 func (a *app) aiChatDone() {
 	chat := &a.aiChatState
+	a.cancelAIChatPermissions()
 	chat.sending = false
 	for i := range chat.messages {
 		chat.messages[i].partial = false
@@ -1496,6 +1567,37 @@ func (a *app) ensureAIAgent(gen uint64, config aiChatConfig) (*acp.Client, strin
 		return nil, "", errAIChatNoAgent
 	}
 	client, err := acp.StartWithEnv(config.command, config.args, config.cwd, config.env, acp.Handlers{
+		OnPermission: func(ctx context.Context, req sdk.RequestPermissionRequest) sdk.PermissionOptionId {
+			chat.mu.Lock()
+			epoch := chat.permissionEpoch
+			chat.mu.Unlock()
+			permission := &aiChatPermission{request: req, ctx: ctx, result: make(chan sdk.PermissionOptionId, 1)}
+			a.post(func() {
+				chat.mu.Lock()
+				current := chat.gen == gen && chat.session == string(req.SessionId) && chat.permissionEpoch == epoch
+				chat.mu.Unlock()
+				if !current || !chat.sending || !chat.permissionsOpen || ctx.Err() != nil {
+					permission.result <- ""
+					return
+				}
+				chat.permissions = append(chat.permissions, permission)
+				chat.messagesScroll.Y = math.MaxFloat32
+				a.invalidate()
+			})
+			defer a.post(func() { a.removeAIChatPermission(permission) })
+			select {
+			case <-ctx.Done():
+				return ""
+			case id := <-permission.result:
+				chat.mu.Lock()
+				current := chat.gen == gen && chat.session == string(req.SessionId) && chat.permissionEpoch == epoch
+				chat.mu.Unlock()
+				if !current || ctx.Err() != nil {
+					return ""
+				}
+				return id
+			}
+		},
 		OnUpdate: func(sid string, update json.RawMessage) {
 			data := append(json.RawMessage(nil), update...)
 			a.postAIChat(gen, func() {

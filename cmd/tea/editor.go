@@ -339,7 +339,7 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 				// Paste and Select All, which ContextMenu would otherwise hide.
 				a.pluginMenuItems(m, "editor/context", d.path, a.pluginContext("editor/context", d.document))
 				m.EditItems()
-				if m.Item("Send To AI Chat").Disabled(d.sel[0] == d.sel[1]).Chosen() {
+				if m.Item("Add to Chat").Disabled(d.sel[0] == d.sel[1]).Chosen() {
 					snap := d.buf.Snapshot()
 					lo := min(d.sel[0], d.sel[1], snap.Len())
 					hi := min(max(d.sel[0], d.sel[1]), snap.Len())
