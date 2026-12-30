@@ -164,7 +164,7 @@ func (a *app) saveWorkspaceAs() {
 	root, tree := a.root, a.tree
 	additional := slices.Clone(a.window.AdditionalRoots)
 	roots := append([]string{root}, additional...)
-	a.host.saveAs("workspace.mayoi-workspace", func(path string) {
+	a.host.saveAs("workspace.tea-workspace", func(path string) {
 		if path == "" {
 			return
 		}
@@ -176,8 +176,8 @@ func (a *app) saveWorkspaceAs() {
 			a.invalidate()
 			return
 		}
-		if !strings.HasSuffix(strings.ToLower(path), ".mayoi-workspace") {
-			a.fail("Workspace filename must end in .mayoi-workspace.")
+		if !strings.HasSuffix(strings.ToLower(path), ".tea-workspace") {
+			a.fail("Workspace filename must end in .tea-workspace.")
 			a.invalidate()
 			return
 		}
@@ -257,7 +257,7 @@ func writeWorkspaceFile(path string, roots []string, replace bool) error {
 		return err
 	}
 	data = append(data, '\n')
-	f, err := os.CreateTemp(filepath.Dir(path), ".mayoi-workspace-*.tmp")
+	f, err := os.CreateTemp(filepath.Dir(path), ".tea-workspace-*.tmp")
 	if err != nil {
 		return err
 	}

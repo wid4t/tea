@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Workspace files now save with the `.tea-workspace` extension; existing workspace files can still be opened.
+
 - AI Chat remembers the selected thinking level for each provider and restores it in new sessions.
 
 - AI Chat lets you edit your messages in a bordered input and regenerate the conversation from that point.

@@ -18,7 +18,7 @@ func TestWorkspaceFileRelativePathsRoundTrip(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	path := filepath.Join(workspaceDir, "project.mayoi-workspace")
+	path := filepath.Join(workspaceDir, "project.tea-workspace")
 	if err := writeWorkspace(path, roots); err != nil {
 		t.Fatal(err)
 	}
@@ -43,6 +43,14 @@ func TestWorkspaceFileRelativePathsRoundTrip(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, roots) {
 		t.Fatalf("roots = %q, want %q", got, roots)
+	}
+	legacyPath := filepath.Join(workspaceDir, "project.mayoi-workspace")
+	if err := os.WriteFile(legacyPath, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = readWorkspace(legacyPath)
+	if err != nil || !reflect.DeepEqual(got, roots) {
+		t.Fatalf("legacy roots = %q, err = %v; want %q", got, err, roots)
 	}
 }
 
@@ -72,7 +80,7 @@ func TestReadWorkspaceRejectsInvalidFolders(t *testing.T) {
 		{"nested", `{"version":1,"folders":[{"path":"parent"},{"path":"parent/child"}]}`},
 		{"nested reversed", `{"version":1,"folders":[{"path":"parent/child"},{"path":"parent"}]}`},
 	}
-	path := filepath.Join(base, "invalid.mayoi-workspace")
+	path := filepath.Join(base, "invalid.tea-workspace")
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if err := os.WriteFile(path, []byte(tc.body), 0o644); err != nil {
