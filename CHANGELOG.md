@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+## 0.1.4
+
 - Inline Transform uses a styled Send button for submitting instructions.
 - Source Control lets you choose and remember the ACP provider and model for AI commit messages.
 - Inline Transform lets you choose an ACP provider and model and remembers your selection.
@@ -12,6 +14,7 @@ needs a `## <version>` section here, or its build fails.
 - AI commit messages use their own ACP provider and model settings without requiring a Tea account.
 - Help → About Tea… opens a dialog with the original developer, current developer and the running version.
 - Fork builds hide the Tea account sign-in entry from Help and the welcome screen.
+- File indexing shows a loader beside the Terminal status item.
 
 ## 0.1.3
 
