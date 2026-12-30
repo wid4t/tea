@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"tea/internal/settings"
 )
 
 // TestCommitACPHelper runs as a subprocess and speaks newline-delimited ACP.
@@ -295,6 +297,84 @@ func TestWriteCommitMessageUsesSeparateACPSelection(t *testing.T) {
 	}
 	if a.settings.DefaultProvider != "chat" || a.settings.DefaultModel["commit"] != "first" || a.settings.DefaultModel["chat"] != "first" {
 		t.Errorf("AI Chat preferences changed: provider %q, models %v", a.settings.DefaultProvider, a.settings.DefaultModel)
+	}
+}
+
+func TestCommitACPProviderModelPickerPersistence(t *testing.T) {
+	hs := newHarness(t, true)
+	hs.gitRepo()
+	a := hs.a
+	path := filepath.Join(t.TempDir(), "settings.json")
+	a.settings = settings.Load(path)
+	config, _ := commitACPConfig(t, false)
+	definition, err := json.Marshal(map[string]any{"type": "custom", "command": config.command, "args": config.args, "env": config.env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.settings.AgentACP = map[string]json.RawMessage{"one": definition, "two": definition}
+	a.settings.CommitProvider = "one"
+	a.settings.CommitModel = "second"
+	a.settings.DefaultProvider = "one"
+	a.settings.DefaultModel = map[string]string{"one": "chat-model", "two": "other-chat-model"}
+	a.run("view.scm")
+	hs.settleGit()
+
+	waitModels := func() {
+		t.Helper()
+		deadline := time.Now().Add(10 * time.Second)
+		for time.Now().Before(deadline) {
+			hs.settle()
+			if a.commitModels.loaded && !a.commitModels.loading {
+				if a.commitModels.err != "" {
+					t.Fatal(a.commitModels.err)
+				}
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal("commit models did not load")
+	}
+	waitModels()
+	if err := hs.tt.Click("Provider: one"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if err := hs.tt.Click("two"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if a.settings.CommitProvider != "two" || a.settings.CommitModel != "" {
+		t.Fatalf("provider/model after provider change = %q/%q", a.settings.CommitProvider, a.settings.CommitModel)
+	}
+	waitModels()
+	if err := hs.tt.Click("Model: First"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if err := hs.tt.Click("Second"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if a.settings.CommitProvider != "two" || a.settings.CommitModel != "second" {
+		t.Fatalf("selected provider/model = %q/%q", a.settings.CommitProvider, a.settings.CommitModel)
+	}
+	if a.settings.DefaultProvider != "one" || a.settings.DefaultModel["one"] != "chat-model" || a.settings.DefaultModel["two"] != "other-chat-model" {
+		t.Fatalf("chat preferences changed: %q, %v", a.settings.DefaultProvider, a.settings.DefaultModel)
+	}
+	a.settings.Flush()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved struct {
+		Provider string `json:"commit_provider"`
+		Model    string `json:"commit_model"`
+	}
+	if err := json.Unmarshal(data, &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.Provider != "two" || saved.Model != "second" {
+		t.Fatalf("persisted provider/model = %q/%q", saved.Provider, saved.Model)
 	}
 }
 

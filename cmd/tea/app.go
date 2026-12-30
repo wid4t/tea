@@ -160,8 +160,9 @@ type host interface {
 
 // app is the state of a window of Mayoi.
 type app struct {
-	host     host
-	settings *settings.Settings
+	commitModels aiCommitModels
+	host         host
+	settings     *settings.Settings
 	// folderPrefs is what the folder chooses of the preferences, nil
 	// without a folder.
 	folderPrefs *folderPrefs
@@ -619,6 +620,7 @@ func (a *app) openFolder(dir string) {
 		a.tree.Close()
 	}
 	if a.root != dir {
+		a.closeCommitModels()
 		a.closeAIChat()
 		a.closed = nil
 	}
@@ -681,6 +683,7 @@ func (a *app) blank() bool {
 func (a *app) closeFolder() {
 	ses, root := a.session(), a.root
 	a.closeAll(func() {
+		a.closeCommitModels()
 		a.closeAIChat()
 		a.stash(ses)
 		a.window.Expanded = nil

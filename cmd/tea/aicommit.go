@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	sdk "github.com/coder/acp-go-sdk"
 	"github.com/egoist/mygo/ui"
 
 	"tea/internal/acp"
@@ -150,6 +153,184 @@ func (a *app) aiCommitConfig() aiChatConfig {
 		config.model = model
 	}
 	return config
+}
+
+type aiCommitModels struct {
+	config  aiChatConfig
+	loaded  bool
+	loading bool
+	cancel  context.CancelFunc
+	gen     uint64
+	choices []aiChatModelChoice
+	actual  string
+	err     string
+}
+
+func (a *app) closeCommitModels() {
+	m := &a.commitModels
+	if m.cancel != nil {
+		m.cancel()
+	}
+	m.gen++
+	m.loaded, m.loading, m.cancel = false, false, nil
+}
+
+func (a *app) loadCommitModels(config aiChatConfig) {
+	m := &a.commitModels
+	if m.cancel != nil {
+		m.cancel()
+	}
+	m.gen++
+	gen := m.gen
+	m.config, m.loaded, m.loading = config, true, false
+	m.choices, m.actual, m.err, m.cancel = nil, "", "", nil
+	if config.problem != "" || config.command == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), aiTimeout)
+	m.cancel, m.loading = cancel, true
+	go func() {
+		var choices []aiChatModelChoice
+		var actual string
+		client, err := acp.StartWithEnv(config.command, config.args, config.cwd, config.env, acp.Handlers{})
+		if err == nil {
+			done := make(chan struct{})
+			go func() {
+				select {
+				case <-ctx.Done():
+					_ = client.Close()
+				case <-done:
+				}
+			}()
+			_, err = client.Initialize(ctx)
+			if err == nil {
+				var info acp.SessionInfo
+				info, err = client.NewSession(ctx, config.cwd, "")
+				if err == nil && info.SessionID == "" {
+					err = fmt.Errorf("acp: session response missing sessionId")
+				}
+				if err == nil {
+					actual = info.Model
+					for _, option := range info.ConfigOptions {
+						if option.Select != nil && option.Select.Category != nil && *option.Select.Category == sdk.SessionConfigOptionCategoryModel {
+							choices = aiChatModelChoices(option.Select, "")
+							actual = string(option.Select.CurrentValue)
+							break
+						}
+					}
+				}
+			}
+			close(done)
+			_ = client.Close()
+		}
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
+		cancel()
+		a.post(func() {
+			if m.gen != gen {
+				return
+			}
+			m.loading, m.cancel, m.choices, m.actual = false, nil, choices, actual
+			if err != nil {
+				m.err = "AI commit: load models: " + err.Error()
+			}
+			a.invalidate()
+		})
+	}()
+}
+
+func (a *gitContext) commitSelectors(c *ui.Context) {
+	app, g := a.app, a.git
+	config := app.aiCommitConfig()
+	m := &app.commitModels
+	if !m.loaded || !m.config.equal(config) {
+		app.loadCommitModels(config)
+	}
+	if len(app.settings.Prefs.AgentACP) == 0 {
+		return
+	}
+	ui.Row(c.Key("commit-ai-options")).Gap(6).AlignItems(ui.Center).Children(func() {
+		provider := config.provider
+		label := provider
+		if label == "" {
+			label = "Select provider"
+		}
+		busy := g.writing != nil || g.commanding()
+		button := ui.ButtonBase(c.Key("commit-ai-provider")).Height(26).Padding(0, 8).Radius(6).
+			Label("Provider: " + label).Disabled(busy)
+		button.Children(func() {
+			ui.Text(c, label).FontSize(11).TextColor(app.pal.muted).SingleLine().Shrink(1)
+			ui.Icon(c, iconChevronDown).FontSize(10).TextColor(app.pal.muted).Shrink(0)
+		})
+		var providers []aiChatModelChoice
+		for _, name := range slices.Sorted(maps.Keys(app.settings.Prefs.AgentACP)) {
+			providers = append(providers, aiChatModelChoice{name: name, value: name})
+		}
+		app.aiChatPicker(c, button, "commit-provider", "Provider", "Filter providers", provider, providers, func(name string) {
+			app.post(func() {
+				if !a.live() || g.writing != nil || g.commanding() || app.aiCommitConfig().provider != provider {
+					return
+				}
+				if name != provider {
+					app.settings.Prefs.CommitProvider = name
+					app.settings.Prefs.CommitModel = ""
+				} else {
+					app.settings.Prefs.CommitProvider = name
+				}
+				app.settings.Changed()
+				app.invalidate()
+			})
+		})
+		selected := config.model
+		if selected == "" {
+			selected = m.actual
+		}
+		model := selected
+		if model == "" {
+			model = "Agent default"
+		}
+		for _, choice := range m.choices {
+			if choice.value == selected {
+				model = choice.name
+				break
+			}
+		}
+		if m.loading {
+			model = "Loading models…"
+		}
+		modelButton := ui.ButtonBase(c.Key("commit-ai-model")).Height(26).Padding(0, 8).Radius(6).
+			Label("Model: " + model).Disabled(busy || m.loading || len(m.choices) == 0)
+		modelButton.Children(func() {
+			ui.Text(c, model).FontSize(11).TextColor(app.pal.muted).SingleLine().Shrink(1)
+			ui.Icon(c, iconChevronDown).FontSize(10).TextColor(app.pal.muted).Shrink(0)
+		})
+		gen := m.gen
+		app.aiChatPicker(c, modelButton, "commit-model", "Model", "Filter models", selected, m.choices, func(value string) {
+			app.post(func() {
+				if !a.live() || g.writing != nil || g.commanding() || m.loading || m.gen != gen || !m.config.equal(app.aiCommitConfig()) {
+					return
+				}
+				app.settings.Prefs.CommitModel = value
+				app.settings.Changed()
+				app.invalidate()
+			})
+		})
+	})
+	if m.err != "" {
+		ui.Row(c.Key("commit-ai-model-error")).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, m.err).FontSize(11).TextColor(app.pal.muted).Shrink(1)
+			retry := ui.ButtonBase(c.Key("commit-ai-model-retry")).Height(26).Padding(0, 8).Radius(6).
+				Label("Retry loading models").Disabled(g.writing != nil || g.commanding())
+			retry.Children(func() {
+				ui.Text(c, "Retry").FontSize(11).TextColor(app.pal.muted)
+			})
+			if retry.Clicked() && a.live() && g.writing == nil && !g.commanding() {
+				app.loadCommitModels(app.aiCommitConfig())
+				app.invalidate()
+			}
+		})
+	}
 }
 
 // aiCommitPrompt uses a separate session and never grants agent permission requests.

@@ -490,6 +490,7 @@ func (a *gitContext) scmCommitControls(c *ui.Context) {
 			a.writeButton(c)
 		})
 		a.subjectLength(c)
+		a.commitSelectors(c)
 		a.commitButton(c)
 	})
 }
