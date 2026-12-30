@@ -860,10 +860,10 @@ func (a *app) sendAIChatPrompt() {
 		chat.err = err.Error()
 		return
 	}
-	input := chat.input
 	attachments := slices.Clone(chat.attachments)
 	chat.messages = append(chat.messages, aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments)}, aiChatMessage{role: "assistant", partial: true})
 	chat.picker.open = false
+	chat.input = ""
 	chat.sending = true
 	chat.err = ""
 	a.invalidate()
@@ -883,9 +883,7 @@ func (a *app) sendAIChatPrompt() {
 		} else {
 			a.postAIChat(gen, func() {
 				if a.aiChatSessionIs(sid) {
-					if chat.input == input {
-						chat.input = ""
-					}
+
 					chat.attachments = slices.DeleteFunc(chat.attachments, func(item aiChatAttachment) bool {
 						return slices.Contains(attachments, item)
 					})

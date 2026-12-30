@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI Chat clears the prompt input immediately after sending a message.
+
 - Source Control lets you choose which workspace project to manage.
 
 - Removing an AI Chat attachment now removes only the selected attachment.
