@@ -251,7 +251,10 @@ func (a *app) aiChatAttachmentPath(item aiChatAttachment) (string, error) {
 }
 
 func (a *app) aiChatPromptBlocks(text string) ([]acp.Content, error) {
-	attachments := slices.Clone(a.aiChatState.attachments)
+	return a.aiChatPromptBlocksFor(text, slices.Clone(a.aiChatState.attachments))
+}
+
+func (a *app) aiChatPromptBlocksFor(text string, attachments []aiChatAttachment) ([]acp.Content, error) {
 	blocks := []acp.Content{{Type: "text", Text: aiChatPromptText(text, attachments)}}
 	for _, item := range attachments {
 		path, err := a.aiChatAttachmentPath(item)

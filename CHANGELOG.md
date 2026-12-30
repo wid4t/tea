@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI Chat lets you edit your messages in a bordered input and regenerate the conversation from that point.
+
 - AI Chat clears the prompt input immediately after sending a message.
 
 - Source Control lets you choose which workspace project to manage.
