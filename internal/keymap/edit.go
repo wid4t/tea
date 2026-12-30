@@ -112,7 +112,9 @@ func Edit(data []byte, drop func(Entry) bool, add []Entry) ([]byte, error) {
 		if i > 0 {
 			b.WriteString(",")
 		}
-		b.WriteString("\n" + indent + formatEntry(e))
+		b.WriteByte('\n')
+		b.WriteString(indent)
+		b.WriteString(formatEntry(e))
 	}
 	rest := out[at:]
 	if len(spans) == 0 && !bytes.HasPrefix(bytes.TrimLeft(rest, " \t"), []byte("\n")) {

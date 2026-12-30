@@ -56,6 +56,9 @@ func TestCommitACPHelper(t *testing.T) {
 		}
 		fmt.Fprintf(os.Stdout, "{\"jsonrpc\":\"2.0\",\"id\":%s,\"result\":%s}\n", req.ID, result)
 	}
+	if err := scanner.Err(); err != nil {
+		os.Exit(2)
+	}
 	os.Exit(0)
 }
 

@@ -842,6 +842,9 @@ func (t *Tree) startNotify() {
 				t.post(func() { t.poll(true) })
 			}
 		}
+		if err := sc.Err(); err != nil {
+			return
+		}
 	}()
 	t.mu.Lock()
 	t.notify = cmd
@@ -857,6 +860,9 @@ func (t *Tree) startNotify() {
 			p := c.Path(name)
 			has := func(e string) bool { return slices.Contains(strings.Split(events, ","), e) }
 			t.event(p, has("CREATE") || has("MOVED_TO"), has("DELETE") || has("MOVED_FROM"), has("CLOSE_WRITE"))
+		}
+		if err := sc.Err(); err != nil {
+			_ = cmd.Process.Kill()
 		}
 		<-errsDone
 		cmd.Wait()
