@@ -1578,6 +1578,13 @@ func (a *app) statusBar(c *ui.Context) {
 		}
 
 		item("terminal-toggle", "Terminal", a.withKey(locales.CmdViewTerminal(), "view.terminal"), nil, a.togglePanel)
+		if a.indexRead.Running() {
+			ui.Row(c.Key("status:indexing")).Height(statusBarH).Padding(0, 6).Gap(5).AlignItems(ui.Center).
+				Transition(revealFade).Children(func() {
+				ui.Spinner(c).Size(11, 11).TextColor(p.statusFg)
+				text(locales.QuickIndexing())
+			})
+		}
 		a.reviewStatus(c, text)
 		a.pluginStatusItems(c, false, item, text)
 		ui.Spacer(c)
