@@ -219,7 +219,7 @@ func TestReportURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := u.Query()
-	if !strings.HasPrefix(u.String(), repoURL+"/issues/new?") || q.Get("title") != "zsh exited" ||
+	if !strings.HasPrefix(u.String(), reportRepoURL+"/issues/new?") || q.Get("title") != "zsh exited" ||
 		!strings.Contains(q.Get("body"), "Exit code: 3") || !strings.Contains(q.Get("body"), runtime.GOOS) {
 		t.Errorf("report URL %s", u)
 	}

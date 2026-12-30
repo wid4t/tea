@@ -8,7 +8,9 @@ import (
 	"tea/locales"
 )
 
-// reportProblem opens a new issue of Mayoi's repository in the browser,
+const reportRepoURL = "https://github.com/wid4t/tea"
+
+// reportProblem opens a new issue of Tea's repository in the browser,
 // titled title, with details and what any report needs: the version and
 // the system. The person reads it and sends it, or not.
 func (a *app) reportProblem(title, details string) {
@@ -16,7 +18,7 @@ func (a *app) reportProblem(title, details string) {
 }
 
 // reportURL is the address of a new issue of title, its body details and
-// the version and system Mayoi runs on.
+// the version and system Tea runs on.
 func reportURL(title, details string) string {
 	body := "Tea (based on Mayoi) " + appVersion() + " on " + runtime.GOOS + "/" + runtime.GOARCH + "\n\n"
 	if details != "" {
@@ -24,7 +26,7 @@ func reportURL(title, details string) string {
 	}
 	body += "What did you do, and what did you expect to happen?\n"
 	q := url.Values{"title": {title}, "body": {body}}
-	return repoURL + "/issues/new?" + q.Encode()
+	return reportRepoURL + "/issues/new?" + q.Encode()
 }
 
 // reportFromMenu is Help → Report a Problem…: an issue with nothing filled
