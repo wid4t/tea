@@ -5,6 +5,7 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The title bar is shorter, leaving more room for the editor.
 - Inline Git blame appears faster when moving between lines after the file's blame loads.
 
 ## 0.1.4

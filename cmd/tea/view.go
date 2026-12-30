@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	titleBarH  = 38
+	titleBarH  = 32
 	tabStripH  = 35
 	crumbsH    = 24
 	statusBarH = 24

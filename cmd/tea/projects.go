@@ -85,7 +85,7 @@ func (m *mayoi) newFrame(h *desktop) *frame {
 		StateKey:             key,
 		TitleBarStyle:        mygo.TitleBarHidden,
 		TitleBarHeight:       titleBarH,
-		TrafficLightPosition: &mygo.Point{X: 14, Y: 13},
+		TrafficLightPosition: &mygo.Point{X: 14, Y: 10},
 		BackgroundColor:      "#131317",
 		Content:              ui.View(f.view),
 	}
