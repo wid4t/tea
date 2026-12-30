@@ -24,9 +24,21 @@ type blameState struct {
 	since   time.Time
 	phase   blamePhase
 	text    string // "" for a line not committed, or none read yet
+	key     blameKey
+	valid   bool
+	running bool
+	lines   []git.Blame
 	// tipped is whether the last frame offered the tip of a blame cut
 	// short, the pointer over it.
 	tipped bool
+}
+
+// blameKey identifies the buffer and repository state a cache belongs to.
+type blameKey struct {
+	repo    *git.Repo
+	path    string
+	head    string
+	version uint64
 }
 
 // blamePhase is how far the blame of the caret's line is.
@@ -42,12 +54,12 @@ const (
 // shows: past it, the line is measured only so far.
 const maxBlameAfter = 2000
 
-// blamePause is how long the caret rests on a line before it is blamed.
-const blamePause = 350 * time.Millisecond
+// blamePause is how long the buffer rests before it is blamed.
+const blamePause = 150 * time.Millisecond
 
 // blameLine returns what shows after the caret's line of an editor: who
 // changed it last, when, and in what commit, "" for nothing. It blames
-// the line in the background once the caret rests there.
+// the whole buffer in the background after edits settle.
 func (a *app) blameLine(d *editor, line int, version uint64, focused bool) string {
 	ctx := a.repositoryForPath(d.path)
 	r := ctx.git.repo
@@ -57,30 +69,55 @@ func (a *app) blameLine(d *editor, line int, version uint64, focused bool) strin
 	if e, ok := ctx.git.entries[d.path]; ok && e.Untracked() {
 		return ""
 	}
-	b := &d.blame
-	if b.line != line || b.version != version {
-		*b = blameState{line: line, version: version, since: time.Now()}
-		bg.AfterFunc(blamePause, a.invalidate)
-		return ""
+	head := ""
+	if ctx.git.status != nil {
+		head = ctx.git.status.Head
 	}
-	if b.phase != blameResting {
+	key := blameKey{repo: r, path: d.path, head: head, version: version}
+	b := &d.blame
+	if !b.valid || b.key != key {
+		b.key, b.valid = key, true
+		b.version, b.since, b.phase = version, time.Now(), blameResting
+		b.lines, b.text = nil, ""
+		bg.AfterFunc(blamePause, a.invalidate)
+	}
+	b.line = line
+	if b.phase == blameRead {
+		b.text = ""
+		if line >= 0 && line < len(b.lines) {
+			b.text = blameText(b.lines[line], time.Now())
+		}
 		return b.text
 	}
-	if time.Since(b.since) < blamePause {
+	if b.running || time.Since(b.since) < blamePause {
 		return ""
 	}
-	b.phase = blameReading
-	path, text := d.path, d.buf.Snapshot().String()
+	b.phase, b.running = blameReading, true
+	text := d.buf.Snapshot().String()
 	bg.Go(func() {
 		defer recoverCrash()
-		bl, err := r.BlameLine(path, line, text)
+		lines, err := r.BlameFile(key.path, text)
 		a.post(func() {
-			if d.blame.line != line || d.blame.version != version {
+			b := &d.blame
+			b.running = false
+			ctx := a.repositoryForPath(d.path)
+			head := ""
+			if ctx.git.status != nil {
+				head = ctx.git.status.Head
+			}
+			current := blameKey{repo: ctx.git.repo, path: d.path, head: head, version: d.buf.Snapshot().Version()}
+			if !b.valid || b.key != key || current != key {
+				if b.key == key {
+					b.valid = false
+				}
 				return
 			}
-			d.blame.phase = blameRead
+			b.phase = blameRead
 			if err == nil {
-				d.blame.text = blameText(bl, time.Now())
+				b.lines = lines
+				if b.line >= 0 && b.line < len(lines) {
+					b.text = blameText(lines[b.line], time.Now())
+				}
 			}
 		})
 	})

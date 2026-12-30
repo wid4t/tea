@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Inline Git blame appears faster when moving between lines after the file's blame loads.
+
 ## 0.1.4
 
 - Inline Transform uses a styled Send button for submitting instructions.

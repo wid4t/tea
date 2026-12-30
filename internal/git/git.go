@@ -784,6 +784,53 @@ func (r *Repo) BlameLine(path string, line int, text string) (Blame, error) {
 	return parseBlame(out), nil
 }
 
+// BlameFile blames every line of path using text, including unsaved changes.
+// The returned slice is indexed by the final line number, starting at zero.
+func (r *Repo) BlameFile(path, text string) ([]Blame, error) {
+	out, err := r.run([]byte(text), "blame", "--line-porcelain", "--contents", "-", "--", r.Rel(path))
+	if err != nil {
+		return nil, err
+	}
+	return parseBlameFile(out), nil
+}
+
+func parseBlameFile(out []byte) []Blame {
+	var lines []Blame
+	var b Blame
+	header := true
+	for _, l := range strings.Split(string(out), "\n") {
+		if header {
+			f := strings.Fields(l)
+			if len(f) < 3 {
+				continue
+			}
+			b = Blame{}
+			if strings.Trim(f[0], "0") != "" {
+				b.Commit = f[0]
+			}
+			header = false
+			continue
+		}
+		if strings.HasPrefix(l, "\t") {
+			lines = append(lines, b)
+			header = true
+			continue
+		}
+		key, val, _ := strings.Cut(l, " ")
+		switch key {
+		case "author":
+			b.Author = val
+		case "author-time":
+			if s, err := strconv.ParseInt(val, 10, 64); err == nil {
+				b.Time = time.Unix(s, 0)
+			}
+		case "summary":
+			b.Summary = val
+		}
+	}
+	return lines
+}
+
 func parseBlame(out []byte) Blame {
 	var b Blame
 	for i, l := range strings.Split(string(out), "\n") {
