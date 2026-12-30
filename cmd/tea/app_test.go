@@ -1192,17 +1192,13 @@ func TestTerminalPanelAtASide(t *testing.T) {
 		}
 		return box
 	}
-	// Panel controls remain immediately to the right of the sidebar button.
 	termBtn := a.withKey("Toggle Terminal", "view.terminal")
-	sideBtn := a.withKey("Toggle Sidebar", "view.sidebar")
 	chatBtn := a.withKey("Toggle AI Chat", "view.aichat")
-	buttons := func() (term, side ui.Rect) {
-		term, side = at(termBtn), at(sideBtn)
-		chat := at(chatBtn)
-		if side.X+side.W > chat.X || chat.X+chat.W > term.X {
-			t.Errorf("button order: sidebar %v, AI chat %v, terminal %v", side, chat, term)
+	checkButtons := func() {
+		term, chat := at(termBtn), at(chatBtn)
+		if term.Y <= chat.Y {
+			t.Errorf("terminal should be in the status bar: terminal %v, AI chat %v", term, chat)
 		}
-		return term, side
 	}
 	width := float32(1200)
 	a.openFile(hs.path("main.go"), true)
@@ -1212,18 +1208,14 @@ func TestTerminalPanelAtASide(t *testing.T) {
 	if panel, explorer := at("TERMINAL"), at("EXPLORER"); panel.Y < explorer.Y || panel.X < explorer.X {
 		t.Errorf("the panel at the bottom: %v, the sidebar %v", panel, explorer)
 	}
-	if term, side := buttons(); term.X > width/2 || side.X > width/2 {
-		t.Errorf("the buttons at the bottom: the terminal's %v, the sidebar's %v", term, side)
-	}
+	checkButtons()
 	// On the left, the panel is past the sidebar, at the window's edge.
 	a.run("view.panelPosition.left")
 	hs.settle()
 	if panel, explorer := at("TERMINAL"), at("EXPLORER"); panel.X > explorer.X || panel.X > 40 {
 		t.Errorf("the panel on the left: %v, the sidebar %v", panel, explorer)
 	}
-	if term, side := buttons(); term.X < side.X {
-		t.Errorf("the buttons with the panel on the left: the terminal's %v, the sidebar's %v", term, side)
-	}
+	checkButtons()
 	// Its splitter is on its right, and dragging it right widens it.
 	size := a.window.PanelWidth
 	edge := size - 2
@@ -1235,12 +1227,10 @@ func TestTerminalPanelAtASide(t *testing.T) {
 	if got := a.window.PanelWidth; got < size+50 || got > size+70 {
 		t.Errorf("the panel %v after dragging 60 from %v", got, size)
 	}
-	// With the sidebar on the right, panel controls follow its button.
+	// Moving the sidebar does not move the panel controls.
 	a.run("view.sidebarRight")
 	hs.settle()
-	if term, side := buttons(); term.X < width/2 || side.X < width/2 {
-		t.Errorf("the buttons with the panel left, the sidebar right: the terminal's %v, the sidebar's %v", term, side)
-	}
+	checkButtons()
 	// The panel on the right remains outside the sidebar, at the window's edge.
 	a.run("view.panelPosition.right")
 	hs.settle()
@@ -1248,9 +1238,7 @@ func TestTerminalPanelAtASide(t *testing.T) {
 	if panel.X < explorer.X || panel.X < width-a.window.PanelWidth || panel.X > width-a.window.PanelWidth+40 {
 		t.Errorf("the panel on the right: %v, the sidebar %v, width %v", panel, explorer, a.window.PanelWidth)
 	}
-	if term, _ := buttons(); term.X < width/2 {
-		t.Errorf("the terminal's button with the panel on the right: %v", term)
-	}
+	checkButtons()
 	// In a narrow window it gives way, so the editors keep 320 points
 	// beside the sidebar, and takes its width back as the window widens.
 	a.run("view.sidebarRight")

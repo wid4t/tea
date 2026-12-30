@@ -444,7 +444,7 @@ func (a *app) titleBar(c *ui.Context) {
 		BorderWidth(0, 0, 1, 0).BorderColor(p.hairline()).DragWindow()
 	a.grained(row)
 	row.Children(func() {
-		// Keep the panel controls beside the sidebar button on its side.
+
 		right := a.settings.SidebarRight
 		sidebarButton := func() {
 			icon := iconSidebar
@@ -455,15 +455,7 @@ func (a *app) titleBar(c *ui.Context) {
 				a.toggleSidebar()
 			}
 		}
-		terminalButton := func() {
-			btn := a.iconButton(c, iconTerminal, a.withKey(locales.CmdViewTerminal(), "view.terminal"), a.window.PanelOpen)
-			if runtime.GOOS == "linux" {
-				btn.Padding(1, 0, 0, 0)
-			}
-			if btn.Clicked() {
-				a.togglePanel()
-			}
-		}
+
 		aiChatButton := func() {
 			if a.iconButton(c, iconSparkles, a.withKey(locales.CmdViewAIChat(), "view.aichat"), a.window.AIPanelOpen).Clicked() {
 				a.toggleAIChat()
@@ -475,18 +467,15 @@ func (a *app) titleBar(c *ui.Context) {
 			}
 			if !right {
 				sidebarButton()
-				aiChatButton()
-				terminalButton()
 			}
 		})
-		ui.Row(c).Width(420).MaxWidthPercent(68).Shrink(1).MinWidth(140).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-			a.commandCenter(c)
+		ui.Row(c).Width(450).MaxWidthPercent(68).Shrink(1).MinWidth(140).Gap(2).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Grow(1).MinWidth(0).Children(func() { a.commandCenter(c) })
+			aiChatButton()
 		})
 		ui.Row(c).Basis(0).Grow(1).MinWidth(56).Justify(ui.End).Gap(2).Children(func() {
 			if right {
 				sidebarButton()
-				aiChatButton()
-				terminalButton()
 			}
 		})
 	})
@@ -1279,7 +1268,7 @@ func (a *app) statusFit(c *ui.Context, width float32) statusVisibility {
 		return w
 	}
 	var v statusVisibility
-	used := float32(2 * 6)
+	used := float32(2*6) + measure("Terminal", false)
 	type part struct {
 		on *bool
 		w  float32
@@ -1594,6 +1583,7 @@ func (a *app) statusBar(c *ui.Context) {
 				item("folder", filepath.Base(a.root), revealFolderLabel(shortenHome(a.root)), iconFolder, func() { a.host.reveal(a.root) })
 			}
 		}
+		item("terminal-toggle", "Terminal", a.withKey(locales.CmdViewTerminal(), "view.terminal"), nil, a.togglePanel)
 		a.reviewStatus(c, text)
 		a.pluginStatusItems(c, false, item, text)
 		ui.Spacer(c)

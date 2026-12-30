@@ -7,7 +7,7 @@ needs a `## <version>` section here, or its build fails.
 
 - Sticky editor lines and breadcrumbs no longer cast a shadow over the text below.
 
-- AI Chat and terminal toggles now appear beside the sidebar toggle.
+- The AI Chat toggle now appears beside Quick Open, and the Terminal toggle appears in the status bar.
 
 - Editor tabs no longer show a line along the bottom of the tab strip.
 
