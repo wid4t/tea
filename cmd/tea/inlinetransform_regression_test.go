@@ -51,6 +51,84 @@ func TestInlineTransformSelectionAndShortcut(t *testing.T) {
 	}
 }
 
+func TestInlineTransformProviderModelSelection(t *testing.T) {
+	hs, d := editHarness(t, "transform.txt", "original")
+	a := hs.a
+	definition := json.RawMessage(`{"type":"custom","default_config_options":{"model":"fallback"}}`)
+	a.settings.Prefs.AgentACP = map[string]json.RawMessage{"one": definition, "two": definition}
+	a.settings.Prefs.DefaultProvider = "one"
+	a.settings.Prefs.DefaultModel = map[string]string{"one": "first", "two": "second", "other": "keep"}
+	hs.place(d, 0, 8)
+	a.openInlineTransform(d)
+	tr := a.inlineTransform
+	if tr.provider != "one" || tr.model != "first" {
+		t.Fatalf("initial provider/model = %q/%q", tr.provider, tr.model)
+	}
+	tr.actualModel = "agent-one"
+	hs.settle()
+	if err := hs.tt.Click("Provider: one"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if err := hs.tt.Click("two"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if tr.provider != "two" || tr.model != "second" || tr.actualModel != "" || a.settings.Prefs.DefaultProvider != "two" {
+		t.Fatalf("provider/model/actual = %q/%q/%q, saved provider = %q", tr.provider, tr.model, tr.actualModel, a.settings.Prefs.DefaultProvider)
+	}
+
+	tr.choices = []aiChatModelChoice{{name: "Second model", value: "second"}, {name: "New model", value: "new"}}
+	tr.ready = true
+	old := a.settings.Prefs.DefaultModel
+	hs.settle()
+	if err := hs.tt.Click("Model: Second model"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if err := hs.tt.Click("New model"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if tr.model != "new" || tr.ready || a.settings.Prefs.DefaultModel["two"] != "new" || a.settings.Prefs.DefaultModel["one"] != "first" || a.settings.Prefs.DefaultModel["other"] != "keep" || old["two"] != "second" {
+		t.Fatalf("model = %q, ready = %v, saved = %v, original = %v", tr.model, tr.ready, a.settings.Prefs.DefaultModel, old)
+	}
+	a.closeInlineTransform()
+	a.openInlineTransform(d)
+	if tr = a.inlineTransform; tr.provider != "two" || tr.model != "new" {
+		t.Fatalf("restored provider/model = %q/%q", tr.provider, tr.model)
+	}
+}
+
+func TestInlineTransformActualModelSelection(t *testing.T) {
+	hs, d := editHarness(t, "transform.txt", "original")
+	a := hs.a
+	a.settings.Prefs.AgentACP = map[string]json.RawMessage{"one": json.RawMessage(`{"type":"custom"}`)}
+	hs.place(d, 0, 8)
+	a.openInlineTransform(d)
+	tr := a.inlineTransform
+	tr.actualModel = "agent-default"
+	tr.choices = []aiChatModelChoice{{name: "Agent model", value: "agent-default"}, {name: "Chosen model", value: "chosen"}}
+	hs.settle()
+	if tr.model != "" || len(a.settings.Prefs.DefaultModel) != 0 {
+		t.Fatalf("agent model became a preference: model=%q, saved=%v", tr.model, a.settings.Prefs.DefaultModel)
+	}
+	if err := hs.tt.Click("Model: Agent model"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if err := hs.tt.Click("Chosen model"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if tr.model != "chosen" || tr.actualModel != "agent-default" || a.settings.Prefs.DefaultModel["one"] != "chosen" {
+		t.Fatalf("selected=%q actual=%q saved=%v", tr.model, tr.actualModel, a.settings.Prefs.DefaultModel)
+	}
+	if err := hs.tt.Click("Model: Chosen model"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestInlineTransformApplyUndo(t *testing.T) {
 	hs, d := editHarness(t, "transform.txt", "aébc")
 	hs.place(d, 3, 1)
