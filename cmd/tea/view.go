@@ -1576,15 +1576,7 @@ func (a *app) statusBar(c *ui.Context) {
 		if len(a.chord) > 0 {
 			item("chord", locales.ChordWaiting(strings.Join(chordCaps(a.chord), " ")), "", iconKeyboard, nil)
 		}
-		if a.root != "" && visible.folder {
-			if len(a.repositories.contexts) > 1 {
-				a.repositoryButton(c, true)
-			} else if a.conn != nil {
-				item("folder", filepath.Base(hostPath(a.root)), "", iconFolder, nil)
-			} else {
-				item("folder", filepath.Base(a.root), revealFolderLabel(shortenHome(a.root)), iconFolder, func() { a.host.reveal(a.root) })
-			}
-		}
+
 		item("terminal-toggle", "Terminal", a.withKey(locales.CmdViewTerminal(), "view.terminal"), nil, a.togglePanel)
 		a.reviewStatus(c, text)
 		a.pluginStatusItems(c, false, item, text)
