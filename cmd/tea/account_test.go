@@ -59,9 +59,8 @@ func TestSigninDialog(t *testing.T) {
 	}
 }
 
-// TestAccountCommands: the menu offers to sign in, or names the account
-// with Sync Now and Sign Out, Sync Now signs in when signed out, and
-// Sign Out asks first.
+// TestAccountCommands: the menu hides sign-in while signed out, or names
+// the account with Sync Now and Sign Out, and Sign Out asks first.
 func TestAccountCommands(t *testing.T) {
 	hs := newHarness(t, true)
 	labels := func() []string {
@@ -76,7 +75,7 @@ func TestAccountCommands(t *testing.T) {
 		walk(hs.a.menu(false, func(string, *mygo.Window) {}).Items())
 		return out
 	}
-	if l := labels(); !slices.Contains(l, locales.CmdAccountSignIn()) || slices.Contains(l, locales.CmdAccountSignOut()) {
+	if l := labels(); slices.Contains(l, locales.CmdAccountSignIn()) || slices.Contains(l, locales.CmdAccountSignOut()) {
 		t.Errorf("signed out, the menu has %q", l)
 	}
 	hs.a.run("account.syncNow")
@@ -117,8 +116,12 @@ func TestSyncStatus(t *testing.T) {
 		if hs.tt.HasText(locales.SyncPanelLabel("Ada Lovelace")) {
 			t.Fatal("signed out, the status bar has settings sync")
 		}
-		if err := hs.tt.Click(locales.CmdAccountSignIn()); err != nil || hs.h.signIns != 1 {
-			t.Fatalf("the welcome page does not sign in: %v", err)
+		if hs.tt.HasText(locales.CmdAccountSignIn()) {
+			t.Fatal("the welcome page offers to sign in")
+		}
+		hs.a.run("account.signIn")
+		if hs.h.signIns != 1 {
+			t.Fatalf("the sign-in command does not sign in")
 		}
 		hs.h.signedIn = "Ada Lovelace"
 		hs.h.sync = syncInfo{email: "ada@example.com", syncedAt: time.Now().Add(-3 * time.Minute)}

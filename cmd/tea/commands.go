@@ -717,8 +717,6 @@ func (a *app) menu(cli bool, run func(id string, win *mygo.Window)) *mygo.Menu {
 		account = []*mygo.MenuItem{
 			{Label: locales.MenuSyncingAs(name), Disabled: true}, item("account.syncNow"), item("account.manage"), item("account.signOut"),
 		}
-	} else {
-		account = []*mygo.MenuItem{item("account.signIn")}
 	}
 	// The app menu of macOS, as RoleAppMenu makes it, with room for
 	// "Check for Updates…" after About and for settings sync, and the Help

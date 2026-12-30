@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Fork builds hide the Tea account sign-in entry from Help and the welcome screen.
+
 ## 0.1.3
 
 - AI Chat clears sent attachments immediately, leaving new draft attachments untouched.

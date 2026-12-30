@@ -1777,9 +1777,7 @@ func (a *app) welcome(c *ui.Context, scroll *ui.Handle) {
 					a.welcomeAction(c, iconTerminal, locales.CmdViewTerminal(), a.keyHint("view.terminal"), a.togglePanel)
 					a.welcomeAction(c, iconSidebar, locales.CmdViewSidebar(), a.keyHint("view.sidebar"), a.toggleSidebar)
 					a.welcomeAction(c, iconSparkles, locales.CmdViewSelectTheme(), a.keyHint("view.selectTheme"), a.openThemePicker)
-					if a.host.account() == "" && a.settings.Path() != "" {
-						a.welcomeAction(c, iconCloud, locales.CmdAccountSignIn(), "", func() { a.host.signIn() })
-					}
+
 				})
 				var recent []string
 				if a.root == "" {
