@@ -5,32 +5,21 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+## 0.1.6
+
 - The current editor line highlight extends through the line-number gutter.
-
 - The sidebar toggle is at the left of the status bar, and AI Chat and debugger toggles sit beside the terminal toggle.
-
 - The editor previews a breakpoint in the gutter when hovering before placing it.
-
 - Breakpoints are stored in a local SQLite database and restored when reopening a project; existing project breakpoint files are imported without being deleted.
-
 - The debugger panel groups execution controls in a toolbar, with separate Frames and Breakpoints tabs and a left-aligned Variables pane. Breakpoints have checkboxes for individual enablement, and Disable All unchecks them.
-
 - Debugger hover values appear in a compact, theme-colored variable tree with types, child counts, selectable text, JSON highlighting, and a copy button that loads the complete variable tree before copying it as formatted JSON.
-
 - While debugging is paused, hovering an identifier shows its value in the selected stack frame, with expandable nested values when available.
-
 - The editor highlights the active execution line while the debugger is stopped.
-
 - Debugger errors appear in a centered dialog with a copy button and can be dismissed.
-
 - Debug through TCP adapters with a debugger panel, editor breakpoints, execution controls, call stack, and variables.
-
 - The status bar shows an icon instead of text for the terminal toggle.
-
 - The Explorer no longer shows stray file rows when collapsed above the Outline.
-
 - AI Chat centers the delete session confirmation and the dialog shown when an open or active session cannot be deleted.
-
 - AI Chat shows the close idle session action only for unselected sessions and no longer displays a confirmation message after closing one.
 
 ## 0.1.5
@@ -118,23 +107,19 @@ needs a `## <version>` section here, or its build fails.
 ## 0.1.0
 
 - Deep links now use `tea://` instead of `mayoi://`.
-
 - Tea releases are distributed without automatic updates; macOS builds are not notarized.
 - The source command package is now `cmd/tea`; use `go run ./cmd/tea` to run it.
-
 - The app is now called Tea and has a new tea-leaf icon.
-
 - The Explorer now has a collapsible **Outline** section for navigating symbols in the active editor, with selection highlighting and a draggable divider.
-
 - **File → Save Workspace As** and **Open Workspace** save and reopen local project folder lists as `.mayoi-workspace` files.
-
 - Choose **Ayu Mirage** for a dark blue-grey theme with warm syntax colors.
-
 - **File → Add Project Folder** adds another local folder to the Explorer, with collapsible project roots; search, Git, and language services remain centered on the primary folder.
 - The editor context menu can send a selected file and line range to the active terminal.
 - Sessions merges Claude Code accounts that share a projects folder, and remembers which account you resume each with.
 - An empty split column has a **Close** button in its corner, so you can remove it without focusing it first.
 - Clicking a code completion other than the last one in the list no longer crashes Mayoi.
+
+Tea's development as a fork of Mayoi begins with version 0.1.0. The release notes below are from Mayoi before the fork.
 
 ## 0.23.12
 
