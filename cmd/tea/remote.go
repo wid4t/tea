@@ -820,6 +820,8 @@ func (a *app) shutdown() {
 	if !a.closeAllAIChats() {
 		return
 	}
+	a.stopDebug()
+	a.ReleaseBreakpoints()
 	a.closeCommitModels()
 	a.closeCompletion()
 	a.closePluginWindow()

@@ -52,8 +52,12 @@ type hoverCard struct {
 	// waiting is a card of diagnostics alone while documentation is asked
 	// for: it shows readingShows after waitFrom unless the answer comes
 	// first, so documentation that answers sooner moves nothing in it.
-	waiting  bool
-	waitFrom time.Time
+	waiting       bool
+	waitFrom      time.Time
+	debug         *debugVariable
+	debugSession  *debugSession
+	debugRevision int
+	debugCopying  bool
 }
 
 // newHoverCard is the card of Markdown text for rune at of d, the caret
@@ -83,6 +87,9 @@ func newHoverCard(d *editor, text string, span *lsp.Range, at int) *hoverCard {
 // changed, or its editor is not the active one; the pointer's, that the
 // pointer rests in another.
 func (a *app) staleHover(h *hoverCard) bool {
+	if h.debug != nil && (a.debug.session != h.debugSession || !a.debug.stopped || a.debug.resuming || a.debug.revision != h.debugRevision) {
+		return true
+	}
 	if h.ed.buf.Version() != h.version || h.ed.sel != h.sel {
 		return true
 	}
@@ -221,7 +228,11 @@ func (a *app) restHover(c *ui.Context, d *editor, area ui.Element, g geometry, s
 				c.After(wait)
 			} else {
 				r.asked = true
-				a.askHover(d, r.at, r)
+				if a.debug.session != nil && a.debug.stopped {
+					a.askDebugHover(d, r)
+				} else {
+					a.askHover(d, r.at, r)
+				}
 			}
 		}
 		return
@@ -493,7 +504,7 @@ func (a *app) hoverView(c *ui.Context) {
 		return
 	}
 	diags := diagnosticsAt(h.ed, h.diagAt)
-	if len(diags) == 0 && len(h.sig) == 0 && len(h.docs) == 0 {
+	if len(diags) == 0 && len(h.sig) == 0 && len(h.docs) == 0 && h.debug == nil {
 		a.hover = nil
 		return
 	}
@@ -515,7 +526,11 @@ func (a *app) hoverView(c *ui.Context) {
 	winW, winH := c.Size()
 	x, w, edge, maxH, above := hoverPlace(at, h.ed.lastView, winW, h.rect.W)
 	ui.Overlay(c, func() {
-		box := a.floating(c, ui.Column(c.Key("hover-card")).Absolute().Left(x).MaxWidth(w).MaxHeight(maxH).Radius(8).Clip(), false).
+		radius := float32(8)
+		if h.debug != nil {
+			radius = 0
+		}
+		box := a.floating(c, ui.Column(c.Key("hover-card")).Absolute().Left(x).MaxWidth(w).MaxHeight(maxH).Radius(radius).Clip(), false).
 			Transition(popIn).Role(ui.RoleTooltip).Label(locales.CmdGoHover())
 		if h.focused {
 			// Its keys scroll it: the accent says so, its border as wide.
@@ -528,7 +543,10 @@ func (a *app) hoverView(c *ui.Context) {
 		}
 		box.Children(func() {
 			ui.Scroll(c.Key("hover-scroll")).TrackScroll(&h.scroll).Children(func() {
-				a.hoverDiagnosticsView(c, diags, len(h.sig)+len(h.docs) > 0)
+				a.hoverDiagnosticsView(c, diags, len(h.sig)+len(h.docs) > 0 || h.debug != nil)
+				if h.debug != nil {
+					a.debugHoverView(c, h)
+				}
 				if len(h.sig) > 0 {
 					col := ui.Column(c.Key("hover-sig")).Gap(4).Padding(8, 12).Background(p.editor)
 					if len(h.docs) > 0 {
@@ -550,6 +568,13 @@ func (a *app) hoverView(c *ui.Context) {
 					})
 				}
 			})
+			if h.debug != nil {
+				ui.Row(c.Key("debug-hover-actions")).FillWidth().Padding(2, 8).Children(func() {
+					if a.iconButton(c.Key("debug-hover-copy"), iconCopy, "Copy debug value", false).Clicked() {
+						a.copyDebugHoverValue(h)
+					}
+				})
+			}
 		})
 		if h.rect.W == 0 && x < at.X {
 			// Kept from the edge by a width it may not have: shown the

@@ -5,6 +5,22 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The editor previews a breakpoint in the gutter when hovering before placing it.
+
+- Breakpoints and their enabled state are restored when reopening a local project.
+
+- The debugger panel groups execution controls in a toolbar, with separate Frames and Breakpoints tabs and a left-aligned Variables pane. Breakpoints have checkboxes for individual enablement, and Disable All unchecks them.
+
+- Debugger hover values appear in a compact, theme-colored variable tree with types, child counts, selectable text, JSON highlighting, and a copy button that loads the complete variable tree before copying it as formatted JSON.
+
+- While debugging is paused, hovering an identifier shows its value in the selected stack frame, with expandable nested values when available.
+
+- The editor highlights the active execution line while the debugger is stopped.
+
+- Debugger errors appear in a centered dialog with a copy button and can be dismissed.
+
+- Debug through TCP adapters with a debugger panel, editor breakpoints, execution controls, call stack, and variables.
+
 - The status bar shows an icon instead of text for the terminal toggle.
 
 - The Explorer no longer shows stray file rows when collapsed above the Outline.

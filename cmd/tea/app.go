@@ -215,8 +215,9 @@ type app struct {
 	mu    sync.Mutex
 	queue []func()
 
-	root string
-	tree *workspace.Tree
+	debug debugPanel
+	root  string
+	tree  *workspace.Tree
 	// conn is the connection to the host of a remote folder, nil for one
 	// of this machine, link how it goes as last seen, and connUnsub stops
 	// following it.
@@ -617,10 +618,12 @@ func (a *app) openFolder(dir string) bool {
 	// remote.Clean keeps /ssh: and /wsl: as slash paths. filepath.Clean
 	// on Windows rewrites them with backslashes.
 	dir = remote.Clean(dir)
-	if a.root != dir {
+	changed := a.root != dir
+	if changed {
 		if !a.resetAIChatWorkspace() {
 			return false
 		}
+		a.resetDebugWorkspace()
 		a.closeCommitModels()
 		a.closed = nil
 	}
@@ -629,6 +632,12 @@ func (a *app) openFolder(dir string) bool {
 	}
 	a.root = dir
 	a.attachRemote(dir)
+	if changed {
+		a.loadBreakpoints(dir)
+	}
+	if a.debug.open {
+		a.loadDebugConfigs()
+	}
 	a.loadFolderPrefs(dir)
 	a.tree = workspace.NewTree(dir, a.post)
 	a.tree.OnChange = a.diskChanged
@@ -690,6 +699,8 @@ func (a *app) closeFolder() {
 		if !a.resetAIChatWorkspace() {
 			return
 		}
+		a.resetDebugWorkspace()
+		a.ReleaseBreakpoints()
 		a.closeCommitModels()
 		a.stash(ses)
 		a.window.Expanded = nil

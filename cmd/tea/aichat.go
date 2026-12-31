@@ -144,6 +144,10 @@ type aiChatMessage struct {
 
 // toggleAIChat opens or closes the AI Chat pane.
 func (a *app) toggleAIChat() {
+	if a.debug.open {
+		a.debug.open = false
+		a.window.AIPanelOpen = false
+	}
 	a.window.AIPanelOpen = !a.window.AIPanelOpen
 	if a.window.AIPanelOpen && a.window.AIPanelWidth == 0 {
 		a.window.AIPanelWidth = settings.DefaultLayout.AIPanelWidth

@@ -603,10 +603,13 @@ func (a *app) foldClick(d *editor, x, y float32) bool {
 		}
 	}
 	gx := x - d.hscroll.X
+	snap := d.buf.Snapshot()
+	if line, ok := a.breakpointHoverLine(d, a.geometry(d, snap.LineCount()), x, y); ok && a.ToggleBreakpoint(d.path, line+1) {
+		return true
+	}
 	if gx < d.gutterW-14-foldColW || gx >= d.gutterW-14 || y < float32(len(d.sticky))*a.font.lineH {
 		return false
 	}
-	snap := d.buf.Snapshot()
 	line := a.geometry(d, snap.LineCount()).at(y + d.vscroll.Y - editorPadY)
 	if _, ok := rangeAt(a.foldRanges(d.document), line); !ok && !d.folded(snap, line) {
 		return false

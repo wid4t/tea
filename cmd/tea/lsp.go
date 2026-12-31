@@ -737,7 +737,7 @@ func (a *app) askHover(d *editor, at int, rest *pointerHover) {
 		rest.ctx, rest.cancel = ctx, cancel
 		current = func() bool {
 			r := &a.rest
-			return a.restAsked == n && r.ed == d && r.word == word && d.buf.Version() == version && languageOf(d.document) == lang &&
+			return a.restAsked == n && r.ctx == ctx && r.ed == d && r.word == word && d.buf.Version() == version && languageOf(d.document) == lang &&
 				a.picksOpened == picks && (s == nil || s.current())
 		}
 	}

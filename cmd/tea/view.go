@@ -40,6 +40,9 @@ const (
 // view builds the window: a title bar, the explorer beside the editor
 // and the terminal panel below it, and a status bar.
 func (a *app) view(c *ui.Context) {
+	if a.window.AIPanelOpen {
+		a.debug.open = false
+	}
 	// The window's, which may be another than the frame before's as the
 	// project moves to another window.
 	a.setServices(c.Services())
@@ -211,6 +214,16 @@ func (a *app) view(c *ui.Context) {
 				a.asCard(main, left, right)
 			}
 			main.Children(func() { a.main(c) })
+			if a.debug.open && !w.AIPanelOpen {
+				ui.Column(c.Key("debug-pane")).Width(w.AIPanelWidth).Shrink(0).MinWidth(0).
+					BorderWidth(0, 0, 0, 1).BorderColor(p.seam()).Children(func() {
+					a.debugView(c)
+					a.splitter(c.Key("debug-splitter"), edgeLeft, func(d float32) {
+						width, _ := c.Size()
+						w.AIPanelWidth = clamp(w.AIPanelWidth-d, 280, max(width-400, 280))
+					}).Label("Resize Debugger")
+				})
+			}
 			if w.AIPanelOpen {
 				if a.aiChatState.sessionsOpen {
 					ui.Column(c.Key("ai-chat-sessions-pane")).Width(w.AISessionsWidth).Shrink(0).MinWidth(0).Children(func() {
@@ -258,6 +271,7 @@ func (a *app) view(c *ui.Context) {
 	a.confirmView(c)
 	a.signinView(c)
 	a.aboutView(c)
+	a.debugErrorView(c)
 	a.windowKeys(c)
 	inEditor := a.keyFocus == placeEditor
 	d := a.activeEditor()
@@ -484,6 +498,9 @@ func (a *app) titleBar(c *ui.Context) {
 		ui.Row(c).Width(450).MaxWidthPercent(68).Shrink(1).MinWidth(140).Gap(2).AlignItems(ui.Center).Children(func() {
 			ui.Row(c).Grow(1).MinWidth(0).Children(func() { a.commandCenter(c) })
 			aiChatButton()
+			if a.iconButton(c.Key("debug-toggle"), iconBug, "Debugger", a.debug.open && !a.window.AIPanelOpen).Clicked() {
+				a.toggleDebugger()
+			}
 		})
 		ui.Row(c).Basis(0).Grow(1).MinWidth(56).Justify(ui.End).Gap(2).Children(func() {
 			if right {

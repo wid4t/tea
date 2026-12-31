@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -265,7 +266,7 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 	edited := snap.Version() != d.version
 	d.version = snap.Version()
 	lines := snap.LineCount()
-	gutterW := a.editorGutterWidth(lines)
+	gutterW := a.editorGutterWidth(lines) + breakpointColW
 	// Live Preview has no line numbers: its text stands in the middle,
 	// as the Reading view's does.
 	live := a.livePreview(d)
@@ -588,9 +589,16 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 		if len(d.sticky) > 0 {
 			sticky = d.stuck.rows(a, d, snap, d.sticky)
 		}
-		if px, _, over := area.PointerPosition(); !live {
+		breakpointHover := -1
+		if px, py, over := area.PointerPosition(); !live {
 			d.folding.hover = over && px-d.hscroll.X < gutterW
 			d.folding.reduce = c.Preferences().ReduceMotion
+			if over && area.Hovered() {
+				if line, ok := a.breakpointHoverLine(d, g, px, py); ok {
+					breakpointHover = line
+					area.Cursor(ui.CursorPointer)
+				}
+			}
 		}
 		a.restHover(c, d, area, g, snap, live)
 		// A hand over a name as Cmd is held, as a click goes to where it is
@@ -861,6 +869,12 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 					pt.Fill(ui.Rect{X: r.X, Y: lineY(r, l), W: r.W, H: lineHeight(l)}, p.line, 0)
 				}
 			}
+			if a.debug.session != nil && a.debug.stopped && debugSamePath(d.path, a.debug.executionPath) {
+				line := a.debug.executionLine - 1
+				if line >= first && line <= last && line < lines && !g.hidden(line) {
+					pt.Fill(ui.Rect{X: r.X, Y: lineY(r, line), W: r.W, H: lineHeight(line)}, ui.Hex("#ff9800").Alpha(0.18), 0)
+				}
+			}
 			// The line a jump landed on, lit, fading as the eye finds it.
 			if since := pt.Now().Sub(d.landAt); !d.landAt.IsZero() && since >= 0 && since < landFor && d.landLine < lines {
 				t := float32(since) / float32(landFor)
@@ -1074,6 +1088,14 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 				pt.Fill(ui.Rect{X: x, Y: r.Y + stuck - 1, W: view.W, H: 1}, p.border, 0)
 			}
 
+			if a.debug.session != nil && a.debug.stopped && debugSamePath(d.path, a.debug.executionPath) {
+				line := a.debug.executionLine - 1
+				if line >= 0 && line >= from && line <= to && line < lines && !g.hidden(line) {
+					pt.Clip(ui.Rect{X: x, Y: r.Y + stuck, W: textX - 2, H: r.H - stuck}, 0, func() {
+						pt.Fill(ui.Rect{X: x, Y: lineY(r, line), W: textX - 2, H: lineHeight(line)}, ui.Hex("#ff9800").Alpha(0.18), 0)
+					})
+				}
+			}
 			pt.Clip(ui.Rect{X: x, Y: r.Y + stuck, W: gutterW, H: r.H - stuck}, 0, func() {
 				// The lines changed since the last commit: a bar by their
 				// numbers, down all the rows of a line that wraps, and a
@@ -1100,6 +1122,30 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 					for i := max(n.from, from); i < n.to && i <= to; i++ {
 						pt.Fill(ui.Rect{X: x + 2, Y: lineY(r, i), W: 2, H: lineHeight(i)}, p.accent, 0)
 					}
+				}
+				breakpoints := a.Breakpoints()
+				hoverHasBreakpoint := false
+				for _, bp := range breakpoints.Breakpoints {
+					if bp.Path != filepath.Clean(d.path) || d.path == "" {
+						continue
+					}
+					i := bp.Line - 1
+					if i == breakpointHover {
+						hoverHasBreakpoint = true
+					}
+					if i < from || i > to || g.hidden(i) {
+						continue
+					}
+					size := min(float32(10), lineH-2)
+					col := p.removed
+					if breakpoints.Disabled || !bp.Enabled {
+						col = col.Alpha(0.35)
+					}
+					pt.Fill(ui.Rect{X: x + a.breakpointColumnX() + (breakpointColW-size)/2, Y: lineY(r, i) + (lineH-size)/2, W: size, H: size}, col, size/2)
+				}
+				if breakpointHover >= 0 && breakpointHover >= from && breakpointHover <= to && !hoverHasBreakpoint && !g.hidden(breakpointHover) {
+					size := min(float32(10), lineH-2)
+					pt.Fill(ui.Rect{X: x + a.breakpointColumnX() + (breakpointColW-size)/2, Y: lineY(r, breakpointHover) + (lineH-size)/2, W: size, H: size}, p.removed.Alpha(0.4), size/2)
 				}
 				// A number by the first row of each line.
 				for i := from; i <= to; i++ {
