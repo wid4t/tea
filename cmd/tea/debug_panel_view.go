@@ -125,7 +125,7 @@ func (a *app) debugView(c *ui.Context) {
 				if snapshot.Disabled {
 					label = "Enable all breakpoints"
 				}
-				if a.iconButton(c.Key("debug-breakpoints-toggle"), iconBug, label, snapshot.Disabled).Clicked() {
+				if a.iconToggleButton(c.Key("debug-breakpoints-toggle"), iconBug, label, snapshot.Disabled).Clicked() {
 					a.SetBreakpointsDisabled(!snapshot.Disabled)
 				}
 				if d.session != nil && !d.starting {

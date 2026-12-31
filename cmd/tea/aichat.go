@@ -172,7 +172,7 @@ func (a *app) aiChatView(c *ui.Context) {
 			if a.iconButton(c.Key("ai-chat-new-session"), iconPlus, "New Session", false).Clicked() {
 				a.newAIChatSession()
 			}
-			if a.iconButton(c.Key("ai-chat-sessions-toggle"), iconHistory, "Toggle sessions", chat.sessionsOpen).Clicked() {
+			if a.iconToggleButton(c.Key("ai-chat-sessions-toggle"), iconHistory, "Toggle sessions", chat.sessionsOpen).Clicked() {
 				chat.sessionsOpen = !chat.sessionsOpen
 				if chat.sessionsOpen {
 					chat.sessionsLoaded = false

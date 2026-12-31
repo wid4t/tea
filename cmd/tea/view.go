@@ -553,6 +553,30 @@ func (a *app) iconButton(c *ui.Context, icon *ui.SVG, label string, on bool) ui.
 	return a.iconButtonOf(c, label, on, func(col ui.Color) { ui.Icon(c, icon).FontSize(15).TextColor(col) })
 }
 
+// iconToggleButton highlights controls whose state stays active after a click.
+func (a *app) iconToggleButton(c *ui.Context, icon *ui.SVG, label string, on bool) ui.Element {
+	p := a.pal
+	b := ui.ButtonBase(c).Size(26, 24).Radius(5).Justify(ui.Center).AlignItems(ui.Center).
+		Role(ui.RoleCheckBox).Checked(on).Label(label).Tooltip(label)
+	col := p.muted
+	if on {
+		col = p.accent
+		b.Background(p.fill.Alpha(0.2))
+	}
+	if b.Pressed() || b.Hovered() {
+		if on {
+			b.Background(p.fill.Alpha(0.3))
+		} else {
+			b.Background(p.hover)
+			col = p.text
+		}
+	}
+	b.Transition(revealFade)
+	pressPose(b)
+	b.Children(func() { ui.Icon(c, icon).FontSize(15).TextColor(col) })
+	return b
+}
+
 // iconButtonOf is iconButton with what face draws in col in place of its
 // icon, as a ring that turns while what it started runs.
 func (a *app) iconButtonOf(c *ui.Context, label string, on bool, face func(col ui.Color)) ui.Element {
@@ -1511,6 +1535,28 @@ func (a *app) statusBar(c *ui.Context) {
 				fn()
 			}
 		}
+		// toggle shows whether its panel is open without affecting other status items.
+		toggle := func(key, tip string, icon *ui.SVG, on bool, fn func()) {
+			b := ui.ButtonBase(c.Key("status:"+key)).Height(statusBarH-6).Padding(0, 6).Radius(4).
+				AlignItems(ui.Center).Role(ui.RoleCheckBox).Checked(on).Label(tip).Tooltip(tip)
+			col := p.statusFg
+			if on {
+				b.Background(p.fill.Alpha(0.2))
+				col = p.accent
+			}
+			if b.Hovered() {
+				if on {
+					b.Background(p.fill.Alpha(0.3))
+				} else {
+					b.Background(p.hover)
+				}
+			}
+			b.Transition(hoverFade)
+			b.Children(func() { ui.Icon(c, icon).FontSize(12).TextColor(col) })
+			if b.Clicked() {
+				fn()
+			}
+		}
 		// menuItem is a part of the bar that opens a menu.
 		menuItem := func(show bool, key, label, tip string, build func(m *ui.Menu)) {
 			if !show {
@@ -1529,7 +1575,7 @@ func (a *app) statusBar(c *ui.Context) {
 		if a.settings.SidebarRight {
 			sidebarIcon = iconSidebarRight
 		}
-		item("sidebar-toggle", "", a.withKey(locales.CmdViewSidebar(), "view.sidebar"), sidebarIcon, a.toggleSidebar)
+		toggle("sidebar-toggle", a.withKey(locales.CmdViewSidebar(), "view.sidebar"), sidebarIcon, !a.window.SidebarClosed, a.toggleSidebar)
 		if m := a.themeMascot(); m != nil {
 			a.statusMascot(c, m)
 		} else {
@@ -1582,9 +1628,9 @@ func (a *app) statusBar(c *ui.Context) {
 			item("chord", locales.ChordWaiting(strings.Join(chordCaps(a.chord), " ")), "", iconKeyboard, nil)
 		}
 
-		item("terminal-toggle", "", a.withKey(locales.CmdViewTerminal(), "view.terminal"), iconTerminal, a.togglePanel)
-		item("ai-chat-toggle", "", a.withKey(locales.CmdViewAIChat(), "view.aichat"), iconSparkles, a.toggleAIChat)
-		item("debug-toggle", "", "Debugger", iconBug, a.toggleDebugger)
+		toggle("terminal-toggle", a.withKey(locales.CmdViewTerminal(), "view.terminal"), iconTerminal, a.window.PanelOpen, a.togglePanel)
+		toggle("ai-chat-toggle", a.withKey(locales.CmdViewAIChat(), "view.aichat"), iconSparkles, a.window.AIPanelOpen, a.toggleAIChat)
+		toggle("debug-toggle", "Debugger", iconBug, a.debug.open && !a.window.AIPanelOpen, a.toggleDebugger)
 		if a.indexRead.Running() {
 			ui.Row(c.Key("status:indexing")).Height(statusBarH).Padding(0, 6).Gap(5).AlignItems(ui.Center).
 				Transition(revealFade).Children(func() {

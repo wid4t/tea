@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Toggle icons highlight when the sidebar, terminal, AI Chat, sessions, or debugger panel is open, or all breakpoints are disabled.
+
 ## 0.1.6
 
 - The current editor line highlight extends through the line-number gutter.
