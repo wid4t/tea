@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"tea/internal/remote"
@@ -18,9 +19,33 @@ var crossFade = ui.ElementTransition{Duration: motionTap, Enter: &ui.Motion{}, E
 // a container elsewhere; tabWheelLand is a touchpad's move, which already
 // follows the fingers, and so lands in the frame after it.
 var (
-	tabWheelGlide = ui.Animation{Duration: motionShow, Ease: ui.EaseOut}
-	tabWheelLand  = ui.Animation{Duration: time.Millisecond, Ease: ui.EaseOut}
+	tabWheelGlide     = ui.Animation{Duration: motionShow, Ease: ui.EaseOut}
+	tabWheelLand      = ui.Animation{Duration: time.Millisecond, Ease: ui.EaseOut}
+	windowMaxIcon     = lucide(`<rect x="4" y="4" width="16" height="16" rx="2"/>`)
+	windowRestoreIcon = lucide(`<path d="M8 5h11a2 2 0 0 1 2 2v11"/><rect x="3" y="8" width="13" height="13" rx="2"/>`)
 )
+
+func (a *app) menuInTabStrip(col *column) bool {
+	return hostOS != "darwin" && a.window.SidebarClosed && col == a.layout.leaves(nil)[0]
+}
+
+// windowControlsColumn is the top-right editor column, even after splitting down.
+func (a *app) windowControlsColumn() *column {
+	for node := a.layout; node != nil; {
+		if node.col != nil {
+			return node.col
+		}
+		if len(node.kids) == 0 {
+			return nil
+		}
+		if node.down {
+			node = node.kids[0]
+		} else {
+			node = node.kids[len(node.kids)-1]
+		}
+	}
+	return nil
+}
 
 // tabStrip shows a tab for each tab of a column: a click shows it, the
 // cross closes it, and a dot marks unsaved changes. A tab is dragged
@@ -54,6 +79,9 @@ func (a *app) tabStrip(c *ui.Context, col *column) {
 	}
 	ui.Row(c).Height(tabStripH).Background(p.strip).AlignItems(ui.Center).
 		ContextMenu(func(m *ui.Menu) { a.columnLockMenu(m, col) }).Children(func() {
+		if a.menuInTabStrip(col) {
+			ui.Row(c).Padding(0, 4).Children(func() { a.appMenuButton(c) })
+		}
 
 		strip := ui.ScrollHorizontal(c.Key("tabs")).TrackScroll(&col.tabScroll).
 			Grow(1).Height(tabStripH).ScrollbarInsets(0, 0, 0, 0)
@@ -78,7 +106,7 @@ func (a *app) tabStrip(c *ui.Context, col *column) {
 					case t.term == nil:
 						tip = a.relOrPath(t.path())
 					}
-					tab := ui.ButtonBase(c.Key(t.id)).Padding(0, 6, 0, 12).Gap(7).AlignItems(ui.Center).
+					tab := ui.ButtonBase(c.Key(t.id)).Margin(2, 0, 0, 0).Padding(0, 6, 0, 12).Gap(7).AlignItems(ui.Center).
 						BorderWidth(0, 1, 0, 0).BorderColor(p.border).Label(t.name()).Tooltip(tip).
 						Drag(dragItem{tab: t}).Transition(tabMotion)
 					// The middle button closes the tab, as in a browser.
@@ -199,7 +227,10 @@ func (a *app) tabStrip(c *ui.Context, col *column) {
 				}
 			})
 		})
-		ui.Row(c).Padding(0, 6, 0, 4).Children(func() {
+		ui.Row(c).Padding(0, 6, 0, 4).AlignItems(ui.Center).Children(func() {
+			if col == a.windowControlsColumn() {
+				ui.Box(c).Width(24).Height(tabStripH).DragWindow()
+			}
 			if col.locked {
 				if a.iconButton(c, iconLock, locales.UnlockColumn(), true).Clicked() {
 					a.post(func() { a.toggleColumnLock(col) })
@@ -213,12 +244,58 @@ func (a *app) tabStrip(c *ui.Context, col *column) {
 					}
 				})
 			}
+			if col == a.windowControlsColumn() {
+				a.windowButtons(c)
+			}
 		})
 	})
 	if closing != nil {
 		// After the frame, which is still drawing the columns: the column
 		// may go with its last tab.
 		a.post(func() { a.closeTab(closing, nil, nil) })
+	}
+}
+
+// windowButtons draws one set of window controls outside the scrolling tabs.
+func (a *app) windowButtons(c *ui.Context) {
+	p := a.pal
+	var win *mygo.Window
+	if h, ok := a.host.(*desktop); ok && h.f != nil {
+		win = h.f.win
+	}
+	button := func(key, label string, icon *ui.SVG, closeButton bool) ui.Element {
+		b := ui.ButtonBase(c.Key("window-"+key)).Size(36, tabStripH).Justify(ui.Center).AlignItems(ui.Center).
+			Label(label).Tooltip(label)
+		col := p.muted
+		if b.Hovered() {
+			b.Background(p.hover)
+			col = p.text
+			if closeButton {
+				b.Background(p.dangerFill)
+				col = p.dangerText
+			}
+		}
+		b.Children(func() { ui.Icon(c, icon).FontSize(14).TextColor(col) })
+		return b
+	}
+	if button("minimize", "Minimize window", iconMinus, false).Clicked() && win != nil {
+		win.Minimize()
+	}
+	maximized := win != nil && win.IsMaximized()
+	icon, label := windowMaxIcon, "Maximize window"
+	if maximized {
+		icon, label = windowRestoreIcon, "Restore window"
+	}
+	maximize := button("maximize", label, icon, false).MaximizeButton()
+	if maximize.Clicked() && win != nil {
+		win.ToggleMaximize()
+	}
+	if button("close", "Close window", iconX, true).Clicked() {
+		if win != nil {
+			win.Close()
+		} else {
+			a.host.closeWindow()
+		}
 	}
 }
 

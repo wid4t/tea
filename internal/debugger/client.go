@@ -68,7 +68,7 @@ type result struct {
 // Client is a concurrent DAP connection. Events must be consumed until Close;
 // they are queued in memory if the consumer is slow. Events closes on shutdown.
 type Client struct {
-	conn        net.Conn
+	conn        io.ReadWriteCloser
 	writeMu     sync.Mutex
 	mu          sync.Mutex
 	seq         int
@@ -90,14 +90,21 @@ func Dial(ctx context.Context, config Config) (*Client, error) {
 	if err := config.Validate(); err != nil {
 		return nil, err
 	}
+	if config.Address == "" {
+		return nil, errors.New("TCP address required; use StartLocal for adapter_command")
+	}
 	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", config.Address)
 	if err != nil {
 		return nil, err
 	}
+	return newClient(conn), nil
+}
+
+func newClient(conn io.ReadWriteCloser) *Client {
 	c := &Client{conn: conn, pending: make(map[int]chan result), done: make(chan struct{}), initialized: make(chan struct{}), events: make(chan Event), wake: make(chan struct{}, 1)}
 	go c.readLoop()
 	go c.dispatchEvents()
-	return c, nil
+	return c
 }
 
 // Events returns the single-consumer stream of all adapter events.

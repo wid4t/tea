@@ -15,21 +15,25 @@ import (
 	"tea/internal/keymap"
 )
 
-// Config describes one TCP adapter and its launch or attach arguments.
-// Adapter identifies the adapter for DAP initialize. Address is host:port.
+// Config describes a TCP or locally launched DAP adapter.
+// Adapter identifies the adapter for DAP initialize. Address is host:port;
+// Command runs a local stdio adapter when Address is empty.
 // Arguments are sent to the adapter after root substitution.
 type Config struct {
 	Name      string         `json:"name"`
 	Adapter   string         `json:"adapter,omitempty"`
 	Address   string         `json:"address"`
+	Command   []string       `json:"adapter_command,omitempty"`
 	Request   string         `json:"request"`
 	Arguments map[string]any `json:"arguments"`
 }
 
 // Load reads root/.tea/debug.json. It accepts either an array of configurations
 // or the legacy object with a configurations array. Array entries use label,
-// adapter, request and tcp_connection (host and numeric port); other fields are
-// DAP launch/attach arguments. Legacy name, address and arguments are supported.
+// adapter, request and either tcp_connection (host and numeric port) or
+// adapter_command (executable and arguments for a stdio DAP adapter); other
+// fields are DAP launch/attach arguments. Legacy name, address and arguments
+// are supported.
 // JSONC comments and trailing commas are accepted. In string values,
 // ${workspaceFolder} and ${root} expand to the absolute Tea root directory;
 // root is the folder supplied by the caller, not necessarily a Git root.
@@ -116,6 +120,19 @@ func parseConfig(object map[string]any) (Config, error) {
 	if c.Address, err = readString("address"); err != nil {
 		return c, err
 	}
+	if command, exists := object["adapter_command"]; exists {
+		entries, ok := command.([]any)
+		if !ok || len(entries) == 0 {
+			return c, fmt.Errorf("adapter_command must be a non-empty array of strings")
+		}
+		for _, entry := range entries {
+			arg, ok := entry.(string)
+			if !ok {
+				return c, fmt.Errorf("adapter_command must be a non-empty array of strings")
+			}
+			c.Command = append(c.Command, arg)
+		}
+	}
 	if tcp, exists := object["tcp_connection"]; exists {
 		if _, legacy := object["address"]; legacy {
 			return c, fmt.Errorf("address and tcp_connection cannot both be specified")
@@ -150,7 +167,7 @@ func parseConfig(object map[string]any) (Config, error) {
 	}
 	for k, v := range object {
 		switch k {
-		case "label", "name", "adapter", "request", "tcp_connection", "address", "arguments":
+		case "label", "name", "adapter", "request", "tcp_connection", "address", "adapter_command", "arguments":
 			continue
 		}
 		if _, exists := c.Arguments[k]; exists {
@@ -181,15 +198,24 @@ func expandValue(v any, root string) any {
 	return v
 }
 
-// Validate checks the TCP endpoint and DAP request type.
+// Validate checks the transport and DAP request type.
 func (c Config) Validate() error {
-	host, port, err := net.SplitHostPort(c.Address)
-	if err != nil || strings.TrimSpace(host) == "" || strings.ContainsAny(host, " \t\r\n") {
-		return fmt.Errorf("invalid TCP address %q: expected host:port", c.Address)
+	if c.Address != "" && len(c.Command) != 0 {
+		return fmt.Errorf("choose either tcp_connection/address or adapter_command")
 	}
-	n, err := strconv.Atoi(port)
-	if err != nil || n < 1 || n > 65535 || strings.Trim(port, "0123456789") != "" {
-		return fmt.Errorf("invalid TCP port in %q", c.Address)
+	if c.Address == "" {
+		if len(c.Command) == 0 || strings.TrimSpace(c.Command[0]) == "" {
+			return fmt.Errorf("tcp_connection or adapter_command is required")
+		}
+	} else {
+		host, port, err := net.SplitHostPort(c.Address)
+		if err != nil || strings.TrimSpace(host) == "" || strings.ContainsAny(host, " \t\r\n") {
+			return fmt.Errorf("invalid TCP address %q: expected host:port", c.Address)
+		}
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 || strings.Trim(port, "0123456789") != "" {
+			return fmt.Errorf("invalid TCP port in %q", c.Address)
+		}
 	}
 	if c.Request != "launch" && c.Request != "attach" {
 		return fmt.Errorf("request must be launch or attach")

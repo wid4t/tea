@@ -190,7 +190,13 @@ func (a *app) startDebug() {
 	go func() {
 		startCtx, startCancel := context.WithTimeout(ctx, 20*time.Second)
 		defer startCancel()
-		client, err := debugger.Dial(startCtx, config)
+		var client *debugger.Client
+		var err error
+		if config.Address != "" {
+			client, err = debugger.Dial(startCtx, config)
+		} else {
+			client, err = debugger.StartLocal(ctx, config, s.root)
+		}
 		if err != nil {
 			a.post(func() { a.debugStartFailed(s, err) })
 			return

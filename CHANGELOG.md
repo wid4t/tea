@@ -5,6 +5,12 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Editor tabs have 2px of space above their active highlight instead of touching the window edge.
+- The separate title bar is removed; minimize, maximize/restore, and close buttons sit after Split Right in a single top-right tab strip, including when no file is open.
+- Terminal, AI Chat, and debugger toggles stay at the far right of the status bar, after the language label.
+- Quick Open moves from the title bar to a search icon in the status bar.
+- The app menu button sits before Explorer in the sidebar, or before editor tabs when the sidebar is hidden.
+- Debugger configurations can launch a local stdio DAP adapter with `adapter_command`, without `tcp_connection`; TCP configurations still work.
 - The debugger uses a prohibition icon to disable all breakpoints; the highlighted state means disabled, while each checkbox keeps its previous state.
 - Editor line numbers align left and sit closer to breakpoint markers.
 - The debugger offers a delete-all-breakpoints button beside Disable All, with a centered Yes or Cancel confirmation.

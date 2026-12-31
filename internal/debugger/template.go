@@ -9,10 +9,19 @@ import (
 // InitialConfig is an editable JSONC starting point. The example is commented
 // out so that the initial file does not assume an adapter is running.
 const InitialConfig = `[
-  // Uncomment and adapt this example for your debug adapter.
+  // Uncomment and adapt one example for your debug adapter.
   // ${workspaceFolder} expands to the folder opened in Tea.
+  // Local adapters must speak DAP over stdin/stdout:
   // {
   //   "label": "Local application",
+  //   "adapter": "my-adapter",
+  //   "request": "launch",
+  //   "adapter_command": ["my-adapter", "--stdio"],
+  //   "program": "${workspaceFolder}/bin/app"
+  // }
+  // Or connect to an adapter already listening on TCP:
+  // {
+  //   "label": "TCP application",
   //   "adapter": "my-adapter",
   //   "request": "launch",
   //   "tcp_connection": { "host": "127.0.0.1", "port": 8123 },

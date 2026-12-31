@@ -10,7 +10,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime"
+
 	"slices"
 	"strconv"
 	"strings"
@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	titleBarH  = 32
+	titleBarH  = 0
 	tabStripH  = 35
 	crumbsH    = 24
 	statusBarH = 24
@@ -158,7 +158,7 @@ func (a *app) view(c *ui.Context) {
 	}
 
 	ui.Column(c).Fill().Background(p.chrome).Children(func() {
-		a.titleBar(c)
+
 		// The panes keep their places in the tree, by keys, as the sidebar
 		// and the panel come and go, so that the editors keep their state.
 		ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
@@ -457,94 +457,8 @@ func (a *app) splitter(c *ui.Context, at edge, drag func(d float32)) ui.Element 
 	return h
 }
 
-func (a *app) titleBar(c *ui.Context) {
-	p := a.pal
-	bar := c.TitleBar()
-	rightPad := bar.Right + 8
-	if runtime.GOOS == "linux" && bar.Right > 0 {
-		rightPad = bar.Right - 2
-	}
-	row := ui.Row(c).Height(max(bar.Height, titleBarH)).Padding(0, rightPad, 0, bar.Left+10).AlignItems(ui.Center).
-		BorderWidth(0, 0, 1, 0).BorderColor(p.hairline()).DragWindow()
-	a.grained(row)
-	row.Children(func() {
-		ui.Row(c).Basis(0).Grow(1).MinWidth(56).Gap(2).Children(func() {
-			if hostOS != "darwin" {
-				a.iconButton(c, iconMenu, locales.Menu(), false).Menu(a.appUIMenu)
-			}
-		})
-		ui.Row(c).Width(450).MaxWidthPercent(68).Shrink(1).MinWidth(140).Gap(2).AlignItems(ui.Center).Children(func() {
-			ui.Row(c).Grow(1).MinWidth(0).Children(func() { a.commandCenter(c) })
-		})
-		ui.Row(c).Basis(0).Grow(1).MinWidth(56)
-	})
-}
-
-// commandCenter is the box in the middle of the title bar: it names the
-// document and the folder, and opens quick open.
-func (a *app) commandCenter(c *ui.Context) {
-	p := a.pal
-	b := ui.ButtonBase(c.Key("command-center")).Height(24).FillWidth().Padding(0, 10).Gap(8).
-		Radius(6).Justify(ui.Center).AlignItems(ui.Center).Border(1, p.border).Label(locales.QuickOpenLabel()).Tooltip(a.withKey(locales.QuickOpenLabel(), "go.quickOpen"))
-	b.Background(p.surface)
-	hovered := b.Hovered()
-	switch {
-	case b.Pressed():
-		b.Background(p.surfacePressed)
-	case hovered:
-		b.Background(p.surfaceHover).Border(1, mix(p.border, p.muted, 0.3))
-	}
-	b.Transition(hoverFade)
-	room := b.Bounds().W - 2*10 - 12 - 2*8 // its padding, the icon and the gaps
-	b.Children(func() {
-		col := p.faint
-		if hovered {
-			col = p.muted
-		}
-		ui.Icon(c, iconSearch).FontSize(12).TextColor(col)
-		name, folder := "", ""
-		if t := a.activeTab(); t != nil {
-			name = t.name()
-			if t.ed != nil && t.ed.dirty() {
-				name = "● " + name
-			}
-		}
-		if a.root != "" {
-			folder = filepath.Base(a.root)
-			if label, ok := folderTargetLabel(a.root); ok {
-				folder = filepath.Base(hostPath(a.root)) + " [" + label + "]"
-			}
-		}
-		var nameW float32
-		if name != "" {
-			nameW, _ = c.MeasureText(0, ui.Span{Text: name, Size: 12, Weight: 550})
-		}
-		if name != "" && folder != "" && room > 0 {
-			// The folder goes before the name is cut short.
-			folderW, _ := c.MeasureText(0, ui.Span{Text: folder, Size: 12})
-			if nameW+8+folderW > room {
-				folder = ""
-			}
-		}
-		switch {
-		case name != "" && a.root != "":
-			// A short name, as a terminal's "zsh", keeps its own width
-			// rather than a gap after it.
-			ui.Text(c, name).FontSize(12).FontWeight(550).TextColor(p.text).SingleLine().Shrink(1).MinWidth(min(32, nameW)).
-				ContentTransition(ui.ContentTransition{})
-			if folder == "" {
-				break
-			}
-			ui.Text(c, folder).FontSize(12).TextColor(p.faint).SingleLine().Shrink(1).MinWidth(24)
-		case name != "" || folder != "":
-			ui.Text(c, name+folder).FontSize(12).FontWeight(500).TextColor(p.muted).SingleLine().Shrink(1)
-		default:
-			ui.Text(c, "Tea").FontSize(12).FontWeight(500).TextColor(p.muted).SingleLine()
-		}
-	})
-	if b.Clicked() {
-		a.openQuick("")
-	}
+func (a *app) appMenuButton(c *ui.Context) {
+	a.iconButton(c.Key("app-menu"), iconMenu, locales.Menu(), false).Menu(a.appUIMenu)
 }
 
 // iconButton is a small square button showing an icon, its tooltip the
@@ -690,7 +604,7 @@ func (a *app) tileView(c *ui.Context, g *tile, key *ui.Context) {
 // or the terminal of the tab shown, or the welcome page.
 func (a *app) columnView(c *ui.Context, col *column) {
 	if len(col.tabs) == 0 {
-		if col.locked {
+		if col.locked || a.menuInTabStrip(col) || col == a.windowControlsColumn() {
 			a.tabStrip(c, col)
 		}
 		// It takes the keyboard, as a new empty column does, for what
@@ -1292,7 +1206,7 @@ func (a *app) statusFit(c *ui.Context, width float32) statusVisibility {
 		return w
 	}
 	var v statusVisibility
-	used := float32(2*6) + 4*(measure("", true)-5)
+	used := float32(2*6) + 5*(measure("", true)-5)
 	type part struct {
 		on *bool
 		w  float32
@@ -1628,9 +1542,7 @@ func (a *app) statusBar(c *ui.Context) {
 			item("chord", locales.ChordWaiting(strings.Join(chordCaps(a.chord), " ")), "", iconKeyboard, nil)
 		}
 
-		toggle("terminal-toggle", a.withKey(locales.CmdViewTerminal(), "view.terminal"), iconTerminal, a.window.PanelOpen, a.togglePanel)
-		toggle("ai-chat-toggle", a.withKey(locales.CmdViewAIChat(), "view.aichat"), iconSparkles, a.window.AIPanelOpen, a.toggleAIChat)
-		toggle("debug-toggle", "Debugger", iconBug, a.debug.open && !a.window.AIPanelOpen, a.toggleDebugger)
+		item("quick-open", "", a.withKey(locales.QuickOpenLabel(), "go.quickOpen"), iconSearch, func() { a.openQuick("") })
 		if a.indexRead.Running() {
 			ui.Row(c.Key("status:indexing")).Height(statusBarH).Padding(0, 6).Gap(5).AlignItems(ui.Center).
 				Transition(revealFade).Children(func() {
@@ -1642,8 +1554,14 @@ func (a *app) statusBar(c *ui.Context) {
 		a.pluginStatusItems(c, false, item, text)
 		ui.Spacer(c)
 		a.pluginStatusItems(c, true, item, text)
-		// Settings sync is last, at the right, whatever shows before it,
-		// and a new version of Mayoi before it.
+		// The panel controls stay at the far right, including when a viewer,
+		// diff or terminal returns before the editor's status items.
+		defer func() {
+			toggle("terminal-toggle", a.withKey(locales.CmdViewTerminal(), "view.terminal"), iconTerminal, a.window.PanelOpen, a.togglePanel)
+			toggle("ai-chat-toggle", a.withKey(locales.CmdViewAIChat(), "view.aichat"), iconSparkles, a.window.AIPanelOpen, a.toggleAIChat)
+			toggle("debug-toggle", "Debugger", iconBug, a.debug.open && !a.window.AIPanelOpen, a.toggleDebugger)
+		}()
+		// Update and settings sync appear before the fixed right-hand controls.
 		defer a.syncStatus(c)
 		if v := a.host.update(); v != "" {
 			defer item("update", v, locales.UpdateAvailable(v), iconUpdate, a.host.installUpdate)

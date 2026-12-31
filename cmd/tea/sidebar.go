@@ -35,7 +35,10 @@ func (a *app) sidebar(c *ui.Context) {
 	ghSwitch := a.root != "" && (github || a.hasGitHub())
 	pluginView := a.root != "" && a.pluginSidebarView() != ""
 	sb.Children(func() {
-		ui.Row(c).Height(34).Padding(0, 6, 0, 8).Gap(2).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Height(34).Padding(0, 6, 0, 8).Gap(2).AlignItems(ui.Center).DragWindow().Children(func() {
+			if hostOS != "darwin" {
+				a.appMenuButton(c)
+			}
 			if a.root != "" {
 				a.sidebarSwitch(c, iconFiles, a.withKey(locales.SidebarExplorer(), "view.explorer"), !scm && !search && !sessions && !github && !pluginView, 0, a.showExplorer)
 				a.sidebarSwitch(c, iconSearch, a.withKey(locales.SidebarSearch(), "edit.findInFiles"), search, 0, func() { a.showSearch(false) })
@@ -76,6 +79,9 @@ func (a *app) sidebar(c *ui.Context) {
 			// The switches, the gaps, the paddings and the actions' buttons
 			// take the rest of the row.
 			room := a.window.SidebarWidth - 1 - 14 - 6 - float32(actions)*28
+			if hostOS != "darwin" {
+				room -= 28
+			}
 			if a.root != "" {
 				n := float32(3 + len(pluginSlots()))
 				if a.hasSessions() {

@@ -82,12 +82,12 @@ func (m *mayoi) newFrame(h *desktop) *frame {
 	}
 	opts := mygo.WindowOptions{
 		Title: "Tea", Width: 1280, Height: 820, MinWidth: 640, MinHeight: 420,
-		StateKey:             key,
-		TitleBarStyle:        mygo.TitleBarHidden,
-		TitleBarHeight:       titleBarH,
-		TrafficLightPosition: &mygo.Point{X: 14, Y: 10},
-		BackgroundColor:      "#131317",
-		Content:              ui.View(f.view),
+		StateKey:          key,
+		TitleBarStyle:     mygo.TitleBarHidden,
+		TitleBarHeight:    tabStripH,
+		HideWindowButtons: true,
+		BackgroundColor:   "#131317",
+		Content:           ui.View(f.view),
 	}
 	if len(m.wins) > 0 && m.wins[0].f != nil {
 		// Below and right of the window in front, unless the frame of
