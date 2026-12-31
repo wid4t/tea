@@ -5,31 +5,15 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
-- The AI Chat toggle has a smaller icon with more space around it.
-- AI Chat remembers the independently resizable session pane width.
+## 0.1.5
 
-- AI Chat uses a history icon for the session toggle.
-- AI Chat offers one confirmed delete action for a closed local session and its agent session when supported, without showing a success message. Unsupported agents retain their sessions; uncertain agent deletion outcomes retain the local session.
-
-- AI Chat can close idle sessions without deleting them.
-
-- AI Chat uses a plus icon to create sessions.
-- AI Chat lists local sessions by creation time, newest first, instead of last update. Older sessions use their last update time as an estimate.
-
-- AI Chat waits for active sessions and queued updates before closing a workspace or window.
-
-- AI Chat reports background save errors and prevents switching to sessions outside the workspace.
-
-- AI Chat saves background sessions on quit and stops all sessions when closing a workspace or project.
-
-- AI Chat shows activity and pending permission indicators beside runtime sessions.
-- AI Chat highlights the selected session in the session pane.
-- AI Chat restores the last active local session per workspace, switches between active sessions, and starts new sessions while other sessions run, preserving drafts per session.
-- AI Chat keeps session order stable when opening, selecting, or closing unchanged sessions.
-- AI Chat resumes successfully loaded sessions with saved transcripts, warning when replay differs or cannot be verified and when prompt delivery is unconfirmed. Failed loads and incomplete branches remain read-only.
-- AI Chat keeps sessions active when the panel is hidden, offers a new chat from archives, and lets you recover or discard conflicting local snapshots.
+- AI Chat saves session history locally and groups workspace sessions by provider in a resizable pane, ordered by creation time. Older sessions use their last update time as an estimate.
+- AI Chat restores the last active session per workspace and lets you switch sessions or start a new one while others run, preserving drafts. Activity, permission requests, and the selected session are indicated in the session pane.
+- AI Chat resumes sessions using their saved transcripts when the agent loads them, warning when replay differs or prompt delivery is uncertain. Failed loads and incomplete branches remain read-only.
+- AI Chat keeps sessions active when the panel is hidden, reports background save errors, and lets you recover or discard conflicting snapshots. Closing a workspace or window waits for active sessions and queued updates.
+- AI Chat lets you close idle sessions or delete a closed local session and its agent session when supported. If agent deletion is unsupported or its outcome is uncertain, Tea explains what was retained.
 - AI Chat hides agent error details when loading or listing sessions to avoid exposing provider secrets.
-- AI Chat saves local session snapshots and lists them by provider for the current workspace. Sessions can be resumed when supported by the agent, or viewed as read-only archives.
+- AI Chat uses plus and history icons for session controls, and its title-bar toggle has a smaller icon with more surrounding space.
 - The title bar is shorter, leaving more room for the editor.
 - Inline Git blame appears faster when moving between lines after the file's blame loads.
 
