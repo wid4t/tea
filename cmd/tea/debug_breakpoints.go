@@ -221,6 +221,25 @@ func (a *app) SetBreakpointEnabled(path string, line int, enabled bool) bool {
 	return true
 }
 
+// ClearBreakpoints removes all locations without changing the global enabled state.
+func (a *app) ClearBreakpoints() {
+	debugBreakpoints.Lock()
+	state := debugBreakpoints.apps[a]
+	if state == nil || len(state.points) == 0 {
+		debugBreakpoints.Unlock()
+		return
+	}
+	state.points = nil
+	snapshot, hook := state.snapshotLocked(), state.onChange
+	pruneBreakpointStateLocked(a, state)
+	debugBreakpoints.Unlock()
+	a.invalidate()
+	if hook != nil {
+		hook(snapshot)
+	}
+	a.persistBreakpoints()
+}
+
 // SetBreakpointsDisabled changes this app's global enabled state without removing locations.
 func (a *app) SetBreakpointsDisabled(disabled bool) {
 	debugBreakpoints.Lock()

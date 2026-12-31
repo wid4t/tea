@@ -15,6 +15,7 @@ var (
 	debugStepOverIcon = lucide(`<path d="M4 9a8 8 0 0 1 14-3l2 2"/><path d="M20 3v5h-5"/><path d="M4 16h16"/><path d="m16 12 4 4-4 4"/>`)
 	debugStepInIcon   = lucide(`<path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M5 20h14"/>`)
 	debugStepOutIcon  = lucide(`<path d="M12 17V5"/><path d="m8 9 4-4 4 4"/><path d="M5 20h14"/>`)
+	debugDisableIcon  = lucide(`<circle cx="12" cy="12" r="10"/><path d="m5 5 14 14"/>`)
 )
 
 func (a *app) debugView(c *ui.Context) {
@@ -125,8 +126,15 @@ func (a *app) debugView(c *ui.Context) {
 				if snapshot.Disabled {
 					label = "Enable all breakpoints"
 				}
-				if a.iconToggleButton(c.Key("debug-breakpoints-toggle"), iconBug, label, snapshot.Disabled).Clicked() {
+				if a.iconToggleButton(c.Key("debug-breakpoints-toggle"), debugDisableIcon, label, snapshot.Disabled).Disabled(len(snapshot.Breakpoints) == 0).Clicked() {
 					a.SetBreakpointsDisabled(!snapshot.Disabled)
+				}
+				if a.iconButton(c.Key("debug-breakpoints-clear"), iconTrash, "Delete all breakpoints", false).Disabled(len(snapshot.Breakpoints) == 0).Clicked() {
+					a.present(&confirm{
+						title: "Delete all breakpoints?", message: "This removes all breakpoints. This cannot be undone.",
+						ok: "Yes", danger: true, centered: true,
+						run: a.ClearBreakpoints,
+					})
 				}
 				if d.session != nil && !d.starting {
 					if a.iconButton(c.Key("debug-sync"), iconRefresh, "Sync breakpoints", false).Clicked() {
@@ -155,22 +163,22 @@ func (a *app) debugView(c *ui.Context) {
 					for i, bp := range snapshot.Breakpoints {
 						bp := bp
 						label := fmt.Sprintf("%s:%d", bp.Path, bp.Line)
-						active := !snapshot.Disabled && bp.Enabled
+						checked := bp.Enabled
 						ui.Row(c.Key(fmt.Sprintf("debug-breakpoint-%d", i))).FillWidth().Justify(ui.Start).AlignItems(ui.Center).Gap(2).Children(func() {
 							check := ui.ButtonBase(c.Key(fmt.Sprintf("debug-breakpoint-%d-check", i))).Size(20, 20).Padding(2).
 								AlignItems(ui.Center).Justify(ui.Center).Radius(4).Role(ui.RoleCheckBox).
-								Label("Enable " + label).Checked(active).Disabled(snapshot.Disabled)
+								Label("Enable " + label).Checked(checked).Disabled(snapshot.Disabled)
 							if check.Hovered() && !snapshot.Disabled {
 								check.Background(p.hover)
 							}
 							check.Children(func() {
 								box := ui.Box(c).Size(12, 12).Radius(3).BorderWidth(1, 1, 1, 1).BorderColor(p.muted).
 									Justify(ui.Center).AlignItems(ui.Center).Shrink(0)
-								if active {
+								if checked {
 									box.Background(p.fill).BorderColor(p.fill)
 								}
 								box.Children(func() {
-									if active {
+									if checked {
 										ui.Icon(c, iconCheck).FontSize(10).TextColor(p.fillText)
 									}
 								})

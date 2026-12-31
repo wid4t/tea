@@ -5,7 +5,10 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
-- Toggle icons highlight when the sidebar, terminal, AI Chat, sessions, or debugger panel is open, or all breakpoints are disabled.
+- The debugger uses a prohibition icon to disable all breakpoints; the highlighted state means disabled, while each checkbox keeps its previous state.
+- Editor line numbers align left and sit closer to breakpoint markers.
+- The debugger offers a delete-all-breakpoints button beside Disable All, with a centered Yes or Cancel confirmation.
+- Toggle icons highlight when their panel is open or all breakpoints are disabled.
 
 ## 0.1.6
 

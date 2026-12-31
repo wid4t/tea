@@ -1038,7 +1038,7 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 			_, numH := pt.MeasureText(0, ui.Span{Text: "0", Font: family, Size: size})
 			number := func(i int, y float32, col ui.Color) {
 				label := strconv.Itoa(i + 1)
-				pt.RichText(x+gutterW-14-foldColW-float32(len(label))*charW, y+(lineH-numH)/2, 0,
+				pt.RichText(x+a.breakpointColumnX()+breakpointColW+2, y+(lineH-numH)/2, 0,
 					ui.Span{Text: label, Font: family, Size: size, Color: col})
 			}
 
