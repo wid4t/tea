@@ -5,6 +5,8 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The status bar shows an icon instead of text for the terminal toggle.
+
 - The Explorer no longer shows stray file rows when collapsed above the Outline.
 
 - AI Chat centers the delete session confirmation and the dialog shown when an open or active session cannot be deleted.

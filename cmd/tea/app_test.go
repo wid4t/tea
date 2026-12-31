@@ -1248,6 +1248,9 @@ func TestTerminalPanelAtASide(t *testing.T) {
 	chatBtn := a.withKey("Toggle AI Chat", "view.aichat")
 	checkButtons := func() {
 		term, chat := at(termBtn), at(chatBtn)
+		if term.W > 30 {
+			t.Errorf("terminal toggle should show only an icon: %v", term)
+		}
 		if term.Y <= chat.Y {
 			t.Errorf("terminal should be in the status bar: terminal %v, AI chat %v", term, chat)
 		}

@@ -1281,7 +1281,7 @@ func (a *app) statusFit(c *ui.Context, width float32) statusVisibility {
 		return w
 	}
 	var v statusVisibility
-	used := float32(2*6) + measure("Terminal", false)
+	used := float32(2*6) + measure("", true) - 5
 	type part struct {
 		on *bool
 		w  float32
@@ -1516,7 +1516,9 @@ func (a *app) statusBar(c *ui.Context) {
 				if icon != nil {
 					ui.Icon(c, icon).FontSize(12).TextColor(p.statusFg)
 				}
-				text(label)
+				if label != "" {
+					text(label)
+				}
 			})
 			if b.Clicked() {
 				fn()
@@ -1588,7 +1590,7 @@ func (a *app) statusBar(c *ui.Context) {
 			item("chord", locales.ChordWaiting(strings.Join(chordCaps(a.chord), " ")), "", iconKeyboard, nil)
 		}
 
-		item("terminal-toggle", "Terminal", a.withKey(locales.CmdViewTerminal(), "view.terminal"), nil, a.togglePanel)
+		item("terminal-toggle", "", a.withKey(locales.CmdViewTerminal(), "view.terminal"), iconTerminal, a.togglePanel)
 		if a.indexRead.Running() {
 			ui.Row(c.Key("status:indexing")).Height(statusBarH).Padding(0, 6).Gap(5).AlignItems(ui.Center).
 				Transition(revealFade).Children(func() {
