@@ -114,11 +114,7 @@ func aiChatNormalizeTimelineIDs(messages []aiChatMessage, session string) {
 	}
 }
 
-// scheduleLocalAIChat coalesces streaming updates before copying the transcript.
-func (a *app) scheduleLocalAIChat() {
-	a.scheduleLocalAIChatFor(a.aiChatState)
-}
-
+// scheduleLocalAIChatFor coalesces streaming updates before copying the transcript.
 func (a *app) scheduleLocalAIChatFor(chat *aiChat) {
 	if chat.localID == "" || chat.archive || chat.snapshotScheduled {
 		return

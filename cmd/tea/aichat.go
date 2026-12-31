@@ -26,41 +26,40 @@ import (
 // aiChat is the state of the AI Chat pane: the ACP client, the session,
 // and the messages shown.
 type aiChat struct {
-	mu                   sync.Mutex
-	closing              bool
-	queuedUpdates        int
-	client               *acp.Client
-	session              string
-	localID              string
-	localRevision        int64
-	localCwd             string
-	storeError           string
-	writeError           string
-	quitSaveError        string
-	archiveStatus        string
-	archive              bool
-	localSessions        []chatstore.Session
-	localBranchStatus    map[string]string
-	localWriter          *aiChatLocalWriter
-	snapshotScheduled    bool
-	snapshotEpoch        uint64
-	gen                  uint64
-	config               aiChatConfig
-	provider             string
-	messages             []aiChatMessage
-	rawUpdates           []aiChatStoredUpdate
-	failedBranch         []aiChatMessage
-	branch               *aiChatBranch
-	contextLost          bool
-	messagesScroll       ui.ScrollState
-	sessionsOpen         bool
-	sessionsLoading      bool
-	sessionsLoaded       bool
-	sessionsError        string
-	sessions             []sdk.SessionInfo
-	sessionsScroll       ui.ScrollState
-	otherSessions        map[string]aiChatProviderSessions
-	sessionsScanCancel   context.CancelFunc
+	mu                sync.Mutex
+	closing           bool
+	queuedUpdates     int
+	client            *acp.Client
+	session           string
+	localID           string
+	localRevision     int64
+	localCwd          string
+	storeError        string
+	writeError        string
+	quitSaveError     string
+	archiveStatus     string
+	archive           bool
+	localSessions     []chatstore.Session
+	localBranchStatus map[string]string
+	localWriter       *aiChatLocalWriter
+	snapshotScheduled bool
+	snapshotEpoch     uint64
+	gen               uint64
+	config            aiChatConfig
+	provider          string
+	messages          []aiChatMessage
+	rawUpdates        []aiChatStoredUpdate
+	failedBranch      []aiChatMessage
+	branch            *aiChatBranch
+	contextLost       bool
+	messagesScroll    ui.ScrollState
+	sessionsOpen      bool
+
+	sessionsLoaded bool
+	sessionsError  string
+
+	sessionsScroll ui.ScrollState
+
 	sessionLoadCancel    context.CancelFunc
 	sessionLoadWorkspace string
 	sessionLoadPrevious  *aiChat
@@ -1096,13 +1095,7 @@ func (a *app) closeAIChatFor(chat *aiChat) {
 	chat.attempted = false
 	chat.warning = ""
 	chat.pending = nil
-	if chat.sessionsScanCancel != nil {
-		chat.sessionsScanCancel()
-		chat.sessionsScanCancel = nil
-	}
-	chat.otherSessions = nil
-	chat.sessions = nil
-	chat.sessionsLoading = false
+
 	chat.sessionsLoaded = false
 	chat.sessionsError = ""
 	chat.picker.open = false
@@ -1230,10 +1223,6 @@ func aiChatPromptStatusText(status string) string {
 	default:
 		return "Prompt status unknown"
 	}
-}
-
-func (a *app) archiveUncertainAIChat(index int, status, reason string) {
-	a.archiveUncertainAIChatFor(a.aiChatState, index, status, reason)
 }
 
 func (a *app) archiveUncertainAIChatFor(chat *aiChat, index int, status, reason string) {
@@ -1438,11 +1427,7 @@ func (a *app) saveAIChatEdit() {
 	}()
 }
 
-// rollbackAIChatBranch preserves streamed output separately from the restored history.
-func (a *app) rollbackAIChatBranch(restoreSession bool, reason ...string) {
-	a.rollbackAIChatBranchFor(a.aiChatState, restoreSession, reason...)
-}
-
+// rollbackAIChatBranchFor preserves streamed output separately from the restored history.
 func (a *app) rollbackAIChatBranchFor(chat *aiChat, restoreSession bool, reason ...string) {
 	branch := chat.branch
 	if branch == nil {
@@ -1512,10 +1497,6 @@ func (a *app) cancelAIChat() {
 	}()
 }
 
-func (a *app) postAIChat(gen uint64, fn func()) {
-	a.postAIChatFor(a.aiChatState, gen, fn)
-}
-
 func (a *app) postAIChatFor(chat *aiChat, gen uint64, fn func()) {
 	a.post(func() {
 		chat.mu.Lock()
@@ -1527,21 +1508,13 @@ func (a *app) postAIChatFor(chat *aiChat, gen uint64, fn func()) {
 	})
 }
 
-func (a *app) aiChatSessionIs(sid string) bool {
-	return a.aiChatSessionIsFor(a.aiChatState, sid)
-}
-
 func (a *app) aiChatSessionIsFor(chat *aiChat, sid string) bool {
 	chat.mu.Lock()
 	defer chat.mu.Unlock()
 	return chat.session == sid
 }
 
-// aiChatError sets an error and ends the current turn.
-func (a *app) aiChatError(msg string) {
-	a.aiChatErrorFor(a.aiChatState, msg)
-}
-
+// aiChatErrorFor sets an error and ends the current turn.
 func (a *app) aiChatErrorFor(chat *aiChat, msg string) {
 	a.cancelAIChatPermissionsFor(chat)
 	chat.err = msg
@@ -1552,11 +1525,7 @@ func (a *app) aiChatErrorFor(chat *aiChat, msg string) {
 	a.saveLocalAIChatFor(chat)
 }
 
-// aiChatDone ends the current turn.
-func (a *app) aiChatDone() {
-	a.aiChatDoneFor(a.aiChatState)
-}
-
+// aiChatDoneFor ends the current turn.
 func (a *app) aiChatDoneFor(chat *aiChat) {
 	a.cancelAIChatPermissionsFor(chat)
 	chat.sending = false
@@ -1875,11 +1844,7 @@ func aiChatSetInitialOptions(ctx context.Context, client aiChatOptionsClient, si
 	return "", nil
 }
 
-// ensureAIAgent starts the ACP client and session if they are not running.
-func (a *app) ensureAIAgent(gen uint64, config aiChatConfig, writer *aiChatLocalWriter) (*acp.Client, string, error) {
-	return a.ensureAIAgentFor(a.aiChatState, gen, config, writer)
-}
-
+// ensureAIAgentFor starts the ACP client and session if they are not running.
 func (a *app) ensureAIAgentFor(chat *aiChat, gen uint64, config aiChatConfig, writer *aiChatLocalWriter) (*acp.Client, string, error) {
 	chat.mu.Lock()
 	if chat.gen != gen {
