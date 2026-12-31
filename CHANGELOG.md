@@ -5,6 +5,13 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI Chat highlights the selected session in the session pane.
+- AI Chat restores the last active local session for each workspace, and offers a New Session button with draft-discard confirmation.
+- AI Chat keeps session order stable when opening, selecting, or closing unchanged sessions.
+- AI Chat marks unconfirmed prompts, resumes sessions whose replay matches saved text, and keeps unverified sessions read-only.
+- AI Chat keeps sessions active when the panel is hidden, offers a new chat from archives, and lets you recover or discard conflicting local snapshots.
+- AI Chat hides agent error details when loading or listing sessions to avoid exposing provider secrets.
+- AI Chat saves local session snapshots and lists them by provider for the current workspace. Sessions can be resumed when supported by the agent, or viewed as read-only archives.
 - The title bar is shorter, leaving more room for the editor.
 - Inline Git blame appears faster when moving between lines after the file's blame loads.
 

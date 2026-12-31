@@ -819,6 +819,11 @@ func (a *app) loadingView(c *ui.Context, col *column, d *editor) {
 func (a *app) shutdown() {
 	a.closeCommitModels()
 	a.closeAIChat()
+	if writer := a.aiChatState.localWriter; writer != nil {
+		if writer.flush(true) {
+			a.aiChatState.localWriter = nil
+		}
+	}
 	a.closeCompletion()
 	a.closePluginWindow()
 	a.loadsClosed = true

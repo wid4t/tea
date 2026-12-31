@@ -1064,6 +1064,23 @@ func (m *mayoi) run(id string, win *mygo.Window) {
 // Asked again meanwhile, or while a window settles its changes, it
 // brings the question shown to the front.
 func (m *mayoi) beforeQuit() bool {
+	for _, w := range m.wins {
+		if w.a.aiChatState.snapshotScheduled {
+			w.a.saveLocalAIChat()
+		}
+	}
+	if !flushAIChatWriters() {
+		if len(m.wins) > 0 {
+			a := m.wins[0].a
+			a.aiChatState.quitSaveError = "AI Chat: cannot quit while local sessions remain unsaved. Fix storage and retry."
+			a.window.AIPanelOpen = true
+			a.invalidate()
+		}
+		return false
+	}
+	for _, w := range m.wins {
+		w.a.aiChatState.quitSaveError = ""
+	}
 	switch {
 	case m.life == lifeClosing:
 		return true

@@ -622,6 +622,7 @@ func (a *app) openFolder(dir string) {
 	if a.root != dir {
 		a.closeCommitModels()
 		a.closeAIChat()
+		a.resetAIChatWorkspace()
 		a.closed = nil
 	}
 	a.root = dir
@@ -685,6 +686,7 @@ func (a *app) closeFolder() {
 	a.closeAll(func() {
 		a.closeCommitModels()
 		a.closeAIChat()
+		a.resetAIChatWorkspace()
 		a.stash(ses)
 		a.window.Expanded = nil
 		a.window.AdditionalRoots, a.window.AdditionalExpanded = nil, nil

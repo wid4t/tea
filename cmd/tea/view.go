@@ -212,6 +212,9 @@ func (a *app) view(c *ui.Context) {
 			}
 			main.Children(func() { a.main(c) })
 			if w.AIPanelOpen {
+				if a.aiChatState.sessionsOpen {
+					a.aiChatSessionsView(c)
+				}
 				aiPane := ui.Column(c.Key("ai-chat")).Width(w.AIPanelWidth).Shrink(0).MinWidth(0).
 					BorderWidth(0, 0, 0, 1).BorderColor(p.seam())
 				aiPane.Children(func() {

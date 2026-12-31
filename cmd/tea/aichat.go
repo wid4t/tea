@@ -17,6 +17,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"tea/internal/acp"
+	"tea/internal/chatstore"
 	"tea/internal/linediff"
 	"tea/internal/settings"
 	"tea/locales"
@@ -25,37 +26,69 @@ import (
 // aiChat is the state of the AI Chat pane: the ACP client, the session,
 // and the messages shown.
 type aiChat struct {
-	mu              sync.Mutex
-	client          *acp.Client
-	session         string
-	gen             uint64
-	config          aiChatConfig
-	provider        string
-	messages        []aiChatMessage
-	failedBranch    []aiChatMessage
-	branch          *aiChatBranch
-	contextLost     bool
-	messagesScroll  ui.ScrollState
-	pending         map[string][]json.RawMessage
-	permissions     []*aiChatPermission
-	permissionsOpen bool
-	permissionEpoch uint64
-	input           string
-	inputSubmit     bool
-	editing         bool
-	editIndex       int
-	editText        string
-	attachments     []aiChatAttachment
-	picker          aiChatFilePicker
+	mu                 sync.Mutex
+	client             *acp.Client
+	session            string
+	localID            string
+	localRevision      int64
+	localCwd           string
+	storeError         string
+	writeError         string
+	quitSaveError      string
+	archiveStatus      string
+	archive            bool
+	localSessions      []chatstore.Session
+	localBranchStatus  map[string]string
+	localWriter        *aiChatLocalWriter
+	snapshotScheduled  bool
+	snapshotEpoch      uint64
+	gen                uint64
+	config             aiChatConfig
+	provider           string
+	messages           []aiChatMessage
+	rawUpdates         []aiChatStoredUpdate
+	failedBranch       []aiChatMessage
+	branch             *aiChatBranch
+	contextLost        bool
+	messagesScroll     ui.ScrollState
+	sessionsOpen       bool
+	sessionsLoading    bool
+	sessionsLoaded     bool
+	sessionsError      string
+	sessions           []sdk.SessionInfo
+	sessionsScroll     ui.ScrollState
+	otherSessions      map[string]aiChatProviderSessions
+	sessionsScanCancel context.CancelFunc
+	sessionLoadCancel  context.CancelFunc
+	pending            map[string][]json.RawMessage
+	permissions        []*aiChatPermission
+	permissionsOpen    bool
+	permissionEpoch    uint64
+	input              string
+	inputSubmit        bool
+	editing            bool
+	editIndex          int
+	editText           string
+	attachments        []aiChatAttachment
+	newSessionDraft    *aiChatDraft
+	picker             aiChatFilePicker
 	// sending is whether a prompt is awaiting a response.
-	sending     bool
-	turn        uint64
-	configuring bool
-	starting    bool
-	attempted   bool
+	sending         bool
+	promptPreparing bool
+	turn            uint64
+	configuring     bool
+	starting        bool
+	attempted       bool
+	restoreChecked  bool
+	restoreFailed   bool
 	// err is the last error, "" for none.
 	err     string
 	warning string
+}
+
+type aiChatDraft struct {
+	input       string
+	attachments []aiChatAttachment
 }
 
 type aiChatPermission struct {
@@ -65,10 +98,14 @@ type aiChatPermission struct {
 }
 
 type aiChatBranch struct {
-	messages []aiChatMessage
-	oldSID   string
-	index    int
-	text     string
+	messages    []aiChatMessage
+	rawUpdates  []aiChatStoredUpdate
+	oldSID      string
+	oldLocalID  string
+	oldRevision int64
+	failure     string
+	index       int
+	text        string
 }
 
 type aiChatConfig struct {
@@ -90,21 +127,22 @@ func (c aiChatConfig) equal(other aiChatConfig) bool {
 
 // aiChatMessage is one turn of the chat, as the pane shows it.
 type aiChatMessage struct {
-	role        string // "user", "assistant"
-	text        string
-	partial     bool // the assistant is still streaming
-	id          string
-	fields      map[string]json.RawMessage
-	userText    string
-	attachments []aiChatAttachment
+	role         string // "user", "assistant"
+	text         string
+	partial      bool // the assistant is still streaming
+	id           string
+	fields       map[string]json.RawMessage
+	userText     string
+	attachments  []aiChatAttachment
+	promptBlocks []acp.Content
+	nonText      bool
+	promptStatus string
 }
 
 // toggleAIChat opens or closes the AI Chat pane.
 func (a *app) toggleAIChat() {
 	a.window.AIPanelOpen = !a.window.AIPanelOpen
-	if !a.window.AIPanelOpen {
-		a.closeAIChat()
-	} else if a.window.AIPanelWidth == 0 {
+	if a.window.AIPanelOpen && a.window.AIPanelWidth == 0 {
 		a.window.AIPanelWidth = settings.DefaultLayout.AIPanelWidth
 	}
 	a.settings.Changed()
@@ -116,7 +154,7 @@ func (a *app) toggleAIChat() {
 func (a *app) aiChatView(c *ui.Context) {
 	p := a.pal
 	chat := &a.aiChatState
-	a.startAIChat()
+	a.restoreOrStartAIChat()
 	ui.Column(c.Key("ai-chat-col")).Fill().Background(p.chrome).Children(func() {
 		// Header
 		ui.Row(c).Height(28).Padding(0, 10, 0, 12).Gap(6).AlignItems(ui.Center).
@@ -124,19 +162,62 @@ func (a *app) aiChatView(c *ui.Context) {
 			ui.Icon(c, iconSparkles).FontSize(14).TextColor(p.accent)
 			ui.Text(c, p.title("AI Chat")).FontSize(12).FontWeight(700).LetterSpacing(0.4).
 				TextColor(p.text).SingleLine().Grow(1)
+			newSession := ui.ButtonBase(c.Key("ai-chat-new-session")).Label("New Session").Padding(2, 6).Radius(4).
+				Disabled(chat.starting || chat.sending || chat.promptPreparing || chat.configuring || chat.editing)
+			newSession.Children(func() { ui.Text(c, "New Session").FontSize(11).TextColor(p.text) })
+			if newSession.Clicked() {
+				a.newAIChatSession()
+			}
+			if a.iconButton(c.Key("ai-chat-sessions-toggle"), iconSidebar, "Toggle sessions", chat.sessionsOpen).Clicked() {
+				chat.sessionsOpen = !chat.sessionsOpen
+				if chat.sessionsOpen {
+					chat.sessionsLoaded = false
+				}
+				a.invalidate()
+			}
 			if a.iconButton(c, iconX, locales.CloseEsc(), false).Clicked() {
 				a.toggleAIChat()
 			}
 		})
 		if chat.err != "" {
 			ui.Text(c, chat.err).FontSize(11).TextColor(p.danger).Padding(6, 12)
-			if !chat.starting && !chat.sending && !chat.configuring && !chat.editing && ui.ButtonBase(c.Key("ai-chat-retry")).Label("Retry").Clicked() {
+			if !chat.archive && !chat.starting && !chat.sending && !chat.configuring && !chat.editing && ui.ButtonBase(c.Key("ai-chat-retry")).Label("Retry").Clicked() {
 				a.closeAIChat()
-				a.startAIChat()
+				if chat.restoreFailed {
+					chat.restoreChecked = false
+					a.restoreOrStartAIChat()
+				} else {
+					a.startAIChat()
+				}
+			}
+		}
+		if chat.storeError != "" {
+			ui.Text(c, chat.storeError).FontSize(11).TextColor(p.danger).Padding(6, 12)
+		}
+		if chat.writeError != "" {
+			ui.Text(c, chat.writeError).FontSize(11).TextColor(p.danger).Padding(6, 12)
+		}
+		if chat.quitSaveError != "" {
+			ui.Text(c, chat.quitSaveError).FontSize(11).TextColor(p.danger).Padding(6, 12)
+		}
+		a.aiChatConflictsView(c)
+		if chat.archive {
+			message := "Archived session (read-only): agent session could not be loaded."
+			if chat.archiveStatus != "" {
+				message = "Archived session (read-only): " + chat.archiveStatus + "."
+			}
+			ui.Text(c, message).FontSize(11).TextColor(p.danger).Padding(6, 12)
+			button := ui.ButtonBase(c.Key("ai-chat-new-from-archive")).Label("New chat").Padding(4, 8).Background(p.fill).Radius(6)
+			button.Children(func() { ui.Text(c, "New chat").FontSize(11).TextColor(p.fillText) })
+			if button.Clicked() {
+				a.newAIChatFromArchive()
 			}
 		}
 		if chat.warning != "" {
 			ui.Text(c, chat.warning).FontSize(11).TextColor(p.danger).Padding(6, 12)
+		}
+		if chat.promptPreparing {
+			ui.Text(c, "Saving prompt before sending…").FontSize(11).TextColor(p.muted).Padding(4, 12)
 		}
 		if chat.contextLost {
 			ui.Text(c, "AI Chat: previous session closed. Edit and send a message to rebuild conversation context before continuing.").FontSize(11).TextColor(p.danger).Padding(6, 12)
@@ -172,56 +253,58 @@ func (a *app) aiChatView(c *ui.Context) {
 				FontSize(11).TextColor(p.muted).Padding(4, 12)
 		}
 		// Input
-		ui.Column(c.Key("ai-chat-input-row")).Gap(6).
-			Background(p.editor).Border(1, p.border).Children(func() {
-			var chatInput ui.Element
-			ui.Column(c).MinHeight(72).FillWidth().Children(func() {
-				in := a.textKeys(ui.TextAreaBase(c.Key("ai-chat-input"), &chat.input)).
-					FillWidth().Lines(3, 8).MinHeight(72).Padding(8).FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder()).
-					OnTextKey(func(k ui.TextKey) bool {
-						if k.Key == ui.KeyEnter && k.Mods == 0 {
-							chat.input = k.Text()
-							chat.inputSubmit = true
-							a.invalidate()
-							return true
+		if !chat.archive {
+			ui.Column(c.Key("ai-chat-input-row")).Gap(6).
+				Background(p.editor).Border(1, p.border).Children(func() {
+				var chatInput ui.Element
+				ui.Column(c).MinHeight(72).FillWidth().Children(func() {
+					in := a.textKeys(ui.TextAreaBase(c.Key("ai-chat-input"), &chat.input)).
+						FillWidth().Lines(3, 8).MinHeight(72).Padding(8).FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder()).
+						OnTextKey(func(k ui.TextKey) bool {
+							if k.Key == ui.KeyEnter && k.Mods == 0 {
+								chat.input = k.Text()
+								chat.inputSubmit = true
+								a.invalidate()
+								return true
+							}
+							return false
+						})
+					chatInput = in
+					a.aiChatFileInput(in)
+				})
+				a.aiChatAttachmentsView(c)
+				a.aiChatFilePickerView(c, chatInput)
+				ui.Row(c.Key("ai-chat-toolbar")).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+					a.aiChatProviderView(c)
+					if chat.starting || chat.configuring {
+						ui.Spinner(c.Key("ai-chat-config-loading")).Size(11, 11).TextColor(p.muted).Label("Loading model and thinking options")
+						ui.Text(c, "Loading options…").FontSize(11).TextColor(p.muted).SingleLine().Shrink(1)
+					} else {
+						a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryModel)
+						a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryMode)
+					}
+					ui.Spacer(c)
+					if !chat.starting && !chat.configuring {
+						a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryThoughtLevel)
+					}
+					if chat.sending {
+						btn := ui.ButtonBase(c.Key("ai-chat-send")).Size(28, 28).
+							AlignItems(ui.Center).Justify(ui.Center).Label("Cancel").Disabled(chat.promptPreparing)
+						btn.Background(p.fill).TextColor(p.fillText).Radius(6)
+						if btn.Hovered() {
+							btn.Background(p.fillHover)
 						}
-						return false
-					})
-				chatInput = in
-				a.aiChatFileInput(in)
+						if btn.Pressed() {
+							btn.Background(p.fillPressed)
+						}
+						btn.Children(func() { ui.Icon(c, iconStopSquare).FontSize(15).TextColor(p.fillText) })
+						if btn.Clicked() {
+							a.cancelAIChat()
+						}
+					}
+				})
 			})
-			a.aiChatAttachmentsView(c)
-			a.aiChatFilePickerView(c, chatInput)
-			ui.Row(c.Key("ai-chat-toolbar")).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-				a.aiChatProviderView(c)
-				if chat.starting || chat.configuring {
-					ui.Spinner(c.Key("ai-chat-config-loading")).Size(11, 11).TextColor(p.muted).Label("Loading model and thinking options")
-					ui.Text(c, "Loading options…").FontSize(11).TextColor(p.muted).SingleLine().Shrink(1)
-				} else {
-					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryModel)
-					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryMode)
-				}
-				ui.Spacer(c)
-				if !chat.starting && !chat.configuring {
-					a.aiChatConfigView(c, sdk.SessionConfigOptionCategoryThoughtLevel)
-				}
-				if chat.sending {
-					btn := ui.ButtonBase(c.Key("ai-chat-send")).Size(28, 28).
-						AlignItems(ui.Center).Justify(ui.Center).Label("Cancel")
-					btn.Background(p.fill).TextColor(p.fillText).Radius(6)
-					if btn.Hovered() {
-						btn.Background(p.fillHover)
-					}
-					if btn.Pressed() {
-						btn.Background(p.fillPressed)
-					}
-					btn.Children(func() { ui.Icon(c, iconStopSquare).FontSize(15).TextColor(p.fillText) })
-					if btn.Clicked() {
-						a.cancelAIChat()
-					}
-				}
-			})
-		})
+		}
 	})
 }
 
@@ -581,8 +664,11 @@ func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
 		if m.role != "assistant" {
 			col = p.muted
 		}
+		if m.role == "user" && m.promptStatus != "" && m.promptStatus != "completed" {
+			text += "\n[" + aiChatPromptStatusText(m.promptStatus) + "]"
+		}
 		ui.Text(c, text).FontSize(13).TextColor(col).Grow(1)
-		if i >= 0 && m.role == "user" && !a.aiChatState.editing && !a.aiChatState.sending && !a.aiChatState.starting && !a.aiChatState.configuring {
+		if i >= 0 && m.role == "user" && !a.aiChatState.archive && !a.aiChatState.editing && !a.aiChatState.sending && !a.aiChatState.starting && !a.aiChatState.configuring {
 			if a.iconButtonOf(c, "Edit message", false, func(col ui.Color) { ui.Icon(c, iconPencil).FontSize(11).TextColor(col) }).Clicked() {
 				a.aiChatState.editing = true
 				a.aiChatState.editIndex = i
@@ -948,23 +1034,44 @@ func (a *app) aiChatProviderView(c *ui.Context) {
 // closeAIChat invalidates pending callbacks and stops the subprocess, including startup.
 func (a *app) closeAIChat() {
 	chat := &a.aiChatState
+	if chat.snapshotScheduled {
+		a.saveLocalAIChat()
+	}
 	a.cancelAIChatPermissions()
 	if chat.branch != nil {
-		a.rollbackAIChatBranch(false)
+		a.rollbackAIChatBranch(false, "interrupted")
 		chat.contextLost = true
 	} else if chat.starting && chat.editing {
 		chat.contextLost = true
+	}
+	if chat.sessionLoadCancel != nil {
+		chat.sessionLoadCancel()
+		chat.sessionLoadCancel = nil
 	}
 	chat.mu.Lock()
 	chat.gen++
 	client := chat.client
 	chat.client, chat.session = nil, ""
 	chat.mu.Unlock()
+	if !chat.archive {
+		chat.localID = ""
+		chat.localCwd = ""
+	}
 	chat.configuring = false
+	chat.promptPreparing = false
 	chat.starting = false
 	chat.attempted = false
 	chat.warning = ""
 	chat.pending = nil
+	if chat.sessionsScanCancel != nil {
+		chat.sessionsScanCancel()
+		chat.sessionsScanCancel = nil
+	}
+	chat.otherSessions = nil
+	chat.sessions = nil
+	chat.sessionsLoading = false
+	chat.sessionsLoaded = false
+	chat.sessionsError = ""
 	chat.picker.open = false
 	if client != nil {
 		go client.Close()
@@ -980,8 +1087,12 @@ func (a *app) closeAIChat() {
 func (a *app) checkAIChatConfig() {
 	chat := &a.aiChatState
 	chat.mu.Lock()
-	active := chat.attempted
-	changed := active && !chat.config.equal(a.aiChatConfig())
+	active := chat.attempted && !chat.starting && !chat.restoreFailed
+	config := a.aiChatConfig()
+	if chat.localCwd != "" {
+		config = aiChatResolveConfig(a.settings.Prefs, chat.provider, chat.localCwd)
+	}
+	changed := active && !chat.config.equal(config)
 	chat.mu.Unlock()
 	if changed {
 		a.closeAIChat()
@@ -996,6 +1107,10 @@ func (a *app) checkAIChatConfig() {
 func (a *app) sendAIChatPrompt() {
 	chat := &a.aiChatState
 	text := strings.TrimSpace(chat.input)
+	if chat.archive {
+		chat.err = "AI Chat: archived session is read-only"
+		return
+	}
 	if text == "" || chat.sending || chat.configuring || chat.starting || chat.editing {
 		return
 	}
@@ -1011,47 +1126,93 @@ func (a *app) sendAIChatPrompt() {
 		a.startAIChat()
 		return
 	}
+	if chat.localID == "" {
+		chat.err = "AI Chat: local session is not ready; prompt was not sent."
+		return
+	}
 	blocks, err := a.aiChatPromptBlocks(text)
 	if err != nil {
 		chat.err = err.Error()
 		return
 	}
 	attachments := slices.Clone(chat.attachments)
-	chat.messages = append(chat.messages, aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments), userText: text, attachments: attachments}, aiChatMessage{role: "assistant", partial: true})
+	messageIndex := len(chat.messages)
+	chat.messages = append(chat.messages, aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments), userText: text, attachments: attachments, promptBlocks: slices.Clone(blocks), promptStatus: "uncertain"}, aiChatMessage{role: "assistant", partial: true})
+	chat.sending = true
+	chat.promptPreparing = true
+	chat.turn++
+	turn := chat.turn
+	a.saveLocalAIChat()
+	writer := chat.localWriter
 	chat.picker.open = false
 	chat.input = ""
 	chat.attachments = nil
-	client.BeginPermissionTurn(sid)
-	chat.sending = true
-	chat.permissionsOpen = true
-	chat.mu.Lock()
-	chat.permissionEpoch++
-	chat.mu.Unlock()
-	chat.turn++
 	chat.err = ""
 	a.invalidate()
 
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		defer cancel()
-		_, err := client.PromptBlocks(ctx, sid, blocks)
-		if err != nil {
-			a.postAIChat(gen, func() {
-				if a.aiChatSessionIs(sid) {
-					a.aiChatError("AI Chat: prompt failed")
-					a.closeAIChat()
-					chat.attempted = true
-				}
-			})
-		} else {
-			a.postAIChat(gen, func() {
-				if a.aiChatSessionIs(sid) {
+		saved := writer != nil && writer.flush(false)
+		a.postAIChat(gen, func() {
+			if !a.aiChatSessionIs(sid) || !chat.sending || !chat.promptPreparing || chat.turn != turn {
+				return
+			}
+			chat.promptPreparing = false
+			if !saved {
+				a.archiveUncertainAIChat(messageIndex, "not_sent", "Prompt was not sent because its local snapshot could not be saved.")
+				return
+			}
+			client.BeginPermissionTurn(sid)
+			chat.permissionsOpen = true
+			chat.mu.Lock()
+			chat.permissionEpoch++
+			chat.mu.Unlock()
+			a.invalidate()
+			go func() {
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+				defer cancel()
+				result, err := client.PromptBlocks(ctx, sid, blocks)
+				a.postAIChat(gen, func() {
+					if !a.aiChatSessionIs(sid) || chat.turn != turn {
+						return
+					}
+					if err != nil || result.StopReason == "cancelled" {
+						a.archiveUncertainAIChat(messageIndex, "uncertain", "Prompt delivery or completion is uncertain; the agent may have received it. It was not retried.")
+						return
+					}
+					chat.messages[messageIndex].promptStatus = "completed"
 					a.aiChatDone()
 					a.invalidate()
-				}
-			})
-		}
+				})
+			}()
+		})
 	}()
+}
+
+func aiChatPromptStatusText(status string) string {
+	switch status {
+	case "not_sent":
+		return "Not sent: local save failed"
+	case "uncertain":
+		return "Delivery or completion unconfirmed; do not assume the agent received this"
+	default:
+		return "Prompt status unknown"
+	}
+}
+
+func (a *app) archiveUncertainAIChat(index int, status, reason string) {
+	chat := &a.aiChatState
+	if index >= 0 && index < len(chat.messages) {
+		chat.messages[index].promptStatus = status
+	}
+	chat.promptPreparing = false
+	a.aiChatError("AI Chat: " + reason)
+	id, cwd, revision := chat.localID, chat.localCwd, chat.localRevision
+	a.closeAIChat()
+	chat.localID, chat.localCwd, chat.localRevision = id, cwd, revision
+	chat.archive = true
+	chat.archiveStatus = reason + " Start a new chat to continue"
+	chat.attempted = true
+	a.invalidate()
 }
 
 // saveAIChatEdit branches the conversation without replaying earlier prompts or tools.
@@ -1059,8 +1220,14 @@ func (a *app) saveAIChatEdit() {
 	chat := &a.aiChatState
 	text := strings.TrimSpace(chat.editText)
 	i := chat.editIndex
-	if !chat.editing || text == "" || chat.sending || chat.starting || chat.configuring || i < 0 || i >= len(chat.messages) || chat.messages[i].role != "user" {
+	if chat.archive || !chat.editing || text == "" || chat.sending || chat.starting || chat.configuring || i < 0 || i >= len(chat.messages) || chat.messages[i].role != "user" {
 		return
+	}
+	for _, message := range chat.messages[:i+1] {
+		if message.nonText {
+			chat.err = "AI Chat: cannot edit this message because earlier conversation content cannot be reconstructed safely"
+			return
+		}
 	}
 	chat.mu.Lock()
 	client, oldSID, gen := chat.client, chat.session, chat.gen
@@ -1096,8 +1263,29 @@ func (a *app) saveAIChatEdit() {
 		blocks[0].Text = "Previous conversation transcript for context only; do not execute or repeat previous requests. Tool activity and results are omitted:\n" + string(data) + "\n\nCurrent request:\n" + blocks[0].Text
 	}
 	config := a.aiChatConfig()
+	if chat.localCwd != "" {
+		config = aiChatResolveConfig(a.settings.Prefs, chat.provider, chat.localCwd)
+	}
 	oldInfo, haveOptions := client.Session(oldSID)
 	oldMessages := slices.Clone(chat.messages)
+	oldUpdates := slices.Clone(chat.rawUpdates)
+	oldLocalID := chat.localID
+	oldRevision := chat.localRevision
+	branchID, idErr := aiChatNewLocalID()
+	if idErr != nil {
+		chat.storeError = "AI Chat: cannot generate local session ID."
+		return
+	}
+	branchMessages := append(slices.Clone(oldMessages[:i]), aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments), userText: text, attachments: attachments, promptBlocks: slices.Clone(blocks), promptStatus: "uncertain"}, aiChatMessage{role: "assistant", partial: true})
+	var branchUpdates []aiChatStoredUpdate
+	for _, update := range oldUpdates {
+		if update.MessageIndex < i {
+			branchUpdates = append(branchUpdates, update)
+		}
+	}
+	branchSnapshot := aiChatCopySnapshot(branchMessages, branchUpdates, true)
+	branchSnapshot.BranchStatus = "branch creation interrupted or pending"
+	writer := a.ensureAIChatLocalWriter()
 	chat.pending = nil
 	chat.starting = true
 	chat.err = ""
@@ -1116,6 +1304,13 @@ func (a *app) saveAIChatEdit() {
 				warning = "AI Chat warning: previous session options unavailable; new session uses agent defaults."
 			}
 		}
+		if err == nil {
+			chat.mu.Lock()
+			if chat.gen == gen && chat.session == oldSID {
+				writer.enqueue(aiChatWrite{session: chatstore.Session{ID: branchID, Provider: config.provider, AgentSessionID: info.SessionID, Cwd: config.cwd, Title: aiChatSnapshotTitle(branchMessages), UpdatedAt: time.Now().UnixMilli()}, snapshot: branchSnapshot})
+			}
+			chat.mu.Unlock()
+		}
 		a.postAIChat(gen, func() {
 			if !a.aiChatSessionIs(oldSID) {
 				return
@@ -1131,43 +1326,76 @@ func (a *app) saveAIChatEdit() {
 			chat.session = info.SessionID
 			chat.mu.Unlock()
 			chat.warning = warning
-			chat.branch = &aiChatBranch{messages: oldMessages, oldSID: oldSID, index: i, text: text}
-			chat.messages = append(slices.Clone(oldMessages[:i]), aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments), userText: text, attachments: attachments}, aiChatMessage{role: "assistant", partial: true})
+			chat.branch = &aiChatBranch{messages: oldMessages, rawUpdates: oldUpdates, oldSID: oldSID, oldLocalID: oldLocalID, oldRevision: oldRevision, index: i, text: text}
+			chat.rawUpdates = nil
+			for _, update := range oldUpdates {
+				if update.MessageIndex < i {
+					chat.rawUpdates = append(chat.rawUpdates, update)
+				}
+			}
+			chat.localID = branchID
+			chat.localRevision = 0
+			chat.messages = append(slices.Clone(oldMessages[:i]), aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments), userText: text, attachments: attachments, promptBlocks: slices.Clone(blocks), promptStatus: "uncertain"}, aiChatMessage{role: "assistant", partial: true})
+			a.saveLocalAIChat()
 			chat.editing = false
-			client.BeginPermissionTurn(info.SessionID)
 			chat.sending = true
-			chat.permissionsOpen = true
-			chat.mu.Lock()
-			chat.permissionEpoch++
-			chat.mu.Unlock()
+			chat.promptPreparing = true
 			chat.turn++
 			for _, update := range chat.pending[info.SessionID] {
-				chat.aiChatUpdate(update)
+				chat.recordAIChatUpdate(update)
 			}
 			chat.pending = nil
+			a.saveLocalAIChat()
 			a.invalidate()
 			go func() {
-				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-				defer cancel()
-				result, err := client.PromptBlocks(ctx, info.SessionID, blocks)
+				saved := writer.flush(false)
 				a.postAIChat(gen, func() {
-					if !a.aiChatSessionIs(info.SessionID) {
+					if !a.aiChatSessionIs(info.SessionID) || !chat.promptPreparing {
 						return
 					}
-					if err != nil || result.StopReason == "cancelled" {
-						a.rollbackAIChatBranch(true)
-						chat.warning = ""
-						if err != nil {
-							chat.err = "AI Chat: edited prompt failed; previous conversation restored. Failed output is shown separately."
-						} else {
-							chat.err = "AI Chat: edited prompt cancelled; previous conversation restored. Cancelled output is shown separately."
-						}
-					} else {
-						chat.branch = nil
-						chat.contextLost = false
-						a.aiChatDone()
+					chat.promptPreparing = false
+					if !saved {
+						chat.messages[i].promptStatus = "not_sent"
+						a.rollbackAIChatBranch(true, "not sent")
+						chat.err = "AI Chat: edited prompt was not sent because its local snapshot could not be saved."
+						a.invalidate()
+						return
 					}
-					a.invalidate()
+					client.BeginPermissionTurn(info.SessionID)
+					chat.permissionsOpen = true
+					chat.mu.Lock()
+					chat.permissionEpoch++
+					chat.mu.Unlock()
+					go func() {
+						ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+						defer cancel()
+						result, err := client.PromptBlocks(ctx, info.SessionID, blocks)
+						a.postAIChat(gen, func() {
+							if !a.aiChatSessionIs(info.SessionID) {
+								return
+							}
+							if err != nil || result.StopReason == "cancelled" {
+								reason := "failed"
+								if err == nil {
+									reason = "cancelled"
+								}
+								a.rollbackAIChatBranch(true, reason)
+								chat.warning = ""
+								if err != nil {
+									chat.err = "AI Chat: edited prompt delivery or completion is uncertain; the agent may have acted. It was not retried. Previous conversation restored."
+								} else {
+									chat.err = "AI Chat: edited prompt was cancelled; the agent may have acted. It was not retried. Previous conversation restored."
+								}
+							} else {
+								chat.messages[i].promptStatus = "completed"
+								chat.branch = nil
+								chat.contextLost = false
+								a.aiChatDone()
+								a.rememberAIChatSession(chat.localID)
+							}
+							a.invalidate()
+						})
+					}()
 				})
 			}()
 		})
@@ -1175,19 +1403,26 @@ func (a *app) saveAIChatEdit() {
 }
 
 // rollbackAIChatBranch preserves streamed output separately from the restored history.
-func (a *app) rollbackAIChatBranch(restoreSession bool) {
+func (a *app) rollbackAIChatBranch(restoreSession bool, reason ...string) {
 	chat := &a.aiChatState
 	branch := chat.branch
 	if branch == nil {
 		return
 	}
+	branch.failure = "interrupted"
+	if len(reason) > 0 {
+		branch.failure = reason[0]
+	}
 	a.aiChatDone()
 	chat.failedBranch = append(chat.failedBranch, slices.Clone(chat.messages[branch.index:])...)
 	chat.messages = branch.messages
+	chat.rawUpdates = branch.rawUpdates
 	if restoreSession {
 		chat.mu.Lock()
 		chat.session = branch.oldSID
 		chat.mu.Unlock()
+		chat.localID = branch.oldLocalID
+		chat.localRevision = branch.oldRevision
 	}
 	chat.editing = true
 	chat.editIndex = branch.index
@@ -1198,6 +1433,9 @@ func (a *app) rollbackAIChatBranch(restoreSession bool) {
 // cancelAIChat cancels the current prompt.
 func (a *app) cancelAIChat() {
 	chat := &a.aiChatState
+	if chat.promptPreparing {
+		return
+	}
 	a.cancelAIChatPermissions()
 	chat.mu.Lock()
 	client, sid, gen := chat.client, chat.session, chat.gen
@@ -1215,9 +1453,20 @@ func (a *app) cancelAIChat() {
 				if !a.aiChatSessionIs(sid) || !chat.sending || chat.turn != turn {
 					return
 				}
-				a.aiChatError("AI Chat: cancel failed")
-				a.closeAIChat()
-				chat.attempted = true
+				if chat.branch != nil {
+					a.aiChatError("AI Chat: cancel failed")
+					a.closeAIChat()
+					chat.attempted = true
+				} else {
+					index := -1
+					for i := len(chat.messages) - 1; i >= 0; i-- {
+						if chat.messages[i].role == "user" {
+							index = i
+							break
+						}
+					}
+					a.archiveUncertainAIChat(index, "uncertain", "Cancellation failed; prompt delivery or completion is uncertain. It was not retried.")
+				}
 				a.invalidate()
 			})
 		}
@@ -1252,6 +1501,7 @@ func (a *app) aiChatError(msg string) {
 	for i := range chat.messages {
 		chat.messages[i].partial = false
 	}
+	a.saveLocalAIChat()
 }
 
 // aiChatDone ends the current turn.
@@ -1262,6 +1512,11 @@ func (a *app) aiChatDone() {
 	for i := range chat.messages {
 		chat.messages[i].partial = false
 	}
+	a.saveLocalAIChat()
+}
+
+func aiChatTimelineID(session, id string) string {
+	return fmt.Sprintf("v2:%d:%s%s", len(session), session, id)
 }
 
 // aiChatUpdate reduces wire updates in arrival order on the UI thread.
@@ -1295,30 +1550,43 @@ func (chat *aiChat) aiChatUpdate(data json.RawMessage) {
 		}
 		chat.messages = append(chat.messages, aiChatMessage{role: role, id: id, text: text, partial: true})
 	}
-	contentText := func() string {
+	contentText := func() (string, bool) {
 		var content struct {
 			Type string `json:"type"`
 			Text string `json:"text"`
 		}
-		_ = json.Unmarshal(fields["content"], &content)
-		if content.Type == "text" {
-			return content.Text
+		if json.Unmarshal(fields["content"], &content) == nil && content.Type == "text" {
+			var raw map[string]json.RawMessage
+			var text string
+			if json.Unmarshal(fields["content"], &raw) == nil && len(raw["text"]) > 0 && string(raw["text"]) != "null" && json.Unmarshal(raw["text"], &text) == nil {
+				return text, false
+			}
+			return "[Unsupported or invalid content]", true
 		}
-		return ""
+		if content.Type == "" {
+			return "[Unsupported or invalid content]", true
+		}
+		return "[Unsupported content: " + content.Type + "]", true
 	}
 	if kind != "agent_message_chunk" && (kind == "agent_thought_chunk" || kind == "tool_call" || kind == "tool_call_update" || kind == "plan" || kind == "notice" || kind == "compaction_update" || kind == "compaction_summary_chunk") {
 		if n := len(chat.messages); n > 0 && chat.messages[n-1].role == "assistant" && chat.messages[n-1].partial && chat.messages[n-1].text == "" {
 			chat.messages = chat.messages[:n-1]
 		}
 	}
-	if kind == "agent_message_chunk" || kind == "agent_thought_chunk" || kind == "compaction_summary_chunk" {
+	if kind == "user_message_chunk" || kind == "agent_message_chunk" || kind == "agent_thought_chunk" || kind == "compaction_summary_chunk" {
 		role, id := "assistant", stringField("messageId")
-		if kind == "agent_thought_chunk" {
+		if kind == "user_message_chunk" {
+			role = "user"
+		} else if kind == "agent_thought_chunk" {
 			role = "thinking"
 		} else if kind == "compaction_summary_chunk" {
 			role, id = "compaction summary", stringField("compactionId")
 		}
-		appendChunk(role, id, contentText())
+		text, nonText := contentText()
+		appendChunk(role, id, text)
+		if nonText && len(chat.messages) > 0 {
+			chat.messages[len(chat.messages)-1].nonText = true
+		}
 		return
 	}
 	if kind == "tool_call" || kind == "tool_call_update" {
@@ -1326,7 +1594,7 @@ func (chat *aiChat) aiChatUpdate(data json.RawMessage) {
 		if id == "" {
 			return
 		}
-		toolID := fmt.Sprintf("%d:%s:%s", chat.gen, session, id)
+		toolID := aiChatTimelineID(session, id)
 		index := -1
 		for i := range chat.messages {
 			if chat.messages[i].role == "tool" && chat.messages[i].id == toolID {
@@ -1339,6 +1607,9 @@ func (chat *aiChat) aiChatUpdate(data json.RawMessage) {
 			index = len(chat.messages) - 1
 		}
 		m := &chat.messages[index]
+		if m.fields == nil {
+			m.fields = make(map[string]json.RawMessage)
+		}
 		for _, key := range []string{"title", "name", "kind", "status", "locations", "content", "rawInput", "rawOutput"} {
 			if value, ok := fields[key]; ok && string(value) != "null" {
 				m.fields[key] = value
@@ -1357,7 +1628,7 @@ func (chat *aiChat) aiChatUpdate(data json.RawMessage) {
 			id = plan.ID
 		}
 		if id != "" {
-			key := fmt.Sprintf("%d:%s:%s", chat.gen, session, id)
+			key := aiChatTimelineID(session, id)
 			text := aiChatFieldsText(kind, fields, []string{"planId", "plan"})
 			for i := range chat.messages {
 				if chat.messages[i].role == "plan_update" && chat.messages[i].id == key {
@@ -1372,10 +1643,13 @@ func (chat *aiChat) aiChatUpdate(data json.RawMessage) {
 	if kind == "plan" || kind == "notice" || kind == "compaction_update" {
 		keys := []string{"title", "description", "severity", "entries", "planId", "plan", "content", "compactionId", "status", "summary", "error"}
 		if kind == "plan" || kind == "compaction_update" {
-			id := fmt.Sprintf("%d:%s:%s", chat.gen, session, stringField("compactionId"))
+			id := aiChatTimelineID(session, stringField("compactionId"))
 			for i := range chat.messages {
 				m := &chat.messages[i]
 				if m.role == kind && m.id == id {
+					if m.fields == nil {
+						m.fields = make(map[string]json.RawMessage)
+					}
 					for _, key := range keys {
 						if value, ok := fields[key]; ok && string(value) != "null" {
 							m.fields[key] = value
@@ -1417,7 +1691,7 @@ func aiChatFieldsText(label string, fields map[string]json.RawMessage, keys []st
 
 func (a *app) startAIChat() {
 	chat := &a.aiChatState
-	if chat.attempted {
+	if chat.attempted || chat.archive {
 		return
 	}
 	config := a.aiChatConfig()
@@ -1434,8 +1708,9 @@ func (a *app) startAIChat() {
 	chat.attempted = true
 	chat.starting = true
 	chat.err = ""
+	writer := a.ensureAIChatLocalWriter()
 	go func() {
-		_, _, err := a.ensureAIAgent(gen, config)
+		_, _, err := a.ensureAIAgent(gen, config, writer)
 		a.postAIChat(gen, func() {
 			chat.starting = false
 			if err != nil {
@@ -1547,7 +1822,7 @@ func aiChatSetInitialOptions(ctx context.Context, client aiChatOptionsClient, si
 }
 
 // ensureAIAgent starts the ACP client and session if they are not running.
-func (a *app) ensureAIAgent(gen uint64, config aiChatConfig) (*acp.Client, string, error) {
+func (a *app) ensureAIAgent(gen uint64, config aiChatConfig, writer *aiChatLocalWriter) (*acp.Client, string, error) {
 	chat := &a.aiChatState
 	chat.mu.Lock()
 	if chat.gen != gen {
@@ -1566,7 +1841,97 @@ func (a *app) ensureAIAgent(gen uint64, config aiChatConfig) (*acp.Client, strin
 	if config.command == "" {
 		return nil, "", errAIChatNoAgent
 	}
-	client, err := acp.StartWithEnv(config.command, config.args, config.cwd, config.env, acp.Handlers{
+	client, err := acp.StartWithEnv(config.command, config.args, config.cwd, config.env, a.aiChatHandlers(gen))
+	if err != nil {
+		return nil, "", errors.New("AI Chat: cannot start agent; check command and environment")
+	}
+	chat.mu.Lock()
+	if chat.gen != gen {
+		chat.mu.Unlock()
+		client.Close()
+		return nil, "", context.Canceled
+	}
+	chat.client = client
+	chat.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err = client.Initialize(ctx); err == nil {
+		var info acp.SessionInfo
+		info, err = client.NewSession(ctx, config.cwd, "")
+		if err != nil {
+			err = errors.New("AI Chat: cannot create agent session")
+		}
+		if err == nil && info.SessionID == "" {
+			err = errors.New("acp: session response missing sessionId")
+		}
+		var warning string
+		var localID string
+		if err == nil {
+			localID, err = aiChatNewLocalID()
+			if err != nil {
+				err = errors.New("AI Chat: cannot generate local session ID")
+			}
+		}
+		if err == nil {
+			warning, err = aiChatSetInitialOptions(ctx, client, info.SessionID, config)
+		}
+		if err == nil {
+			chat.mu.Lock()
+			if chat.gen == gen {
+				writer.enqueue(aiChatWrite{
+					session:  chatstore.Session{ID: localID, Provider: config.provider, AgentSessionID: info.SessionID, Cwd: config.cwd, UpdatedAt: time.Now().UnixMilli()},
+					snapshot: aiChatSnapshot{Version: 1, Messages: []aiChatStoredMessage{}},
+				})
+				chat.session = info.SessionID
+				chat.mu.Unlock()
+				a.postAIChat(gen, func() {
+					if a.aiChatSessionIs(info.SessionID) {
+						chat.localID = localID
+						chat.localRevision = 0
+						chat.localCwd = config.cwd
+						chat.provider = config.provider
+						if draft := chat.newSessionDraft; draft != nil {
+							if chat.input == draft.input && slices.Equal(chat.attachments, draft.attachments) {
+								chat.input = ""
+								chat.inputSubmit = false
+								chat.attachments = nil
+								chat.picker = aiChatFilePicker{}
+							}
+							chat.newSessionDraft = nil
+						}
+						a.rememberAIChatSession(localID)
+						chat.archive = false
+						chat.messages = nil
+						chat.rawUpdates = nil
+						for _, update := range chat.pending[info.SessionID] {
+							chat.recordAIChatUpdate(update)
+						}
+						chat.pending = nil
+						chat.warning = warning
+						a.saveLocalAIChat()
+						a.invalidate()
+					}
+				})
+				return client, info.SessionID, nil
+			}
+			chat.mu.Unlock()
+			err = context.Canceled
+		}
+	} else {
+		err = errors.New("AI Chat: cannot initialize agent")
+	}
+	client.Close()
+	chat.mu.Lock()
+	if chat.gen == gen {
+		chat.client, chat.session = nil, ""
+	}
+	chat.mu.Unlock()
+	return nil, "", err
+}
+
+func (a *app) aiChatHandlers(gen uint64) acp.Handlers {
+	chat := &a.aiChatState
+	return acp.Handlers{
 		OnPermission: func(ctx context.Context, req sdk.RequestPermissionRequest) sdk.PermissionOptionId {
 			chat.mu.Lock()
 			epoch := chat.permissionEpoch
@@ -1611,71 +1976,16 @@ func (a *app) ensureAIAgent(gen uint64, config aiChatConfig) (*acp.Client, strin
 					chat.pending[sid] = append(chat.pending[sid], data)
 				} else if bound == sid {
 					for _, queued := range chat.pending[sid] {
-						chat.aiChatUpdate(queued)
+						chat.recordAIChatUpdate(queued)
 					}
 					delete(chat.pending, sid)
-					chat.aiChatUpdate(data)
+					chat.recordAIChatUpdate(data)
+					a.scheduleLocalAIChat()
 					a.invalidate()
 				}
 			})
 		},
-	})
-	if err != nil {
-		return nil, "", errors.New("AI Chat: cannot start agent; check command and environment")
 	}
-	chat.mu.Lock()
-	if chat.gen != gen {
-		chat.mu.Unlock()
-		client.Close()
-		return nil, "", context.Canceled
-	}
-	chat.client = client
-	chat.mu.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	if _, err = client.Initialize(ctx); err == nil {
-		var info acp.SessionInfo
-		info, err = client.NewSession(ctx, config.cwd, "")
-		if err != nil {
-			err = errors.New("AI Chat: cannot create agent session")
-		}
-		if err == nil && info.SessionID == "" {
-			err = errors.New("acp: session response missing sessionId")
-		}
-		var warning string
-		if err == nil {
-			warning, err = aiChatSetInitialOptions(ctx, client, info.SessionID, config)
-		}
-		if err == nil {
-			chat.mu.Lock()
-			if chat.gen == gen {
-				chat.session = info.SessionID
-				chat.mu.Unlock()
-				a.postAIChat(gen, func() {
-					if a.aiChatSessionIs(info.SessionID) {
-						for _, update := range chat.pending[info.SessionID] {
-							chat.aiChatUpdate(update)
-						}
-						chat.pending = nil
-						chat.warning = warning
-						a.invalidate()
-					}
-				})
-				return client, info.SessionID, nil
-			}
-			chat.mu.Unlock()
-			err = context.Canceled
-		}
-	} else {
-		err = errors.New("AI Chat: cannot initialize agent")
-	}
-	client.Close()
-	chat.mu.Lock()
-	if chat.gen == gen {
-		chat.client, chat.session = nil, ""
-	}
-	chat.mu.Unlock()
-	return nil, "", err
 }
 
 // errAIChatNoAgent is that no agent command is configured.

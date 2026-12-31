@@ -64,7 +64,7 @@ type InitializeResult struct {
 	AuthMethods        []json.RawMessage `json:"authMethods"`
 }
 
-// SessionInfo is returned by session/new.
+// SessionInfo is returned by session/new and session/load.
 type SessionInfo struct {
 	SessionID     string                    `json:"sessionId"`
 	Model         string                    `json:"model,omitempty"`
@@ -87,17 +87,20 @@ type Handlers struct {
 
 // Client communicates with an ACP subprocess over stdio.
 type Client struct {
-	cmd                *exec.Cmd
-	stdin              io.WriteCloser
-	conn               *sdk.ClientSideConnection
-	handlers           Handlers
-	mu                 sync.Mutex
-	promptCapabilities sdk.PromptCapabilities
-	sessions           map[string]*sessionState
-	permissionTurns    map[string]chan struct{}
-	closeOnce          sync.Once
-	closed             chan struct{}
-	closeErr           error
+	cmd                      *exec.Cmd
+	stdin                    io.WriteCloser
+	conn                     *sdk.ClientSideConnection
+	handlers                 Handlers
+	mu                       sync.Mutex
+	promptCapabilities       sdk.PromptCapabilities
+	loadSessionSupported     bool
+	listSessionsSupported    bool
+	archiveSessionsSupported bool
+	sessions                 map[string]*sessionState
+	permissionTurns          map[string]chan struct{}
+	closeOnce                sync.Once
+	closed                   chan struct{}
+	closeErr                 error
 }
 
 func newClient(input io.WriteCloser, output io.Reader, handlers Handlers) *Client {
@@ -203,6 +206,9 @@ func (c *Client) Initialize(ctx context.Context) (InitializeResult, error) {
 	}
 	c.mu.Lock()
 	c.promptCapabilities = resp.AgentCapabilities.PromptCapabilities
+	c.loadSessionSupported = resp.AgentCapabilities.LoadSession
+	c.listSessionsSupported = resp.AgentCapabilities.SessionCapabilities.List != nil
+	c.archiveSessionsSupported = resp.AgentCapabilities.SessionCapabilities.Archive != nil
 	c.mu.Unlock()
 	return result, nil
 }
@@ -225,22 +231,52 @@ func (c *Client) NewSession(ctx context.Context, cwd string, model string) (Sess
 		}
 		return SessionInfo{}, fmt.Errorf("acp: session/new: %w", err)
 	}
-	sid := string(resp.SessionId)
-	c.mu.Lock()
-	state := c.sessionLocked(sid)
-	if state.configVersion == 0 {
-		state.info.ConfigOptions = cloneConfigOptions(resp.ConfigOptions)
+	return c.applySessionInfo(string(resp.SessionId), resp.ConfigOptions, resp.Modes, 0, 0), nil
+}
+
+// LoadSession loads an existing session in cwd. The agent must advertise session/load.
+func (c *Client) LoadSession(ctx context.Context, cwd, sessionID string) (SessionInfo, error) {
+	if !filepath.IsAbs(cwd) {
+		return SessionInfo{}, errors.New("acp: session cwd must be absolute")
 	}
-	if state.modeVersion == 0 {
-		state.info.Modes = cloneModes(resp.Modes)
-	} else if resp.Modes != nil {
+	if err := ctx.Err(); err != nil {
+		return SessionInfo{}, fmt.Errorf("acp: session/load: %w", err)
+	}
+	c.mu.Lock()
+	supported := c.loadSessionSupported
+	var configVersion, modeVersion uint64
+	if state := c.sessions[sessionID]; state != nil {
+		configVersion, modeVersion = state.configVersion, state.modeVersion
+	}
+	c.mu.Unlock()
+	if !supported {
+		return SessionInfo{}, errors.New("acp: session/load is not supported")
+	}
+	resp, err := c.conn.LoadSession(ctx, sdk.LoadSessionRequest{Cwd: cwd, SessionId: sdk.SessionId(sessionID), McpServers: []sdk.McpServer{}})
+	if err != nil {
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
+		return SessionInfo{}, fmt.Errorf("acp: session/load: %w", err)
+	}
+	return c.applySessionInfo(sessionID, resp.ConfigOptions, resp.Modes, configVersion, modeVersion), nil
+}
+
+func (c *Client) applySessionInfo(sessionID string, options []sdk.SessionConfigOption, modes *sdk.SessionModeState, configVersion, modeVersion uint64) SessionInfo {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	state := c.sessionLocked(sessionID)
+	if state.configVersion == configVersion {
+		state.info.ConfigOptions = cloneConfigOptions(options)
+	}
+	if state.modeVersion == modeVersion {
+		state.info.Modes = cloneModes(modes)
+	} else if modes != nil {
 		current := state.info.Modes.CurrentModeId
-		state.info.Modes = cloneModes(resp.Modes)
+		state.info.Modes = cloneModes(modes)
 		state.info.Modes.CurrentModeId = current
 	}
-	info := cloneSessionInfo(state.info)
-	c.mu.Unlock()
-	return info, nil
+	return cloneSessionInfo(state.info)
 }
 
 // Prompt sends a single user message. Use PromptBlocks to receive the stop reason.
