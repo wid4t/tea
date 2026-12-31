@@ -26,52 +26,56 @@ import (
 // aiChat is the state of the AI Chat pane: the ACP client, the session,
 // and the messages shown.
 type aiChat struct {
-	mu                 sync.Mutex
-	client             *acp.Client
-	session            string
-	localID            string
-	localRevision      int64
-	localCwd           string
-	storeError         string
-	writeError         string
-	quitSaveError      string
-	archiveStatus      string
-	archive            bool
-	localSessions      []chatstore.Session
-	localBranchStatus  map[string]string
-	localWriter        *aiChatLocalWriter
-	snapshotScheduled  bool
-	snapshotEpoch      uint64
-	gen                uint64
-	config             aiChatConfig
-	provider           string
-	messages           []aiChatMessage
-	rawUpdates         []aiChatStoredUpdate
-	failedBranch       []aiChatMessage
-	branch             *aiChatBranch
-	contextLost        bool
-	messagesScroll     ui.ScrollState
-	sessionsOpen       bool
-	sessionsLoading    bool
-	sessionsLoaded     bool
-	sessionsError      string
-	sessions           []sdk.SessionInfo
-	sessionsScroll     ui.ScrollState
-	otherSessions      map[string]aiChatProviderSessions
-	sessionsScanCancel context.CancelFunc
-	sessionLoadCancel  context.CancelFunc
-	pending            map[string][]json.RawMessage
-	permissions        []*aiChatPermission
-	permissionsOpen    bool
-	permissionEpoch    uint64
-	input              string
-	inputSubmit        bool
-	editing            bool
-	editIndex          int
-	editText           string
-	attachments        []aiChatAttachment
-	newSessionDraft    *aiChatDraft
-	picker             aiChatFilePicker
+	mu                   sync.Mutex
+	closing              bool
+	queuedUpdates        int
+	client               *acp.Client
+	session              string
+	localID              string
+	localRevision        int64
+	localCwd             string
+	storeError           string
+	writeError           string
+	quitSaveError        string
+	archiveStatus        string
+	archive              bool
+	localSessions        []chatstore.Session
+	localBranchStatus    map[string]string
+	localWriter          *aiChatLocalWriter
+	snapshotScheduled    bool
+	snapshotEpoch        uint64
+	gen                  uint64
+	config               aiChatConfig
+	provider             string
+	messages             []aiChatMessage
+	rawUpdates           []aiChatStoredUpdate
+	failedBranch         []aiChatMessage
+	branch               *aiChatBranch
+	contextLost          bool
+	messagesScroll       ui.ScrollState
+	sessionsOpen         bool
+	sessionsLoading      bool
+	sessionsLoaded       bool
+	sessionsError        string
+	sessions             []sdk.SessionInfo
+	sessionsScroll       ui.ScrollState
+	otherSessions        map[string]aiChatProviderSessions
+	sessionsScanCancel   context.CancelFunc
+	sessionLoadCancel    context.CancelFunc
+	sessionLoadWorkspace string
+	sessionLoadPrevious  *aiChat
+	pending              map[string][]json.RawMessage
+	permissions          []*aiChatPermission
+	permissionsOpen      bool
+	permissionEpoch      uint64
+	input                string
+	inputSubmit          bool
+	editing              bool
+	editIndex            int
+	editText             string
+	attachments          []aiChatAttachment
+	newSessionDraft      *aiChatDraft
+	picker               aiChatFilePicker
 	// sending is whether a prompt is awaiting a response.
 	sending         bool
 	promptPreparing bool
@@ -153,8 +157,8 @@ func (a *app) toggleAIChat() {
 // a scrollable list of messages, and an input field.
 func (a *app) aiChatView(c *ui.Context) {
 	p := a.pal
-	chat := &a.aiChatState
 	a.restoreOrStartAIChat()
+	chat := a.aiChatState
 	ui.Column(c.Key("ai-chat-col")).Fill().Background(p.chrome).Children(func() {
 		// Header
 		ui.Row(c).Height(28).Padding(0, 10, 0, 12).Gap(6).AlignItems(ui.Center).
@@ -162,13 +166,10 @@ func (a *app) aiChatView(c *ui.Context) {
 			ui.Icon(c, iconSparkles).FontSize(14).TextColor(p.accent)
 			ui.Text(c, p.title("AI Chat")).FontSize(12).FontWeight(700).LetterSpacing(0.4).
 				TextColor(p.text).SingleLine().Grow(1)
-			newSession := ui.ButtonBase(c.Key("ai-chat-new-session")).Label("New Session").Padding(2, 6).Radius(4).
-				Disabled(chat.starting || chat.sending || chat.promptPreparing || chat.configuring || chat.editing)
-			newSession.Children(func() { ui.Text(c, "New Session").FontSize(11).TextColor(p.text) })
-			if newSession.Clicked() {
+			if a.iconButton(c.Key("ai-chat-new-session"), iconPlus, "New Session", false).Clicked() {
 				a.newAIChatSession()
 			}
-			if a.iconButton(c.Key("ai-chat-sessions-toggle"), iconSidebar, "Toggle sessions", chat.sessionsOpen).Clicked() {
+			if a.iconButton(c.Key("ai-chat-sessions-toggle"), iconHistory, "Toggle sessions", chat.sessionsOpen).Clicked() {
 				chat.sessionsOpen = !chat.sessionsOpen
 				if chat.sessionsOpen {
 					chat.sessionsLoaded = false
@@ -179,6 +180,9 @@ func (a *app) aiChatView(c *ui.Context) {
 				a.toggleAIChat()
 			}
 		})
+		if chat != a.aiChatState {
+			return
+		}
 		if chat.err != "" {
 			ui.Text(c, chat.err).FontSize(11).TextColor(p.danger).Padding(6, 12)
 			if !chat.archive && !chat.starting && !chat.sending && !chat.configuring && !chat.editing && ui.ButtonBase(c.Key("ai-chat-retry")).Label("Retry").Clicked() {
@@ -191,11 +195,14 @@ func (a *app) aiChatView(c *ui.Context) {
 				}
 			}
 		}
+		if chat != a.aiChatState {
+			return
+		}
 		if chat.storeError != "" {
 			ui.Text(c, chat.storeError).FontSize(11).TextColor(p.danger).Padding(6, 12)
 		}
-		if chat.writeError != "" {
-			ui.Text(c, chat.writeError).FontSize(11).TextColor(p.danger).Padding(6, 12)
+		if writeError := a.aiChatWriterError(); writeError != "" {
+			ui.Text(c, writeError).FontSize(11).TextColor(p.danger).Padding(6, 12)
 		}
 		if chat.quitSaveError != "" {
 			ui.Text(c, chat.quitSaveError).FontSize(11).TextColor(p.danger).Padding(6, 12)
@@ -212,6 +219,9 @@ func (a *app) aiChatView(c *ui.Context) {
 			if button.Clicked() {
 				a.newAIChatFromArchive()
 			}
+		}
+		if chat != a.aiChatState {
+			return
 		}
 		if chat.warning != "" {
 			ui.Text(c, chat.warning).FontSize(11).TextColor(p.danger).Padding(6, 12)
@@ -309,6 +319,7 @@ func (a *app) aiChatView(c *ui.Context) {
 }
 
 func (a *app) aiChatPermissionView(c *ui.Context, permission *aiChatPermission) {
+	chat := a.aiChatState
 	p := a.pal
 	detail, err := json.MarshalIndent(permission.request.ToolCall, "", "  ")
 	if err != nil {
@@ -326,20 +337,26 @@ func (a *app) aiChatPermissionView(c *ui.Context, permission *aiChatPermission) 
 				case permission.result <- option.OptionId:
 				default:
 				}
-				a.post(func() { a.removeAIChatPermission(permission) })
+				a.post(func() { a.removeAIChatPermissionFrom(chat, permission) })
 			}
 		}
 	})
 }
 
 func (a *app) removeAIChatPermission(permission *aiChatPermission) {
-	chat := &a.aiChatState
+	a.removeAIChatPermissionFrom(a.aiChatState, permission)
+}
+
+func (a *app) removeAIChatPermissionFrom(chat *aiChat, permission *aiChatPermission) {
 	chat.permissions = slices.DeleteFunc(chat.permissions, func(p *aiChatPermission) bool { return p == permission })
 	a.invalidate()
 }
 
 func (a *app) cancelAIChatPermissions() {
-	chat := &a.aiChatState
+	a.cancelAIChatPermissionsFor(a.aiChatState)
+}
+
+func (a *app) cancelAIChatPermissionsFor(chat *aiChat) {
 	chat.mu.Lock()
 	client, sid := chat.client, chat.session
 	chat.permissionEpoch++
@@ -358,7 +375,7 @@ func (a *app) cancelAIChatPermissions() {
 }
 
 func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCategory) {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	chat.mu.Lock()
 	client, sid, gen := chat.client, chat.session, chat.gen
 	chat.mu.Unlock()
@@ -400,7 +417,7 @@ func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCa
 				a.aiChatPicker(c, button, string(opt.Id), opt.Name, "Filter "+strings.ToLower(opt.Name), string(opt.CurrentValue), choices, func(value string) {
 					if value != string(opt.CurrentValue) {
 						a.post(func() {
-							a.setAIChatConfig(client, sid, gen, string(opt.Id), value, nil, category == sdk.SessionConfigOptionCategoryModel, category == sdk.SessionConfigOptionCategoryThoughtLevel)
+							a.setAIChatConfigFor(chat, client, sid, gen, string(opt.Id), value, nil, category == sdk.SessionConfigOptionCategoryModel, category == sdk.SessionConfigOptionCategoryThoughtLevel)
 						})
 					}
 				})
@@ -421,7 +438,7 @@ func (a *app) aiChatConfigView(c *ui.Context, category sdk.SessionConfigOptionCa
 					value := selected == "true"
 					if value != opt.CurrentValue {
 						a.post(func() {
-							a.setAIChatConfig(client, sid, gen, string(opt.Id), strconv.FormatBool(value), &value, false, category == sdk.SessionConfigOptionCategoryThoughtLevel)
+							a.setAIChatConfigFor(chat, client, sid, gen, string(opt.Id), strconv.FormatBool(value), &value, false, category == sdk.SessionConfigOptionCategoryThoughtLevel)
 						})
 					}
 				})
@@ -549,7 +566,10 @@ func (a *app) aiChatPicker(c *ui.Context, button ui.Element, id, label, placehol
 }
 
 func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, value string, boolean *bool, model bool, effort ...bool) {
-	chat := &a.aiChatState
+	a.setAIChatConfigFor(a.aiChatState, client, sid, gen, id, value, boolean, model, effort...)
+}
+
+func (a *app) setAIChatConfigFor(chat *aiChat, client *acp.Client, sid string, gen uint64, id, value string, boolean *bool, model bool, effort ...bool) {
 	chat.mu.Lock()
 	current := chat.client == client && chat.session == sid && chat.gen == gen
 	chat.mu.Unlock()
@@ -567,8 +587,8 @@ func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, va
 		} else {
 			err = client.SetConfigOption(ctx, sid, id, value)
 		}
-		a.postAIChat(gen, func() {
-			if a.finishAIChatConfig(client, sid, gen, value, model, err, effort...) {
+		a.postAIChatFor(chat, gen, func() {
+			if a.finishAIChatConfigFor(chat, client, sid, gen, value, model, err, effort...) {
 				a.invalidate()
 			}
 		})
@@ -577,7 +597,10 @@ func (a *app) setAIChatConfig(client *acp.Client, sid string, gen uint64, id, va
 
 // aiChatMessageView renders one message of the chat.
 func (a *app) finishAIChatConfig(client *acp.Client, sid string, gen uint64, value string, model bool, err error, effort ...bool) bool {
-	chat := &a.aiChatState
+	return a.finishAIChatConfigFor(a.aiChatState, client, sid, gen, value, model, err, effort...)
+}
+
+func (a *app) finishAIChatConfigFor(chat *aiChat, client *acp.Client, sid string, gen uint64, value string, model bool, err error, effort ...bool) bool {
 	chat.mu.Lock()
 	current := chat.client == client && chat.session == sid && chat.gen == gen
 	provider := chat.config.provider
@@ -626,7 +649,7 @@ func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
 			return
 		}
 		if m.role == "user" && a.aiChatState.editing && a.aiChatState.editIndex == i {
-			chat := &a.aiChatState
+			chat := a.aiChatState
 			ui.Column(c).FillWidth().Gap(4).Background(p.editor).Border(1, p.border).Children(func() {
 				if chat.starting {
 					ui.Text(c, chat.editText).FontSize(13).TextColor(p.text).FillWidth()
@@ -985,14 +1008,19 @@ func aiChatResolveConfig(prefs settings.Prefs, selected, cwd string) aiChatConfi
 }
 
 func (a *app) aiChatConfig() aiChatConfig {
+	return a.aiChatConfigFor(a.aiChatState)
+}
+
+func (a *app) aiChatConfigFor(chat *aiChat) aiChatConfig {
 	cwd := a.root
 	if cwd == "" {
 		cwd = homeDir()
 	}
-	return aiChatResolveConfig(a.settings.Prefs, a.aiChatState.provider, cwd)
+	return aiChatResolveConfig(a.settings.Prefs, chat.provider, cwd)
 }
 
 func (a *app) aiChatProviderView(c *ui.Context) {
+	chat := a.aiChatState
 	registry := a.settings.Prefs.AgentACP
 	if len(registry) == 0 {
 		return
@@ -1020,12 +1048,12 @@ func (a *app) aiChatProviderView(c *ui.Context) {
 			if name == selected {
 				return
 			}
-			a.closeAIChat()
-			a.aiChatState.provider = name
-			a.aiChatState.messages = nil
-			a.aiChatState.contextLost = false
-			a.aiChatState.err = ""
-			a.startAIChat()
+			a.closeAIChatFor(chat)
+			chat.provider = name
+			chat.messages = nil
+			chat.contextLost = false
+			chat.err = ""
+			a.startAIChatFor(chat)
 			a.invalidate()
 		})
 	})
@@ -1033,13 +1061,16 @@ func (a *app) aiChatProviderView(c *ui.Context) {
 
 // closeAIChat invalidates pending callbacks and stops the subprocess, including startup.
 func (a *app) closeAIChat() {
-	chat := &a.aiChatState
+	a.closeAIChatFor(a.aiChatState)
+}
+
+func (a *app) closeAIChatFor(chat *aiChat) {
 	if chat.snapshotScheduled {
-		a.saveLocalAIChat()
+		a.saveLocalAIChatFor(chat)
 	}
-	a.cancelAIChatPermissions()
+	a.cancelAIChatPermissionsFor(chat)
 	if chat.branch != nil {
-		a.rollbackAIChatBranch(false, "interrupted")
+		a.rollbackAIChatBranchFor(chat, false, "interrupted")
 		chat.contextLost = true
 	} else if chat.starting && chat.editing {
 		chat.contextLost = true
@@ -1048,6 +1079,8 @@ func (a *app) closeAIChat() {
 		chat.sessionLoadCancel()
 		chat.sessionLoadCancel = nil
 	}
+	chat.sessionLoadWorkspace = ""
+	chat.sessionLoadPrevious = nil
 	chat.mu.Lock()
 	chat.gen++
 	client := chat.client
@@ -1085,7 +1118,7 @@ func (a *app) closeAIChat() {
 }
 
 func (a *app) checkAIChatConfig() {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	chat.mu.Lock()
 	active := chat.attempted && !chat.starting && !chat.restoreFailed
 	config := a.aiChatConfig()
@@ -1105,7 +1138,7 @@ func (a *app) checkAIChatConfig() {
 
 // sendAIChatPrompt sends the input as a user message to the ACP agent.
 func (a *app) sendAIChatPrompt() {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	text := strings.TrimSpace(chat.input)
 	if chat.archive {
 		chat.err = "AI Chat: archived session is read-only"
@@ -1152,13 +1185,13 @@ func (a *app) sendAIChatPrompt() {
 
 	go func() {
 		saved := writer != nil && writer.flush(false)
-		a.postAIChat(gen, func() {
-			if !a.aiChatSessionIs(sid) || !chat.sending || !chat.promptPreparing || chat.turn != turn {
+		a.postAIChatFor(chat, gen, func() {
+			if !a.aiChatSessionIsFor(chat, sid) || !chat.sending || !chat.promptPreparing || chat.turn != turn {
 				return
 			}
 			chat.promptPreparing = false
 			if !saved {
-				a.archiveUncertainAIChat(messageIndex, "not_sent", "Prompt was not sent because its local snapshot could not be saved.")
+				a.archiveUncertainAIChatFor(chat, messageIndex, "not_sent", "Prompt was not sent because its local snapshot could not be saved.")
 				return
 			}
 			client.BeginPermissionTurn(sid)
@@ -1171,16 +1204,16 @@ func (a *app) sendAIChatPrompt() {
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 				defer cancel()
 				result, err := client.PromptBlocks(ctx, sid, blocks)
-				a.postAIChat(gen, func() {
-					if !a.aiChatSessionIs(sid) || chat.turn != turn {
+				a.postAIChatFor(chat, gen, func() {
+					if !a.aiChatSessionIsFor(chat, sid) || chat.turn != turn {
 						return
 					}
 					if err != nil || result.StopReason == "cancelled" {
-						a.archiveUncertainAIChat(messageIndex, "uncertain", "Prompt delivery or completion is uncertain; the agent may have received it. It was not retried.")
+						a.archiveUncertainAIChatFor(chat, messageIndex, "uncertain", "Prompt delivery or completion is uncertain; the agent may have received it. It was not retried.")
 						return
 					}
 					chat.messages[messageIndex].promptStatus = "completed"
-					a.aiChatDone()
+					a.aiChatDoneFor(chat)
 					a.invalidate()
 				})
 			}()
@@ -1200,14 +1233,17 @@ func aiChatPromptStatusText(status string) string {
 }
 
 func (a *app) archiveUncertainAIChat(index int, status, reason string) {
-	chat := &a.aiChatState
+	a.archiveUncertainAIChatFor(a.aiChatState, index, status, reason)
+}
+
+func (a *app) archiveUncertainAIChatFor(chat *aiChat, index int, status, reason string) {
 	if index >= 0 && index < len(chat.messages) {
 		chat.messages[index].promptStatus = status
 	}
 	chat.promptPreparing = false
-	a.aiChatError("AI Chat: " + reason)
+	a.aiChatErrorFor(chat, "AI Chat: "+reason)
 	id, cwd, revision := chat.localID, chat.localCwd, chat.localRevision
-	a.closeAIChat()
+	a.closeAIChatFor(chat)
 	chat.localID, chat.localCwd, chat.localRevision = id, cwd, revision
 	chat.archive = true
 	chat.archiveStatus = reason + " Start a new chat to continue"
@@ -1217,7 +1253,7 @@ func (a *app) archiveUncertainAIChat(index int, status, reason string) {
 
 // saveAIChatEdit branches the conversation without replaying earlier prompts or tools.
 func (a *app) saveAIChatEdit() {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	text := strings.TrimSpace(chat.editText)
 	i := chat.editIndex
 	if chat.archive || !chat.editing || text == "" || chat.sending || chat.starting || chat.configuring || i < 0 || i >= len(chat.messages) || chat.messages[i].role != "user" {
@@ -1307,12 +1343,12 @@ func (a *app) saveAIChatEdit() {
 		if err == nil {
 			chat.mu.Lock()
 			if chat.gen == gen && chat.session == oldSID {
-				writer.enqueue(aiChatWrite{session: chatstore.Session{ID: branchID, Provider: config.provider, AgentSessionID: info.SessionID, Cwd: config.cwd, Title: aiChatSnapshotTitle(branchMessages), UpdatedAt: time.Now().UnixMilli()}, snapshot: branchSnapshot})
+				writer.enqueue(aiChatWrite{session: chatstore.Session{ID: branchID, Provider: config.provider, AgentSessionID: info.SessionID, Cwd: config.cwd, Title: aiChatSnapshotTitle(branchMessages), UpdatedAt: time.Now().UnixMilli()}, snapshot: branchSnapshot, initial: true})
 			}
 			chat.mu.Unlock()
 		}
-		a.postAIChat(gen, func() {
-			if !a.aiChatSessionIs(oldSID) {
+		a.postAIChatFor(chat, gen, func() {
+			if !a.aiChatSessionIsFor(chat, oldSID) {
 				return
 			}
 			chat.starting = false
@@ -1336,7 +1372,7 @@ func (a *app) saveAIChatEdit() {
 			chat.localID = branchID
 			chat.localRevision = 0
 			chat.messages = append(slices.Clone(oldMessages[:i]), aiChatMessage{role: "user", text: aiChatDisplayText(text, attachments), userText: text, attachments: attachments, promptBlocks: slices.Clone(blocks), promptStatus: "uncertain"}, aiChatMessage{role: "assistant", partial: true})
-			a.saveLocalAIChat()
+			a.saveLocalAIChatFor(chat)
 			chat.editing = false
 			chat.sending = true
 			chat.promptPreparing = true
@@ -1345,18 +1381,18 @@ func (a *app) saveAIChatEdit() {
 				chat.recordAIChatUpdate(update)
 			}
 			chat.pending = nil
-			a.saveLocalAIChat()
+			a.saveLocalAIChatFor(chat)
 			a.invalidate()
 			go func() {
 				saved := writer.flush(false)
-				a.postAIChat(gen, func() {
-					if !a.aiChatSessionIs(info.SessionID) || !chat.promptPreparing {
+				a.postAIChatFor(chat, gen, func() {
+					if !a.aiChatSessionIsFor(chat, info.SessionID) || !chat.promptPreparing {
 						return
 					}
 					chat.promptPreparing = false
 					if !saved {
 						chat.messages[i].promptStatus = "not_sent"
-						a.rollbackAIChatBranch(true, "not sent")
+						a.rollbackAIChatBranchFor(chat, true, "not sent")
 						chat.err = "AI Chat: edited prompt was not sent because its local snapshot could not be saved."
 						a.invalidate()
 						return
@@ -1370,8 +1406,8 @@ func (a *app) saveAIChatEdit() {
 						ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 						defer cancel()
 						result, err := client.PromptBlocks(ctx, info.SessionID, blocks)
-						a.postAIChat(gen, func() {
-							if !a.aiChatSessionIs(info.SessionID) {
+						a.postAIChatFor(chat, gen, func() {
+							if !a.aiChatSessionIsFor(chat, info.SessionID) {
 								return
 							}
 							if err != nil || result.StopReason == "cancelled" {
@@ -1379,7 +1415,7 @@ func (a *app) saveAIChatEdit() {
 								if err == nil {
 									reason = "cancelled"
 								}
-								a.rollbackAIChatBranch(true, reason)
+								a.rollbackAIChatBranchFor(chat, true, reason)
 								chat.warning = ""
 								if err != nil {
 									chat.err = "AI Chat: edited prompt delivery or completion is uncertain; the agent may have acted. It was not retried. Previous conversation restored."
@@ -1390,8 +1426,8 @@ func (a *app) saveAIChatEdit() {
 								chat.messages[i].promptStatus = "completed"
 								chat.branch = nil
 								chat.contextLost = false
-								a.aiChatDone()
-								a.rememberAIChatSession(chat.localID)
+								a.aiChatDoneFor(chat)
+								a.rememberAIChatSessionFor(chat, chat.localID)
 							}
 							a.invalidate()
 						})
@@ -1404,7 +1440,10 @@ func (a *app) saveAIChatEdit() {
 
 // rollbackAIChatBranch preserves streamed output separately from the restored history.
 func (a *app) rollbackAIChatBranch(restoreSession bool, reason ...string) {
-	chat := &a.aiChatState
+	a.rollbackAIChatBranchFor(a.aiChatState, restoreSession, reason...)
+}
+
+func (a *app) rollbackAIChatBranchFor(chat *aiChat, restoreSession bool, reason ...string) {
 	branch := chat.branch
 	if branch == nil {
 		return
@@ -1413,7 +1452,7 @@ func (a *app) rollbackAIChatBranch(restoreSession bool, reason ...string) {
 	if len(reason) > 0 {
 		branch.failure = reason[0]
 	}
-	a.aiChatDone()
+	a.aiChatDoneFor(chat)
 	chat.failedBranch = append(chat.failedBranch, slices.Clone(chat.messages[branch.index:])...)
 	chat.messages = branch.messages
 	chat.rawUpdates = branch.rawUpdates
@@ -1432,7 +1471,7 @@ func (a *app) rollbackAIChatBranch(restoreSession bool, reason ...string) {
 
 // cancelAIChat cancels the current prompt.
 func (a *app) cancelAIChat() {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	if chat.promptPreparing {
 		return
 	}
@@ -1441,7 +1480,7 @@ func (a *app) cancelAIChat() {
 	client, sid, gen := chat.client, chat.session, chat.gen
 	chat.mu.Unlock()
 	if client == nil || sid == "" {
-		a.closeAIChat()
+		a.closeAIChatFor(chat)
 		return
 	}
 	turn := chat.turn
@@ -1449,13 +1488,13 @@ func (a *app) cancelAIChat() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := client.Cancel(ctx, sid); err != nil {
-			a.postAIChat(gen, func() {
-				if !a.aiChatSessionIs(sid) || !chat.sending || chat.turn != turn {
+			a.postAIChatFor(chat, gen, func() {
+				if !a.aiChatSessionIsFor(chat, sid) || !chat.sending || chat.turn != turn {
 					return
 				}
 				if chat.branch != nil {
-					a.aiChatError("AI Chat: cancel failed")
-					a.closeAIChat()
+					a.aiChatErrorFor(chat, "AI Chat: cancel failed")
+					a.closeAIChatFor(chat)
 					chat.attempted = true
 				} else {
 					index := -1
@@ -1465,7 +1504,7 @@ func (a *app) cancelAIChat() {
 							break
 						}
 					}
-					a.archiveUncertainAIChat(index, "uncertain", "Cancellation failed; prompt delivery or completion is uncertain. It was not retried.")
+					a.archiveUncertainAIChatFor(chat, index, "uncertain", "Cancellation failed; prompt delivery or completion is uncertain. It was not retried.")
 				}
 				a.invalidate()
 			})
@@ -1474,8 +1513,11 @@ func (a *app) cancelAIChat() {
 }
 
 func (a *app) postAIChat(gen uint64, fn func()) {
+	a.postAIChatFor(a.aiChatState, gen, fn)
+}
+
+func (a *app) postAIChatFor(chat *aiChat, gen uint64, fn func()) {
 	a.post(func() {
-		chat := &a.aiChatState
 		chat.mu.Lock()
 		current := chat.gen == gen
 		chat.mu.Unlock()
@@ -1486,7 +1528,10 @@ func (a *app) postAIChat(gen uint64, fn func()) {
 }
 
 func (a *app) aiChatSessionIs(sid string) bool {
-	chat := &a.aiChatState
+	return a.aiChatSessionIsFor(a.aiChatState, sid)
+}
+
+func (a *app) aiChatSessionIsFor(chat *aiChat, sid string) bool {
 	chat.mu.Lock()
 	defer chat.mu.Unlock()
 	return chat.session == sid
@@ -1494,25 +1539,31 @@ func (a *app) aiChatSessionIs(sid string) bool {
 
 // aiChatError sets an error and ends the current turn.
 func (a *app) aiChatError(msg string) {
-	chat := &a.aiChatState
-	a.cancelAIChatPermissions()
+	a.aiChatErrorFor(a.aiChatState, msg)
+}
+
+func (a *app) aiChatErrorFor(chat *aiChat, msg string) {
+	a.cancelAIChatPermissionsFor(chat)
 	chat.err = msg
 	chat.sending = false
 	for i := range chat.messages {
 		chat.messages[i].partial = false
 	}
-	a.saveLocalAIChat()
+	a.saveLocalAIChatFor(chat)
 }
 
 // aiChatDone ends the current turn.
 func (a *app) aiChatDone() {
-	chat := &a.aiChatState
-	a.cancelAIChatPermissions()
+	a.aiChatDoneFor(a.aiChatState)
+}
+
+func (a *app) aiChatDoneFor(chat *aiChat) {
+	a.cancelAIChatPermissionsFor(chat)
 	chat.sending = false
 	for i := range chat.messages {
 		chat.messages[i].partial = false
 	}
-	a.saveLocalAIChat()
+	a.saveLocalAIChatFor(chat)
 }
 
 func aiChatTimelineID(session, id string) string {
@@ -1690,11 +1741,14 @@ func aiChatFieldsText(label string, fields map[string]json.RawMessage, keys []st
 }
 
 func (a *app) startAIChat() {
-	chat := &a.aiChatState
+	a.startAIChatFor(a.aiChatState)
+}
+
+func (a *app) startAIChatFor(chat *aiChat) {
 	if chat.attempted || chat.archive {
 		return
 	}
-	config := a.aiChatConfig()
+	config := a.aiChatConfigFor(chat)
 	if config.provider != "" {
 		chat.provider = config.provider
 		if a.settings.Prefs.DefaultProvider == "" && len(a.settings.Prefs.AgentACP) == 1 {
@@ -1708,10 +1762,10 @@ func (a *app) startAIChat() {
 	chat.attempted = true
 	chat.starting = true
 	chat.err = ""
-	writer := a.ensureAIChatLocalWriter()
+	writer := a.ensureAIChatLocalWriterFor(chat)
 	go func() {
-		_, _, err := a.ensureAIAgent(gen, config, writer)
-		a.postAIChat(gen, func() {
+		_, _, err := a.ensureAIAgentFor(chat, gen, config, writer)
+		a.postAIChatFor(chat, gen, func() {
 			chat.starting = false
 			if err != nil {
 				chat.err = err.Error()
@@ -1823,7 +1877,10 @@ func aiChatSetInitialOptions(ctx context.Context, client aiChatOptionsClient, si
 
 // ensureAIAgent starts the ACP client and session if they are not running.
 func (a *app) ensureAIAgent(gen uint64, config aiChatConfig, writer *aiChatLocalWriter) (*acp.Client, string, error) {
-	chat := &a.aiChatState
+	return a.ensureAIAgentFor(a.aiChatState, gen, config, writer)
+}
+
+func (a *app) ensureAIAgentFor(chat *aiChat, gen uint64, config aiChatConfig, writer *aiChatLocalWriter) (*acp.Client, string, error) {
 	chat.mu.Lock()
 	if chat.gen != gen {
 		chat.mu.Unlock()
@@ -1841,7 +1898,7 @@ func (a *app) ensureAIAgent(gen uint64, config aiChatConfig, writer *aiChatLocal
 	if config.command == "" {
 		return nil, "", errAIChatNoAgent
 	}
-	client, err := acp.StartWithEnv(config.command, config.args, config.cwd, config.env, a.aiChatHandlers(gen))
+	client, err := acp.StartWithEnv(config.command, config.args, config.cwd, config.env, a.aiChatHandlers(chat, gen))
 	if err != nil {
 		return nil, "", errors.New("AI Chat: cannot start agent; check command and environment")
 	}
@@ -1878,15 +1935,15 @@ func (a *app) ensureAIAgent(gen uint64, config aiChatConfig, writer *aiChatLocal
 		if err == nil {
 			chat.mu.Lock()
 			if chat.gen == gen {
-				writer.enqueue(aiChatWrite{
-					session:  chatstore.Session{ID: localID, Provider: config.provider, AgentSessionID: info.SessionID, Cwd: config.cwd, UpdatedAt: time.Now().UnixMilli()},
-					snapshot: aiChatSnapshot{Version: 1, Messages: []aiChatStoredMessage{}},
-				})
-				chat.session = info.SessionID
 				chat.mu.Unlock()
-				a.postAIChat(gen, func() {
-					if a.aiChatSessionIs(info.SessionID) {
+				a.postAIChatFor(chat, gen, func() {
+					if chat.bindAIChatStartup(client, gen, info.SessionID) {
 						chat.localID = localID
+						writer.enqueue(aiChatWrite{
+							session:  chatstore.Session{ID: localID, Provider: config.provider, AgentSessionID: info.SessionID, Cwd: config.cwd, UpdatedAt: time.Now().UnixMilli()},
+							snapshot: aiChatSnapshot{Version: 1, Messages: []aiChatStoredMessage{}},
+							initial:  true,
+						})
 						chat.localRevision = 0
 						chat.localCwd = config.cwd
 						chat.provider = config.provider
@@ -1899,16 +1956,11 @@ func (a *app) ensureAIAgent(gen uint64, config aiChatConfig, writer *aiChatLocal
 							}
 							chat.newSessionDraft = nil
 						}
-						a.rememberAIChatSession(localID)
+						a.rememberAIChatSessionFor(chat, localID)
 						chat.archive = false
-						chat.messages = nil
-						chat.rawUpdates = nil
-						for _, update := range chat.pending[info.SessionID] {
-							chat.recordAIChatUpdate(update)
-						}
-						chat.pending = nil
+
 						chat.warning = warning
-						a.saveLocalAIChat()
+						a.saveLocalAIChatFor(chat)
 						a.invalidate()
 					}
 				})
@@ -1929,8 +1981,42 @@ func (a *app) ensureAIAgent(gen uint64, config aiChatConfig, writer *aiChatLocal
 	return nil, "", err
 }
 
-func (a *app) aiChatHandlers(gen uint64) acp.Handlers {
-	chat := &a.aiChatState
+func (chat *aiChat) bindAIChatStartup(client *acp.Client, gen uint64, sid string) bool {
+	chat.mu.Lock()
+	if chat.gen != gen || chat.client != client || chat.session != "" {
+		chat.mu.Unlock()
+		return false
+	}
+	chat.session = sid
+	chat.mu.Unlock()
+
+	chat.messages = nil
+	chat.rawUpdates = nil
+	for _, update := range chat.pending[sid] {
+		chat.recordAIChatUpdate(update)
+	}
+	chat.pending = nil
+	return true
+}
+
+func (a *app) rememberAIChatSessionFor(chat *aiChat, id string) {
+	if chat != a.aiChatState {
+		return
+	}
+	workspace := a.aiChatWorkspaceKey()
+	if writer := chat.localWriter; writer != nil && writer.afterInitialWrite(id, func() {
+		a.post(func() {
+			if chat == a.aiChatState && chat.localID == id && a.aiChatWorkspaceKey() == workspace {
+				a.rememberAIChatSessionFor(chat, id)
+			}
+		})
+	}) {
+		return
+	}
+	a.rememberAIChatSession(id)
+}
+
+func (a *app) aiChatHandlers(chat *aiChat, gen uint64) acp.Handlers {
 	return acp.Handlers{
 		OnPermission: func(ctx context.Context, req sdk.RequestPermissionRequest) sdk.PermissionOptionId {
 			chat.mu.Lock()
@@ -1949,7 +2035,7 @@ func (a *app) aiChatHandlers(gen uint64) acp.Handlers {
 				chat.messagesScroll.Y = math.MaxFloat32
 				a.invalidate()
 			})
-			defer a.post(func() { a.removeAIChatPermission(permission) })
+			defer a.post(func() { a.removeAIChatPermissionFrom(chat, permission) })
 			select {
 			case <-ctx.Done():
 				return ""
@@ -1965,10 +2051,21 @@ func (a *app) aiChatHandlers(gen uint64) acp.Handlers {
 		},
 		OnUpdate: func(sid string, update json.RawMessage) {
 			data := append(json.RawMessage(nil), update...)
-			a.postAIChat(gen, func() {
-				chat.mu.Lock()
-				bound := chat.session
+			chat.mu.Lock()
+			if chat.gen != gen || chat.closing {
 				chat.mu.Unlock()
+				return
+			}
+			chat.queuedUpdates++
+			chat.mu.Unlock()
+			a.post(func() {
+				chat.mu.Lock()
+				chat.queuedUpdates--
+				current, bound := chat.gen == gen, chat.session
+				chat.mu.Unlock()
+				if !current {
+					return
+				}
 				if bound == "" || (bound != sid && chat.starting && chat.editing) {
 					if chat.pending == nil {
 						chat.pending = make(map[string][]json.RawMessage)
@@ -1980,7 +2077,7 @@ func (a *app) aiChatHandlers(gen uint64) acp.Handlers {
 					}
 					delete(chat.pending, sid)
 					chat.recordAIChatUpdate(data)
-					a.scheduleLocalAIChat()
+					a.scheduleLocalAIChatFor(chat)
 					a.invalidate()
 				}
 			})

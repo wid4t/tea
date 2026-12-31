@@ -236,7 +236,8 @@ type app struct {
 	outlineClosed   bool
 	explorerClosed  bool
 	// aiChatState is the AI Chat pane's state.
-	aiChatState     aiChat
+	aiChatState     *aiChat
+	aiChatRuntimes  map[string][]*aiChat
 	inlineTransform *inlineTransform
 	// crumbs is the box a folder of the breadcrumbs opens.
 	crumbs  crumbsPicker
@@ -503,7 +504,7 @@ const (
 )
 
 func newApp(h host, s *settings.Settings, w *settings.Window) *app {
-	a := &app{host: h, settings: s, window: w, fileRow: -1, outlineRow: -1}
+	a := &app{aiChatState: &aiChat{}, host: h, settings: s, window: w, fileRow: -1, outlineRow: -1}
 	setHCConfig(s.Prefs)
 	w.Normalize(settings.DefaultLayout)
 	a.scm.row, a.inFiles.row = -1, -1
@@ -612,18 +613,19 @@ func (a *app) start() {
 }
 
 // openFolder makes dir the workspace.
-func (a *app) openFolder(dir string) {
+func (a *app) openFolder(dir string) bool {
 	// remote.Clean keeps /ssh: and /wsl: as slash paths. filepath.Clean
 	// on Windows rewrites them with backslashes.
 	dir = remote.Clean(dir)
+	if a.root != dir {
+		if !a.resetAIChatWorkspace() {
+			return false
+		}
+		a.closeCommitModels()
+		a.closed = nil
+	}
 	if a.tree != nil {
 		a.tree.Close()
-	}
-	if a.root != dir {
-		a.closeCommitModels()
-		a.closeAIChat()
-		a.resetAIChatWorkspace()
-		a.closed = nil
 	}
 	a.root = dir
 	a.attachRemote(dir)
@@ -653,6 +655,7 @@ func (a *app) openFolder(dir string) {
 		a.tree.Watch(v.path)
 	}
 	a.settings.Changed()
+	return true
 }
 
 // folder is the window's folder, also before the window starts and
@@ -684,9 +687,10 @@ func (a *app) blank() bool {
 func (a *app) closeFolder() {
 	ses, root := a.session(), a.root
 	a.closeAll(func() {
+		if !a.resetAIChatWorkspace() {
+			return
+		}
 		a.closeCommitModels()
-		a.closeAIChat()
-		a.resetAIChatWorkspace()
 		a.stash(ses)
 		a.window.Expanded = nil
 		a.window.AdditionalRoots, a.window.AdditionalExpanded = nil, nil

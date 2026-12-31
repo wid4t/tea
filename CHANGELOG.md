@@ -5,10 +5,28 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The AI Chat toggle has a smaller icon with more space around it.
+- AI Chat remembers the independently resizable session pane width.
+
+- AI Chat uses a history icon for the session toggle.
+- AI Chat offers one confirmed delete action for a closed local session and its agent session when supported, without showing a success message. Unsupported agents retain their sessions; uncertain agent deletion outcomes retain the local session.
+
+- AI Chat can close idle sessions without deleting them.
+
+- AI Chat uses a plus icon to create sessions.
+- AI Chat lists local sessions by creation time, newest first, instead of last update. Older sessions use their last update time as an estimate.
+
+- AI Chat waits for active sessions and queued updates before closing a workspace or window.
+
+- AI Chat reports background save errors and prevents switching to sessions outside the workspace.
+
+- AI Chat saves background sessions on quit and stops all sessions when closing a workspace or project.
+
+- AI Chat shows activity and pending permission indicators beside runtime sessions.
 - AI Chat highlights the selected session in the session pane.
-- AI Chat restores the last active local session for each workspace, and offers a New Session button with draft-discard confirmation.
+- AI Chat restores the last active local session per workspace, switches between active sessions, and starts new sessions while other sessions run, preserving drafts per session.
 - AI Chat keeps session order stable when opening, selecting, or closing unchanged sessions.
-- AI Chat marks unconfirmed prompts, resumes sessions whose replay matches saved text, and keeps unverified sessions read-only.
+- AI Chat resumes successfully loaded sessions with saved transcripts, warning when replay differs or cannot be verified and when prompt delivery is unconfirmed. Failed loads and incomplete branches remain read-only.
 - AI Chat keeps sessions active when the panel is hidden, offers a new chat from archives, and lets you recover or discard conflicting local snapshots.
 - AI Chat hides agent error details when loading or listing sessions to avoid exposing provider secrets.
 - AI Chat saves local session snapshots and lists them by provider for the current workspace. Sessions can be resumed when supported by the agent, or viewed as read-only archives.

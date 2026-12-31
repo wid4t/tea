@@ -321,7 +321,7 @@ func TestSplitCaps(t *testing.T) {
 // Explorer has the file.
 func TestResolvePathIsTheSystems(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "proj")
-	a := &app{root: root}
+	a := &app{aiChatState: &aiChat{}, root: root}
 	if got, want := a.resolvePath("src/a.go"), filepath.Join(root, "src", "a.go"); got != want {
 		t.Errorf("resolvePath(src/a.go) = %q, want %q", got, want)
 	}

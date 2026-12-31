@@ -345,7 +345,7 @@ After.
 	if got := shown(); got != "More|Open|Shown.|Details|After." {
 		t.Fatalf("shows %q", got)
 	}
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	a.toggleCallout(doc, blocks[0].foldKey, blocks[0].fold)
 	a.toggleCallout(doc, blocks[2].foldKey, blocks[2].fold)
 	if got := shown(); got != "More|Hidden text.|Open|Details|After." {

@@ -25,7 +25,7 @@ type aiChatProviderSessions struct {
 }
 
 func (a *app) aiChatRemoteSessionsView(c *ui.Context) {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	p := a.pal
 	if !chat.sessionsLoaded && !chat.sessionsLoading && !chat.starting {
 		a.loadAIChatSessions()
@@ -162,7 +162,7 @@ func (a *app) aiChatSessionsGroup(c *ui.Context, provider, name, status string, 
 }
 
 func (a *app) openAIChatSession(provider string, session sdk.SessionInfo) {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	if chat.starting || chat.sending || chat.configuring || chat.editing || session.SessionId == "" || session.Cwd == "" {
 		return
 	}
@@ -185,7 +185,7 @@ func (a *app) openAIChatSession(provider string, session sdk.SessionInfo) {
 		var mu sync.Mutex
 		var updates []json.RawMessage
 		active := false
-		handlers := a.aiChatHandlers(gen + 1)
+		handlers := a.aiChatHandlers(chat, gen+1)
 		forwardUpdate, forwardPermission := handlers.OnUpdate, handlers.OnPermission
 		handlers.OnUpdate = func(id string, data json.RawMessage) {
 			mu.Lock()
@@ -233,7 +233,7 @@ func (a *app) openAIChatSession(provider string, session sdk.SessionInfo) {
 			}
 			chat.starting = false
 			chat.sessionLoadCancel = nil
-			if err != nil || !config.equal(aiChatResolveConfig(a.settings.Prefs, provider, a.aiChatConfig().cwd)) {
+			if err != nil || !config.equal(aiChatResolveConfig(a.settings.Prefs, provider, a.aiChatConfigFor(chat).cwd)) {
 				if client != nil {
 					go client.Close()
 				}
@@ -245,7 +245,7 @@ func (a *app) openAIChatSession(provider string, session sdk.SessionInfo) {
 				a.invalidate()
 				return
 			}
-			a.cancelAIChatPermissions()
+			a.cancelAIChatPermissionsFor(chat)
 			if chat.sessionsScanCancel != nil {
 				chat.sessionsScanCancel()
 				chat.sessionsScanCancel = nil
@@ -309,7 +309,7 @@ func aiChatListSessions(ctx context.Context, client *acp.Client) ([]sdk.SessionI
 }
 
 func (a *app) loadAIChatSessions() {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	chat.mu.Lock()
 	client, gen := chat.client, chat.gen
 	ready := client != nil && chat.session != ""
@@ -325,7 +325,7 @@ func (a *app) loadAIChatSessions() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		sessions, err := aiChatListSessions(ctx, client)
-		a.postAIChat(gen, func() {
+		a.postAIChatFor(chat, gen, func() {
 			chat.sessionsLoading = false
 			chat.sessionsLoaded = true
 			chat.sessions = sessions
@@ -339,7 +339,7 @@ func (a *app) loadAIChatSessions() {
 
 // scanAIChatProviders starts other agents only after an explicit user action.
 func (a *app) scanAIChatProviders() {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	if chat.sessionsScanCancel != nil {
 		return
 	}
@@ -369,18 +369,18 @@ func (a *app) scanAIChatProviders() {
 			if ctx.Err() != nil {
 				result.status = "Query cancelled; not queried."
 			} else {
-				a.postAIChat(gen, func() {
+				a.postAIChatFor(chat, gen, func() {
 					chat.otherSessions[config.provider] = aiChatProviderSessions{config: config, status: "Loading sessions…"}
 					a.invalidate()
 				})
 				result.sessions, result.status = aiChatQueryProviderSessions(ctx, config)
 			}
-			a.postAIChat(gen, func() {
+			a.postAIChatFor(chat, gen, func() {
 				chat.otherSessions[config.provider] = result
 				a.invalidate()
 			})
 		}
-		a.postAIChat(gen, func() {
+		a.postAIChatFor(chat, gen, func() {
 			chat.sessionsScanCancel = nil
 			a.invalidate()
 		})

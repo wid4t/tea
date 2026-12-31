@@ -17,6 +17,7 @@ type aiChatWrite struct {
 	sequence         uint64
 	recoveryOf       string
 	recoverySequence uint64
+	initial          bool
 }
 
 // aiChatLocalWriter retains the newest unsaved snapshot for each session.
@@ -34,6 +35,7 @@ type aiChatLocalWriter struct {
 	notify        func(error)
 	owner         *app
 	listeners     map[string]func()
+	initialWrites map[string]func()
 }
 
 var aiChatWriters = struct {
@@ -107,6 +109,12 @@ func (w *aiChatLocalWriter) enqueue(item aiChatWrite) {
 	} else {
 		w.revisions[item.session.ID] = item.session.Revision
 	}
+	if item.initial {
+		if w.initialWrites == nil {
+			w.initialWrites = make(map[string]func())
+		}
+		w.initialWrites[item.session.ID] = nil
+	}
 	w.sequence++
 	item.sequence = w.sequence
 	w.pending[item.session.ID] = item
@@ -115,6 +123,17 @@ func (w *aiChatLocalWriter) enqueue(item aiChatWrite) {
 	case w.wake <- struct{}{}:
 	default:
 	}
+}
+
+// afterInitialWrite defers selection until the session has been saved successfully.
+func (w *aiChatLocalWriter) afterInitialWrite(id string, callback func()) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if _, pending := w.initialWrites[id]; !pending {
+		return false
+	}
+	w.initialWrites[id] = callback
+	return true
 }
 
 // bindRevision records the revision of the snapshot actually loaded from SQLite.
@@ -273,8 +292,11 @@ func (w *aiChatLocalWriter) writeBatch() bool {
 			}
 		}
 		listener := w.listeners[item.session.ID]
+		var initialListener func()
 		if err == nil {
 			delete(w.listeners, item.session.ID)
+			initialListener = w.initialWrites[item.session.ID]
+			delete(w.initialWrites, item.session.ID)
 		}
 		w.mu.Unlock()
 		if w.notify != nil {
@@ -282,6 +304,9 @@ func (w *aiChatLocalWriter) writeBatch() bool {
 		}
 		if listener != nil {
 			listener()
+		}
+		if initialListener != nil {
+			initialListener()
 		}
 	}
 	w.mu.Lock()

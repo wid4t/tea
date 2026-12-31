@@ -230,7 +230,7 @@ func TestAIChatDefaultEffortPerProvider(t *testing.T) {
 func TestAIChatEffortPersistence(t *testing.T) {
 	s := settings.Default()
 	s.Prefs.DefaultEffort = map[string]string{"one": "old", "other": "keep"}
-	a := &app{settings: s}
+	a := &app{aiChatState: &aiChat{}, settings: s}
 	client := &acp.Client{}
 	a.aiChatState.client = client
 	a.aiChatState.session = "session"
@@ -270,7 +270,7 @@ func TestAIChatEffortPersistence(t *testing.T) {
 func TestAIChatModelPersistence(t *testing.T) {
 	s := settings.Default()
 	s.Prefs.DefaultModel = map[string]string{"other": "keep"}
-	a := &app{settings: s}
+	a := &app{aiChatState: &aiChat{}, settings: s}
 	client := &acp.Client{}
 	a.aiChatState.client = client
 	a.aiChatState.session = "session"
@@ -385,7 +385,7 @@ func TestAIChatTimelinePatchAndPlan(t *testing.T) {
 func TestAIChatConfigRejectsStaleSession(t *testing.T) {
 	client := &acp.Client{}
 	other := &acp.Client{}
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	a.aiChatState.client = client
 	a.aiChatState.session = "session"
 	a.aiChatState.gen = 2

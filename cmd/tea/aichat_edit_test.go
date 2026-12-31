@@ -22,8 +22,8 @@ func TestAIChatEditSaveGuards(t *testing.T) {
 		{"assistant message", func(c *aiChat) { c.editIndex = 1 }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a := &app{}
-			chat := &a.aiChatState
+			a := &app{aiChatState: &aiChat{}}
+			chat := a.aiChatState
 			chat.messages = []aiChatMessage{{role: "user", text: "original"}, {role: "assistant", text: "answer"}}
 			chat.editing, chat.editText = true, "replacement"
 			chat.err = "unchanged"
@@ -51,8 +51,8 @@ func TestAIChatEditSaveRequiresSession(t *testing.T) {
 		{"no session", &acp.Client{}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a := &app{}
-			chat := &a.aiChatState
+			a := &app{aiChatState: &aiChat{}}
+			chat := a.aiChatState
 			chat.client, chat.session = tc.client, tc.sid
 			chat.messages = []aiChatMessage{{role: "user", text: "original"}}
 			chat.editing, chat.editText = true, "replacement"
@@ -68,8 +68,8 @@ func TestAIChatEditSaveRequiresSession(t *testing.T) {
 
 func TestAIChatEditSaveRejectsMissingOriginalAttachment(t *testing.T) {
 	root := t.TempDir()
-	a := &app{root: root}
-	chat := &a.aiChatState
+	a := &app{aiChatState: &aiChat{}, root: root}
+	chat := a.aiChatState
 	chat.client, chat.session = &acp.Client{}, "session"
 	chat.messages = []aiChatMessage{{role: "user", text: "original", attachments: []aiChatAttachment{{root: root, path: "missing.go"}}}}
 	chat.editing, chat.editText = true, "replacement"
@@ -84,7 +84,7 @@ func TestAIChatEditSaveRejectsMissingOriginalAttachment(t *testing.T) {
 func TestAIChatEditCancel(t *testing.T) {
 	hs := newHarness(t, true)
 	a, tt := hs.a, hs.tt
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	chat.attempted = true
 	chat.config = a.aiChatConfig()
 	chat.messages = []aiChatMessage{{role: "user", text: "display text", userText: "original prompt"}, {role: "assistant", text: "answer"}}

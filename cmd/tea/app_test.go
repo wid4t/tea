@@ -1155,6 +1155,58 @@ func TestSplittersResize(t *testing.T) {
 	}
 }
 
+func TestAIChatSessionsSplitter(t *testing.T) {
+	hs := newHarness(t, true)
+	a, tt := hs.a, hs.tt
+	tt.SetSize(1600, 1000)
+	a.window.AIPanelOpen = true
+	a.aiChatState.sessionsOpen = true
+	a.aiChatState.sessionsLoaded = true
+	hs.settle()
+	drag := func(label string, delta float32) {
+		t.Helper()
+		handle, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("missing splitter %q", label)
+		}
+		x, y := handle.X+handle.W/2, handle.Y+handle.H/2
+		tt.Press(x, y)
+		tt.Move(x+delta, y)
+		tt.Release(x+delta, y)
+		hs.settle()
+	}
+	chatWidth := a.window.AIPanelWidth
+	sessionsWidth := a.window.AISessionsWidth
+	drag("Resize AI Chat sessions", -60)
+	if a.window.AISessionsWidth < sessionsWidth+50 || a.window.AIPanelWidth != chatWidth {
+		t.Fatalf("session drag: sessions %v, chat %v", a.window.AISessionsWidth, a.window.AIPanelWidth)
+	}
+	sessionsWidth = a.window.AISessionsWidth
+	drag("Resize AI Chat", -40)
+	if a.window.AIPanelWidth < chatWidth+30 || a.window.AISessionsWidth != sessionsWidth {
+		t.Fatalf("chat drag: sessions %v, chat %v", a.window.AISessionsWidth, a.window.AIPanelWidth)
+	}
+	drag("Resize AI Chat sessions", 1000)
+	if a.window.AISessionsWidth != 160 {
+		t.Fatalf("session minimum: %v", a.window.AISessionsWidth)
+	}
+	a.aiChatState.sessionsOpen = false
+	hs.settle()
+	if _, ok := tt.Find("Resize AI Chat sessions"); ok {
+		t.Fatal("session splitter visible while closed")
+	}
+	chatWidth = a.window.AIPanelWidth
+	drag("Resize AI Chat", 40)
+	if a.window.AIPanelWidth >= chatWidth {
+		t.Fatal("chat splitter did not resize while sessions closed")
+	}
+	a.aiChatState.sessionsOpen = true
+	hs.settle()
+	if a.window.AISessionsWidth != 160 {
+		t.Fatalf("session width lost on reopening: %v", a.window.AISessionsWidth)
+	}
+}
+
 // On the right, the sidebar's splitter is along its left edge, and
 // dragging it left widens it.
 func TestSidebarOnTheRight(t *testing.T) {

@@ -69,7 +69,7 @@ func TestUnstartedProjectTakesAllSessions(t *testing.T) {
 // A remote folder lists no sessions, as those read are of this machine:
 // it doesn't take the Sessions view of every folder from another.
 func TestRemoteProjectHasNoSessions(t *testing.T) {
-	a := &app{root: "/ssh:box/home/me/proj", window: &settings.Window{SidebarView: "git"}}
+	a := &app{aiChatState: &aiChat{}, root: "/ssh:box/home/me/proj", window: &settings.Window{SidebarView: "git"}}
 	a.setSidebarShare(sidebarShare{all: 1, allSessions: true})
 	if a.window.SidebarView != "git" || a.hasSessions() {
 		t.Errorf("view %q, has sessions %v; want git, none", a.window.SidebarView, a.hasSessions())

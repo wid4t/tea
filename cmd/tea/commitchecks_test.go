@@ -9,7 +9,7 @@ import (
 )
 
 func TestCommitChecksDue(t *testing.T) {
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	g := &a.git
 	r := &git.Repo{Root: "/r"}
 	now := time.Now()
@@ -60,7 +60,7 @@ func TestCommitChecksDue(t *testing.T) {
 
 func TestHeadChecksTell(t *testing.T) {
 	h := &fakeHost{}
-	a := &app{host: h}
+	a := &app{aiChatState: &aiChat{}, host: h}
 	g := &a.git
 	g.status = &git.Status{Head: "h"}
 	g.commitChecks = map[string]git.CommitStatus{"h": {Checks: git.ChecksPending, Pending: 2}}

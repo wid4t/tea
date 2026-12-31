@@ -753,7 +753,11 @@ func (m *mayoi) openFolder(dir string, reuse bool) {
 				// Its folder at once, so that the next folder looks for
 				// another window.
 				a.window.Folder = dir
-				w.do(func() { a.openSession(dir) })
+				w.do(func() {
+					if !a.openSession(dir) {
+						a.window.Folder = ""
+					}
+				})
 				w.show()
 				return
 			}
@@ -1065,11 +1069,12 @@ func (m *mayoi) run(id string, win *mygo.Window) {
 // brings the question shown to the front.
 func (m *mayoi) beforeQuit() bool {
 	for _, w := range m.wins {
-		if w.a.aiChatState.snapshotScheduled {
-			w.a.saveLocalAIChat()
-		}
+		w.a.saveScheduledAIChats()
 	}
 	if !flushAIChatWriters() {
+		if m.life == lifeClosing {
+			m.life = lifeOpen
+		}
 		if len(m.wins) > 0 {
 			a := m.wins[0].a
 			a.aiChatState.quitSaveError = "AI Chat: cannot quit while local sessions remain unsaved. Fix storage and retry."
@@ -1083,6 +1088,10 @@ func (m *mayoi) beforeQuit() bool {
 	}
 	switch {
 	case m.life == lifeClosing:
+		if !m.closeAIChatsForQuit() {
+			m.life = lifeOpen
+			return false
+		}
 		return true
 	case m.settling():
 		m.frontAsking()
@@ -1092,6 +1101,9 @@ func (m *mayoi) beforeQuit() bool {
 		w.a.keepUntitled()
 	}
 	if !m.anyUnkept() {
+		if !m.closeAIChatsForQuit() {
+			return false
+		}
 		m.life = lifeClosing
 		return true
 	}
@@ -1101,6 +1113,30 @@ func (m *mayoi) beforeQuit() bool {
 		mygo.App.Quit()
 	}, func() { m.life = lifeOpen })
 	return false
+}
+
+func (m *mayoi) closeAIChatsForQuit() bool {
+	for _, w := range m.wins {
+		if !w.a.canCloseAIChats() {
+			return false
+		}
+	}
+	ok := true
+	for _, w := range m.wins {
+		if !w.a.closeAllAIChats() {
+			ok = false
+		}
+	}
+	if !flushAIChatWriters() {
+		ok = false
+		if len(m.wins) > 0 {
+			a := m.wins[0].a
+			a.aiChatState.quitSaveError = "AI Chat: cannot quit while local sessions remain unsaved. Fix storage and retry."
+			a.window.AIPanelOpen = true
+			a.invalidate()
+		}
+	}
+	return ok
 }
 
 // appQuit quits the app, which a test replaces.

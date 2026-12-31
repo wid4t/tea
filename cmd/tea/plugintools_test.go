@@ -237,7 +237,7 @@ func TestPluginViewStateIsTheWindows(t *testing.T) {
 	if pv.sel != one.path || one.path == other.path {
 		t.Errorf("chose %q; the rows are at %q and %q", pv.sel, one.path, other.path)
 	}
-	b := &app{}
+	b := &app{aiChatState: &aiChat{}}
 	if bv := b.viewState("lint.view", rv); bv == pv || bv.sel != "" {
 		t.Errorf("another window shares the choice: %q", bv.sel)
 	}

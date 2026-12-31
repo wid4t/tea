@@ -35,7 +35,7 @@ func TestSettleWaitsForBackgroundWork(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				a := &app{}
+				a := &app{aiChatState: &aiChat{}}
 				start, last := time.Now(), time.Time{}
 				frames := 0
 				started, applied := false, false
@@ -75,7 +75,7 @@ func TestSettleWaitsForBackgroundWork(t *testing.T) {
 // Staggered repository reads must settle even when they outlast the poll interval.
 func TestSettleWaitsForSlowPolls(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		a := &app{}
+		a := &app{aiChatState: &aiChat{}}
 		polls := []struct {
 			work    time.Duration
 			read    time.Time

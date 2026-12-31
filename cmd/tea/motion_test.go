@@ -286,7 +286,7 @@ func TestMotionUsesTokens(t *testing.T) {
 }
 
 func TestKeyedOpenShowsAtOnce(t *testing.T) {
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	var keyed bool
 	tt := ui.NewTester(func(c *ui.Context) { keyed = a.keyedOpen(c) }, 10, 10)
 	tt.Frame()

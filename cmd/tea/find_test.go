@@ -20,7 +20,7 @@ func TestFindCountFits(t *testing.T) {
 	for _, loc := range []string{"en", "ja", "zh-Hans"} {
 		i18n.SetLocaleFunc(func() string { return loc })
 		m := locales.In(loc)
-		a := &app{}
+		a := &app{aiChatState: &aiChat{}}
 		ui.NewTester(func(c *ui.Context) {
 			w := a.findCountWidth(c)
 			for _, s := range []string{

@@ -392,7 +392,7 @@ func TestLiveMarkersHoldStill(t *testing.T) {
 // A task's text is struck through as its box shows checked, before the
 // text is parsed again, and fades back as it is unchecked.
 func TestLiveStrike(t *testing.T) {
-	a := &app{pal: darkPalette()}
+	a := &app{aiChatState: &aiChat{}, pal: darkPalette()}
 	src := "- [x] done it\n"
 	var b ui.TextBuffer
 	b.Set(src)

@@ -16,7 +16,7 @@ func TestOverlaidKnowsEveryBox(t *testing.T) {
 		"crumbs":  true, // a popover at the breadcrumbs
 		"wikiSug": true, // the wiki link suggestions, under the caret
 	}
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	if a.overlaid() {
 		t.Fatal("an empty window is overlaid")
 	}

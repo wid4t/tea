@@ -142,7 +142,7 @@ func TestCommitPatchExportAndRemote(t *testing.T) {
 
 func TestGitReadDiscardsOldRepositoryResultWithoutChangingNewTask(t *testing.T) {
 	old := &gitpkg.Repo{}
-	a := &app{git: gitState{repo: old}}
+	a := &app{aiChatState: &aiChat{}, git: gitState{repo: old}}
 	release := make(chan struct{})
 	called := false
 	a.gitRead("Old read", func(r *gitpkg.Repo) error {

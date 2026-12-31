@@ -54,7 +54,7 @@ func aiChatMention(text string, caret int) (int, string, bool) {
 }
 
 func (a *app) aiChatFileInput(in ui.Element) {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	picker := &chat.picker
 	changed := in.Changed()
 	submitted := chat.inputSubmit
@@ -114,7 +114,7 @@ func (a *app) aiChatFileChoices() []string {
 }
 
 func (a *app) aiChatChooseFile(in ui.Element, path string) {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	picker := &chat.picker
 	item := aiChatAttachment{root: a.root, path: path}
 	if _, err := a.aiChatAttachmentPath(item); err != nil {
@@ -164,7 +164,7 @@ func (a *app) aiChatFilePickerView(c *ui.Context, in ui.Element) {
 }
 
 func (a *app) aiChatAttachmentsView(c *ui.Context) {
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	if len(chat.attachments) == 0 {
 		return
 	}
@@ -217,7 +217,7 @@ func (a *app) sendSelectionToAIChat(path string, lineStart, lineEnd int) {
 		a.fail("%s", err)
 		return
 	}
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	if !slices.Contains(chat.attachments, item) {
 		chat.attachments = append(chat.attachments, item)
 	}

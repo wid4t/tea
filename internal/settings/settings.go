@@ -559,8 +559,9 @@ type Layout struct {
 	PanelWidth    float32 `json:"panelWidth,omitempty"`
 	// AIPanelOpen is whether the AI Chat pane is shown on the right of
 	// the workspace, and AIPanelWidth how wide it is.
-	AIPanelOpen  bool    `json:"aiPanelOpen,omitempty"`
-	AIPanelWidth float32 `json:"aiPanelWidth,omitempty"`
+	AIPanelOpen     bool    `json:"aiPanelOpen,omitempty"`
+	AIPanelWidth    float32 `json:"aiPanelWidth,omitempty"`
+	AISessionsWidth float32 `json:"aiSessionsWidth,omitempty"`
 	// CommitFilesOpen shows the panel of the files of a commit's tab, hidden
 	// at first, and CommitFilesWidth is how wide it is.
 	CommitFilesOpen  bool    `json:"commitFilesOpen,omitempty"`
@@ -571,7 +572,7 @@ type Layout struct {
 }
 
 // DefaultLayout is the layout of a first launch.
-var DefaultLayout = Layout{SidebarWidth: 248, PanelHeight: 260, PanelWidth: 400, CommitFilesWidth: 240, AIPanelWidth: 420}
+var DefaultLayout = Layout{SidebarWidth: 248, PanelHeight: 260, PanelWidth: 400, CommitFilesWidth: 240, AIPanelWidth: 420, AISessionsWidth: 220}
 
 // Normalize keeps the layout in its bounds, as base has it where it has
 // none, as a session an older version kept.
@@ -588,9 +589,13 @@ func (l *Layout) Normalize(base Layout) {
 	if l.AIPanelWidth == 0 {
 		l.AIPanelWidth = base.AIPanelWidth
 	}
+	if l.AISessionsWidth == 0 {
+		l.AISessionsWidth = base.AISessionsWidth
+	}
 	l.SidebarWidth = clamp(l.SidebarWidth, 160, 600)
 	l.PanelWidth = clamp(l.PanelWidth, 160, 2000)
 	l.AIPanelWidth = clamp(l.AIPanelWidth, 160, 2000)
+	l.AISessionsWidth = clamp(l.AISessionsWidth, 160, 2000)
 	l.CommitFilesWidth = clamp(l.CommitFilesWidth, 140, 800)
 	l.PanelHeight = clamp(l.PanelHeight, 100, 2000)
 }

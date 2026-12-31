@@ -133,7 +133,7 @@ func TestExplorerDragRefusesBadMoves(t *testing.T) {
 
 	// What another explorer drags, or search and source control, which
 	// drag no tree, moves nothing here.
-	a.dropInTree(&treeDrag{path: hs.path("README.md"), from: &app{}}, hs.path("web"))
+	a.dropInTree(&treeDrag{path: hs.path("README.md"), from: &app{aiChatState: &aiChat{}}}, hs.path("web"))
 	a.dropInTree(treeSource(dragItem{file: &fileDrag{path: hs.path("README.md")}}), hs.path("web"))
 	if !onDisk(hs.path("README.md")) || a.fails != fails {
 		t.Fatal("a drag from elsewhere moved a file")

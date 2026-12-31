@@ -10,7 +10,7 @@ import (
 // changes are committed while it is scrolled to the last of them, reads
 // what is left rather than slicing past it.
 func TestRefreshDiffHandlesShrunkFileList(t *testing.T) {
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	v := newDiffView(layoutInline)
 	v.commit = &commitDiff{loaded: true}
 	v.files = []*diffFile{{}, {}, {}, {}}

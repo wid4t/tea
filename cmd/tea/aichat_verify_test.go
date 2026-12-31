@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"tea/internal/acp"
@@ -28,6 +29,14 @@ func TestAIChatVerifyReplay(t *testing.T) {
 		ok       bool
 	}{
 		{"matching chunks", textSnapshot(), textReplay(), true},
+		{"empty chunks around messages", textSnapshot(), []json.RawMessage{
+			json.RawMessage(`{"sessionUpdate":"user_message_chunk","content":{"type":"text","text":""}}`),
+			json.RawMessage(`{"sessionUpdate":"user_message_chunk","content":{"type":"text","text":"hello"}}`),
+			json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":""}}`),
+			json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"world"}}`),
+			json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":""}}`),
+		}, true},
+		{"only empty chunks", aiChatSnapshot{Version: 1, Messages: []aiChatStoredMessage{}}, []json.RawMessage{json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":""}}`)}, true},
 		{"empty", aiChatSnapshot{Version: 1, Messages: []aiChatStoredMessage{}}, nil, true},
 		{"missing replay", textSnapshot(), nil, false},
 		{"extra replay", aiChatSnapshot{Version: 1, Messages: []aiChatStoredMessage{}}, textReplay(), false},
@@ -140,6 +149,37 @@ func TestAIChatVerifyReplay(t *testing.T) {
 				t.Fatalf("reason=%q, want match=%v", reason, tt.ok)
 			}
 		})
+	}
+}
+
+func TestAIChatReplayWarning(t *testing.T) {
+	snapshot := aiChatSnapshot{Version: 1, Messages: []aiChatStoredMessage{{Role: "user", Text: "hello", PromptStatus: "uncertain"}}}
+	warning := aiChatReplayWarning(snapshot, "session", nil)
+	if !strings.Contains(warning, "context may differ") || !strings.Contains(warning, "delivery or completion is unconfirmed") {
+		t.Fatalf("warning does not explain uncertainty: %q", warning)
+	}
+	// Other uncomparable content must not hide an uncertain prompt.
+	snapshot.Messages = append([]aiChatStoredMessage{{Role: "assistant", NonText: true}}, snapshot.Messages...)
+	warning = aiChatReplayWarning(snapshot, "session", nil)
+	if !strings.Contains(warning, "non-text") || !strings.Contains(warning, "delivery or completion is unconfirmed") {
+		t.Fatalf("warning lost details: %q", warning)
+	}
+	if warning := aiChatReplayWarning(aiChatSnapshot{Version: 1, Messages: []aiChatStoredMessage{}}, "session", nil); warning != "" {
+		t.Fatalf("matching empty history warned: %q", warning)
+	}
+}
+
+func TestAIChatBufferedMetadataPreservesSnapshot(t *testing.T) {
+	chat := aiChat{messages: []aiChatMessage{{role: "assistant", text: "saved"}}}
+	updates := []json.RawMessage{
+		json.RawMessage(`{"sessionUpdate":"current_mode_update"}`),
+		json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"saved"}}`),
+	}
+	if !aiChatApplyBufferedMetadata(&chat, updates) {
+		t.Fatal("ambiguous replay was not reported")
+	}
+	if len(chat.messages) != 1 || chat.messages[0].text != "saved" || len(chat.rawUpdates) != 0 {
+		t.Fatalf("buffered replay changed snapshot: %+v, updates=%+v", chat.messages, chat.rawUpdates)
 	}
 }
 

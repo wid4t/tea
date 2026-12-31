@@ -162,7 +162,7 @@ func TestScmToggleSelectionAndKeyboardNavigation(t *testing.T) {
 
 func TestScmSelectionGroupsAndCollapsedFolders(t *testing.T) {
 	root := t.TempDir()
-	a := &app{settings: settings.Default()}
+	a := &app{aiChatState: &aiChat{}, settings: settings.Default()}
 	a.settings.ScmTree = true
 	a.git.repo = &git.Repo{Root: root}
 	a.git.status = &git.Status{Entries: []git.Entry{

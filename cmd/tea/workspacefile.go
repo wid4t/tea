@@ -115,6 +115,7 @@ func (a *app) openWorkspaceRoots(roots []string) {
 			a.removeAdditionalRoot(root)
 		}
 		a.window.AdditionalRoots = slices.Clone(roots[1:])
+		a.cancelStaleAIChatLoads()
 		a.window.AdditionalExpanded = nil
 		if a.tree != nil {
 			if len(roots) > 1 {
@@ -134,12 +135,17 @@ func (a *app) openWorkspaceRoots(roots []string) {
 		return
 	}
 	if a.root == "" {
-		a.openSession(roots[0])
+		if !a.openSession(roots[0]) {
+			return
+		}
 		apply()
 		return
 	}
 	ses, oldRoot := a.session(), a.root
 	a.closeAll(func() {
+		if !a.closeAllAIChats() {
+			return
+		}
 		a.stash(ses)
 		a.restoreReview(nil)
 		a.openSession(roots[0])

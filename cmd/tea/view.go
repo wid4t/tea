@@ -213,7 +213,13 @@ func (a *app) view(c *ui.Context) {
 			main.Children(func() { a.main(c) })
 			if w.AIPanelOpen {
 				if a.aiChatState.sessionsOpen {
-					a.aiChatSessionsView(c)
+					ui.Column(c.Key("ai-chat-sessions-pane")).Width(w.AISessionsWidth).Shrink(0).MinWidth(0).Children(func() {
+						a.aiChatSessionsView(c)
+						a.splitter(c.Key("ai-chat-sessions-splitter"), edgeLeft, func(d float32) {
+							room := main.Bounds().W + w.AISessionsWidth
+							w.AISessionsWidth = clamp(w.AISessionsWidth-d, 160, min(max(room-320, 160), 2000))
+						}).Label("Resize AI Chat sessions")
+					})
 				}
 				aiPane := ui.Column(c.Key("ai-chat")).Width(w.AIPanelWidth).Shrink(0).MinWidth(0).
 					BorderWidth(0, 0, 0, 1).BorderColor(p.seam())
@@ -222,7 +228,7 @@ func (a *app) view(c *ui.Context) {
 					a.splitter(c, edgeLeft, func(d float32) {
 						width, _ := c.Size()
 						w.AIPanelWidth = clamp(w.AIPanelWidth-d, 280, max(width-400, 280))
-					})
+					}).Label("Resize AI Chat")
 				})
 			}
 			if s.SidebarRight {
@@ -461,7 +467,9 @@ func (a *app) titleBar(c *ui.Context) {
 		}
 
 		aiChatButton := func() {
-			if a.iconButton(c, iconSparkles, a.withKey(locales.CmdViewAIChat(), "view.aichat"), a.window.AIPanelOpen).Clicked() {
+			if a.iconButtonOf(c, a.withKey(locales.CmdViewAIChat(), "view.aichat"), a.window.AIPanelOpen, func(col ui.Color) {
+				ui.Icon(c, iconSparkles).FontSize(12).TextColor(col)
+			}).Clicked() {
 				a.toggleAIChat()
 			}
 		}

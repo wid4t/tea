@@ -66,7 +66,7 @@ func TestAIChatAttachmentAllowsValidUnindexedFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte("package main\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{root: root}
+	a := &app{aiChatState: &aiChat{}, root: root}
 	a.aiChatState.attachments = []aiChatAttachment{{root: root, path: "unindexed.go"}}
 	blocks, err := a.aiChatPromptBlocks("inspect this")
 	if err != nil || len(blocks) != 2 {
@@ -145,7 +145,7 @@ func TestAIChatFilePromptBlocks(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "a #.go"), []byte("private content"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{root: root, index: []string{"a #.go"}}
+	a := &app{aiChatState: &aiChat{}, root: root, index: []string{"a #.go"}}
 	a.aiChatState.attachments = []aiChatAttachment{{root: root, path: "a #.go"}}
 	blocks, err := a.aiChatPromptBlocks("hello")
 	if err != nil || len(blocks) != 2 {

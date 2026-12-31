@@ -2,11 +2,9 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
+
 	"fmt"
 )
-
-var errAIChatReplayMismatch = errors.New("AI Chat: replay cannot be verified")
 
 func aiChatBufferedUpdatesComparable(updates []json.RawMessage) bool {
 	for _, data := range updates {
@@ -23,6 +21,33 @@ func aiChatBufferedUpdatesComparable(updates []json.RawMessage) bool {
 		}
 	}
 	return true
+}
+
+// aiChatApplyBufferedMetadata excludes ambiguous conversation updates that may be replay.
+func aiChatApplyBufferedMetadata(chat *aiChat, updates []json.RawMessage) bool {
+	omitted := false
+	for _, update := range updates {
+		if aiChatBufferedUpdatesComparable([]json.RawMessage{update}) {
+			chat.aiChatUpdate(update)
+		} else {
+			omitted = true
+		}
+	}
+	return omitted
+}
+
+func aiChatReplayWarning(snapshot aiChatSnapshot, session string, updates []json.RawMessage) string {
+	warning := ""
+	if reason := aiChatVerifyReplay(snapshot, session, updates); reason != "" {
+		warning = "AI Chat: " + reason + "; the agent's context may differ from the saved history."
+	}
+	for _, message := range snapshot.Messages {
+		if message.Role == "user" && message.PromptStatus != "completed" {
+			warning += " A saved prompt's delivery or completion is unconfirmed; do not assume the agent received it."
+			break
+		}
+	}
+	return warning
 }
 
 // aiChatVerifyReplay compares only complete, text-only user and agent messages.
@@ -101,8 +126,11 @@ func aiChatVerifyReplay(snapshot aiChatSnapshot, session string, updates []json.
 				Type string  `json:"type"`
 				Text *string `json:"text"`
 			}
-			if json.Unmarshal(fields["content"], &content) != nil || content.Type != "text" || content.Text == nil || *content.Text == "" {
+			if json.Unmarshal(fields["content"], &content) != nil || content.Type != "text" || content.Text == nil {
 				return "agent replay contains non-text or invalid message content"
+			}
+			if *content.Text == "" {
+				continue
 			}
 
 		case "tool_call", "tool_call_update":

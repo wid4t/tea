@@ -313,7 +313,7 @@ func TestDiffOneFileShowsWholeFile(t *testing.T) {
 
 func TestDiffOneFileRemembersFullFilesAfterRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	a := &app{settings: settings.Load(path)}
+	a := &app{aiChatState: &aiChat{}, settings: settings.Load(path)}
 	a.settings.DiffFiles = "one"
 	v := a.openedDiff(newDiffView(layoutAuto))
 	for _, full := range []bool{false, true} {

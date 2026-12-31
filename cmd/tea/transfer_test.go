@@ -328,7 +328,7 @@ func TestTerminalWaitsForWorkspaceReconnect(t *testing.T) {
 		t.Run(tc.os, func(t *testing.T) {
 			onOS(t, tc.os)
 			s := &session{dir: tc.folder, lost: true}
-			a := &app{conn: sessionConn(s), link: link{kind: linkOnline}, terms: []*session{s}}
+			a := &app{aiChatState: &aiChat{}, conn: sessionConn(s), link: link{kind: linkOnline}, terms: []*session{s}}
 			if windowsSSH(a.conn) || a.waitingSSH(s) {
 				t.Fatalf("%s on %s qualifies for Windows SSH recovery", tc.folder, tc.os)
 			}

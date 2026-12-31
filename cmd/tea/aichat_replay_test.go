@@ -90,8 +90,8 @@ func TestAIChatReplayEditRejectsUnreconstructableContext(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a := &app{}
-			chat := &a.aiChatState
+			a := &app{aiChatState: &aiChat{}}
+			chat := a.aiChatState
 			for _, update := range tc.updates {
 				chat.aiChatUpdate(json.RawMessage(update))
 			}

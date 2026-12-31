@@ -16,7 +16,7 @@ func TestAIChatPermissionChoices(t *testing.T) {
 		t.Run(tc.want, func(t *testing.T) {
 			hs := newHarness(t, true)
 			a := hs.a
-			chat := &a.aiChatState
+			chat := a.aiChatState
 			chat.attempted = true
 			chat.config = a.aiChatConfig()
 			var req sdk.RequestPermissionRequest
@@ -52,7 +52,7 @@ func TestAIChatPermissionChoices(t *testing.T) {
 func TestAIChatPermissionCancelledContext(t *testing.T) {
 	hs := newHarness(t, true)
 	a := hs.a
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	chat.attempted = true
 	chat.config = a.aiChatConfig()
 	var req sdk.RequestPermissionRequest
@@ -79,7 +79,7 @@ func TestAIChatPermissionCancelledContext(t *testing.T) {
 func TestAIChatCancelPermissions(t *testing.T) {
 	hs := newHarness(t, true)
 	a := hs.a
-	chat := &a.aiChatState
+	chat := a.aiChatState
 	first := &aiChatPermission{result: make(chan sdk.PermissionOptionId, 1)}
 	second := &aiChatPermission{result: make(chan sdk.PermissionOptionId, 1)}
 	answered := &aiChatPermission{result: make(chan sdk.PermissionOptionId, 1)}
@@ -103,6 +103,81 @@ func TestAIChatCancelPermissions(t *testing.T) {
 	}
 	if got := <-answered.result; got != "yes" {
 		t.Fatalf("existing answer overwritten: %q", got)
+	}
+}
+
+func TestAIChatHandlerRoutesUpdatesToOrigin(t *testing.T) {
+	hs := newHarness(t, true)
+	a := hs.a
+	origin := &aiChat{gen: 10}
+	handlers := a.aiChatHandlers(origin, 10)
+	update := json.RawMessage(`{"sessionUpdate":"agent_message_chunk"}`)
+
+	handlers.OnUpdate("session", update)
+	hs.settle()
+	if len(origin.pending["session"]) != 1 {
+		t.Fatal("update was not queued on origin")
+	}
+	if len(a.aiChatState.pending) != 0 {
+		t.Fatal("update was queued on active chat")
+	}
+
+	origin.mu.Lock()
+	origin.gen++
+	origin.mu.Unlock()
+	handlers.OnUpdate("session", update)
+	hs.settle()
+	if len(origin.pending["session"]) != 1 {
+		t.Fatal("stale update was not rejected")
+	}
+}
+
+func TestAIChatStartupQueuesUpdatesUntilBinding(t *testing.T) {
+	hs := newHarness(t, true)
+	a := hs.a
+	chat := &aiChat{
+		gen:        10,
+		messages:   []aiChatMessage{{role: "assistant", text: "old history"}},
+		rawUpdates: []aiChatStoredUpdate{{Data: json.RawMessage(`{"old":true}`)}},
+	}
+	handlers := a.aiChatHandlers(chat, 10)
+	first := json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"first"}}`)
+	second := json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":" second"}}`)
+	foreign := json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"foreign"}}`)
+
+	handlers.OnUpdate("new", first)
+	handlers.OnUpdate("other", foreign)
+	bound := false
+	a.postAIChatFor(chat, 10, func() { bound = chat.bindAIChatStartup(nil, 10, "new") })
+	handlers.OnUpdate("new", second)
+	handlers.OnUpdate("other", foreign)
+	hs.settle()
+
+	if !bound || chat.session != "new" || len(chat.messages) != 1 || chat.messages[0].text != "first second" {
+		t.Fatalf("startup messages: bound=%v session=%q messages=%+v", bound, chat.session, chat.messages)
+	}
+	if len(chat.rawUpdates) != 2 || string(chat.rawUpdates[0].Data) != string(first) || string(chat.rawUpdates[1].Data) != string(second) || len(chat.pending) != 0 {
+		t.Fatalf("startup updates: raw=%+v pending=%+v", chat.rawUpdates, chat.pending)
+	}
+	if chat.bindAIChatStartup(nil, 9, "stale") || chat.bindAIChatStartup(nil, 10, "other") {
+		t.Fatal("stale or already-bound startup replaced session")
+	}
+}
+
+func TestAIChatRemovePermissionFromOrigin(t *testing.T) {
+	hs := newHarness(t, true)
+	a := hs.a
+	permission := &aiChatPermission{}
+	other := &aiChatPermission{}
+	origin := &aiChat{permissions: []*aiChatPermission{permission, other}}
+	a.aiChatState.permissions = []*aiChatPermission{permission}
+
+	a.removeAIChatPermissionFrom(origin, permission)
+	if len(origin.permissions) != 1 || origin.permissions[0] != other {
+		t.Fatal("origin permission was not removed")
+	}
+	if len(a.aiChatState.permissions) != 1 || a.aiChatState.permissions[0] != permission {
+		t.Fatal("active chat permission was modified")
 	}
 }
 

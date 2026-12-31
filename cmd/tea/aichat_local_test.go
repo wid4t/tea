@@ -45,6 +45,27 @@ func TestAIChatPromptStatusSnapshot(t *testing.T) {
 	}
 }
 
+func TestAIChatWriterDefersInitialSelectionUntilSuccessfulWrite(t *testing.T) {
+	w := &aiChatLocalWriter{pending: make(map[string]aiChatWrite), failed: make(map[string]error), wake: make(chan struct{}, 1)}
+	w.enqueue(aiChatWrite{session: chatstore.Session{ID: "session"}, initial: true})
+	calls := 0
+	if !w.afterInitialWrite("session", func() { calls++ }) {
+		t.Fatal("initial write was not tracked")
+	}
+	w.enqueue(aiChatWrite{session: chatstore.Session{ID: "session", Title: "newer"}})
+	w.write = func(aiChatWrite) error { return errors.New("disk unavailable") }
+	if w.writeBatch() || calls != 0 {
+		t.Fatal("failed write selected the session")
+	}
+	w.write = func(aiChatWrite) error { return nil }
+	if !w.writeBatch() || calls != 1 {
+		t.Fatal("successful coalesced write did not select the session")
+	}
+	if w.afterInitialWrite("session", func() { calls++ }) {
+		t.Fatal("successful initial write remained pending")
+	}
+}
+
 func TestAIChatWriterRetainsFailedAndNewerSnapshots(t *testing.T) {
 	w := &aiChatLocalWriter{pending: make(map[string]aiChatWrite), failed: make(map[string]error), wake: make(chan struct{}, 1)}
 	w.enqueue(aiChatWrite{session: chatstore.Session{ID: "session", Title: "old"}})

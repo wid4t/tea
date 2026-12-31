@@ -116,7 +116,10 @@ func aiChatNormalizeTimelineIDs(messages []aiChatMessage, session string) {
 
 // scheduleLocalAIChat coalesces streaming updates before copying the transcript.
 func (a *app) scheduleLocalAIChat() {
-	chat := &a.aiChatState
+	a.scheduleLocalAIChatFor(a.aiChatState)
+}
+
+func (a *app) scheduleLocalAIChatFor(chat *aiChat) {
 	if chat.localID == "" || chat.archive || chat.snapshotScheduled {
 		return
 	}
@@ -126,14 +129,17 @@ func (a *app) scheduleLocalAIChat() {
 	time.AfterFunc(150*time.Millisecond, func() {
 		a.post(func() {
 			if chat.snapshotScheduled && chat.snapshotEpoch == epoch {
-				a.saveLocalAIChat()
+				a.saveLocalAIChatFor(chat)
 			}
 		})
 	})
 }
 
 func (a *app) saveLocalAIChat() {
-	chat := &a.aiChatState
+	a.saveLocalAIChatFor(a.aiChatState)
+}
+
+func (a *app) saveLocalAIChatFor(chat *aiChat) {
 	chat.snapshotScheduled = false
 	chat.snapshotEpoch++
 	if chat.localID == "" || chat.archive {
@@ -145,7 +151,7 @@ func (a *app) saveLocalAIChat() {
 	if sid == "" {
 		return
 	}
-	writer := a.ensureAIChatLocalWriter()
+	writer := a.ensureAIChatLocalWriterFor(chat)
 	snapshot := aiChatCopySnapshot(chat.messages, chat.rawUpdates, chat.branch != nil)
 	if chat.branch != nil {
 		snapshot.BranchStatus = chat.branch.failure
@@ -157,7 +163,10 @@ func (a *app) saveLocalAIChat() {
 }
 
 func (a *app) ensureAIChatLocalWriter() *aiChatLocalWriter {
-	chat := &a.aiChatState
+	return a.ensureAIChatLocalWriterFor(a.aiChatState)
+}
+
+func (a *app) ensureAIChatLocalWriterFor(chat *aiChat) *aiChatLocalWriter {
 	if chat.localWriter == nil {
 		chat.localWriter = newAIChatLocalWriter(a, func(failure error) {
 			a.post(func() {
@@ -168,6 +177,11 @@ func (a *app) ensureAIChatLocalWriter() *aiChatLocalWriter {
 				} else {
 					chat.writeError = ""
 				}
+				for _, chats := range a.aiChatRuntimes {
+					for _, runtime := range chats {
+						runtime.sessionsLoaded = false
+					}
+				}
 				chat.sessionsLoaded = false
 				a.invalidate()
 			})
@@ -176,24 +190,13 @@ func (a *app) ensureAIChatLocalWriter() *aiChatLocalWriter {
 	return chat.localWriter
 }
 
-func (a *app) resetAIChatWorkspace() {
-	chat := &a.aiChatState
-	chat.restoreChecked = false
-	chat.restoreFailed = false
-	chat.archive = false
-	chat.archiveStatus = ""
-	chat.localID = ""
-	chat.localCwd = ""
-	chat.localRevision = 0
-	chat.messages = nil
-	chat.rawUpdates = nil
-	chat.failedBranch = nil
-	chat.branch = nil
-	chat.editing = false
-	chat.contextLost = false
-	chat.err = ""
-	chat.storeError = ""
-	chat.newSessionDraft = nil
+func (a *app) resetAIChatWorkspace() bool {
+	if !a.closeAllAIChats() {
+		return false
+	}
+	a.aiChatRuntimes = nil
+	a.aiChatState = &aiChat{}
+	return true
 }
 
 func aiChatWorkspaceSession(roots []string, sessions []chatstore.Session, selected string) string {
@@ -215,7 +218,8 @@ func aiChatWorkspaceSession(roots []string, sessions []chatstore.Session, select
 
 // restoreOrStartAIChat runs once per workspace, before automatic session creation.
 func (a *app) restoreOrStartAIChat() {
-	chat := &a.aiChatState
+	chat := a.aiChatState
+	a.registerAIChatRuntime(chat)
 	if chat.restoreChecked {
 		a.startAIChat()
 		return
@@ -251,7 +255,7 @@ func (a *app) restoreOrStartAIChat() {
 	latest := aiChatWorkspaceSession(roots, sessions, selected)
 	if latest != "" {
 		a.openLocalAIChatSession(latest)
-		if !chat.starting {
+		if !a.aiChatState.starting && a.aiChatState.localID != latest {
 			chat.restoreFailed = true
 			chat.err = "AI Chat: cannot restore the local session; retry or select a session."
 		}
@@ -267,7 +271,7 @@ func (a *app) restoreOrStartAIChat() {
 }
 
 func (a *app) aiChatSessionsView(c *ui.Context) {
-	chat, p := &a.aiChatState, a.pal
+	chat, p := a.aiChatState, a.pal
 	if !chat.sessionsLoaded {
 		store, err := chatstore.Open()
 		if err == nil {
@@ -311,7 +315,7 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 		groups[session.Provider] = append(groups[session.Provider], session)
 	}
 	slices.Sort(names)
-	ui.Column(c.Key("ai-chat-sessions")).Width(220).Shrink(0).MinWidth(0).Background(p.chrome).BorderWidth(0, 0, 0, 1).BorderColor(p.seam()).Children(func() {
+	ui.Column(c.Key("ai-chat-sessions")).FillWidth().Grow(1).MinWidth(0).Background(p.chrome).BorderWidth(0, 0, 0, 1).BorderColor(p.seam()).Children(func() {
 		ui.Row(c).Height(28).Padding(0, 6, 0, 12).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(p.border).Children(func() {
 			ui.Text(c, "Sessions").FontSize(12).FontWeight(700).TextColor(p.text).Grow(1)
 			if a.iconButton(c.Key("ai-chat-sessions-refresh"), iconRefresh, "Refresh local sessions", false).Clicked() {
@@ -326,6 +330,40 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 				} else if len(names) == 0 {
 					ui.Text(c, "No local sessions for this workspace.").FontSize(11).TextColor(p.muted)
 				}
+				for i, runtime := range a.aiChatRuntimeSessions() {
+					found := false
+					for _, session := range chat.localSessions {
+						if runtime.localID != "" && session.ID == runtime.localID {
+							found = true
+							break
+						}
+					}
+					if found || (runtime.localID == "" && !runtime.starting && runtime.err == "" && runtime.input == "" && len(runtime.attachments) == 0) {
+						continue
+					}
+					title := runtime.localID
+					if title == "" {
+						title = "New session"
+					}
+					button := ui.ButtonBase(c.Key("runtime-session-"+strconv.Itoa(i))).Label("Open session "+title).FillWidth().Padding(4, 6).Radius(4)
+					if runtime == chat {
+						button.Background(p.selected)
+					}
+					button.Children(func() {
+						ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, title).FontSize(12).TextColor(p.text).Grow(1).Shrink(1)
+							if runtime.starting || runtime.sending || runtime.configuring || runtime.promptPreparing {
+								ui.Spinner(c.Key("runtime-session-spinner-"+strconv.Itoa(i))).Size(10, 10).TextColor(p.muted).Label("Session busy")
+							}
+							if len(runtime.permissions) > 0 {
+								ui.Text(c, "Permission").FontSize(10).TextColor(p.danger).Padding(0, 4).Radius(5).Background(p.danger.Alpha(0.12))
+							}
+						})
+					})
+					if button.Clicked() {
+						a.selectAIChatRuntime(runtime)
+					}
+				}
 				for _, name := range names {
 					ui.Text(c, name).FontSize(12).FontWeight(700).TextColor(p.text)
 					for _, session := range groups[name] {
@@ -336,22 +374,39 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 						if status := chat.localBranchStatus[session.ID]; status != "" {
 							title = "[" + status + "] " + title
 						}
-						button := ui.ButtonBase(c.Key("local-session-"+session.ID)).Label("Open session "+title).FillWidth().Padding(4, 6).Radius(4)
-						if session.ID == chat.localID && chat.localID != "" {
-							button.Background(p.selected)
-						} else if button.Hovered() {
-							button.Background(p.hover)
-						}
-						button.Children(func() {
-							ui.Column(c).FillWidth().Gap(2).Children(func() {
-								ui.Text(c, title).FontSize(12).TextColor(p.text)
-								ui.Text(c, session.ID).FontSize(10).TextColor(p.muted)
-								ui.Text(c, session.Cwd).FontSize(10).TextColor(p.muted)
+						ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+							button := ui.ButtonBase(c.Key("local-session-"+session.ID)).Label("Open session "+title).Grow(1).MinWidth(0).Padding(4, 6).Radius(4)
+							if session.ID == chat.localID && chat.localID != "" {
+								button.Background(p.selected)
+							} else if button.Hovered() {
+								button.Background(p.hover)
+							}
+							runtime := a.aiChatRuntimeByLocalID(session.ID)
+							button.Children(func() {
+								ui.Column(c).FillWidth().Gap(2).Children(func() {
+									ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
+										ui.Text(c, title).FontSize(12).TextColor(p.text).Grow(1).Shrink(1)
+										if runtime != nil && (runtime.starting || runtime.sending || runtime.configuring || runtime.promptPreparing) {
+											ui.Spinner(c.Key("local-session-spinner-"+session.ID)).Size(10, 10).TextColor(p.muted).Label("Session busy")
+										}
+										if runtime != nil && len(runtime.permissions) > 0 {
+											ui.Text(c, "Permission").FontSize(10).TextColor(p.danger).Padding(0, 4).Radius(5).Background(p.danger.Alpha(0.12))
+										}
+									})
+									ui.Text(c, session.ID).FontSize(10).TextColor(p.muted)
+									ui.Text(c, session.Cwd).FontSize(10).TextColor(p.muted)
+								})
 							})
+							if button.Clicked() {
+								a.openLocalAIChatSession(session.ID)
+							}
+							if runtime != nil && a.iconButton(c.Key("close-local-session-"+session.ID), iconX, "Close idle session", false).Clicked() {
+								a.confirmCloseIdleAIChatRuntime(runtime, session.ID)
+							}
+							if a.iconButton(c.Key("delete-local-session-"+session.ID), iconTrash, "Delete session", false).Clicked() {
+								a.present(a.deleteAIChatConfirmation(session))
+							}
 						})
-						if button.Clicked() {
-							a.openLocalAIChatSession(session.ID)
-						}
 					}
 				}
 			})
@@ -360,12 +415,12 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 }
 
 func (a *app) openLocalAIChatSession(id string) {
-	chat := &a.aiChatState
-	if chat.starting || chat.sending || chat.configuring || chat.editing {
+	chat := a.aiChatState
+	if a.aiChatBranchReservesLocalID(id) {
+		chat.storeError = "AI Chat: this session is reserved by an active edit; finish or cancel the edit, then retry."
 		return
 	}
-	if !chat.archive && chat.localID == id {
-		a.rememberAIChatSession(id)
+	if a.activateAIChatRuntime(id) {
 		return
 	}
 	if chat.localWriter != nil && chat.localWriter.hasPending(id) {
@@ -405,6 +460,11 @@ func (a *app) openLocalAIChatSession(id string) {
 
 	config := aiChatResolveConfig(a.settings.Prefs, session.Provider, session.Cwd)
 	workspace := a.aiChatWorkspaceKey()
+	previous := chat
+	chat = &aiChat{localID: session.ID, localCwd: session.Cwd, provider: session.Provider, restoreChecked: true, attempted: true, starting: true, sessionLoadWorkspace: workspace, sessionLoadPrevious: previous}
+	if !a.selectAIChatRuntime(chat) {
+		return
+	}
 	chat.mu.Lock()
 	gen := chat.gen
 	chat.mu.Unlock()
@@ -419,7 +479,8 @@ func (a *app) openLocalAIChatSession(id string) {
 		replaying := true
 		var replay []json.RawMessage
 		var buffered []json.RawMessage
-		handlers := a.aiChatHandlers(gen + 1)
+		var replayWarning string
+		handlers := a.aiChatHandlers(chat, gen+1)
 		forwardUpdate, forwardPermission := handlers.OnUpdate, handlers.OnPermission
 		handlers.OnUpdate = func(sid string, data json.RawMessage) {
 			gate.Lock()
@@ -446,7 +507,7 @@ func (a *app) openLocalAIChatSession(id string) {
 		}
 		var client *acp.Client
 		var loadErr error
-		if branchPending || config.problem != "" || config.command == "" || session.AgentSessionID == "" {
+		if branchPending || snapshotInfo.Messages == nil || config.problem != "" || config.command == "" || session.AgentSessionID == "" {
 			loadErr = errAIChatNoAgent
 		} else {
 			client, loadErr = acp.StartWithEnv(config.command, config.args, config.cwd, config.env, handlers)
@@ -462,10 +523,7 @@ func (a *app) openLocalAIChatSession(id string) {
 						loadErr = errAIChatSnapshotVersion
 					}
 					if loadErr == nil {
-						if reason := aiChatVerifyReplay(snapshotInfo, session.AgentSessionID, replay); reason != "" {
-							branchStatus = reason
-							loadErr = errAIChatReplayMismatch
-						}
+						replayWarning = aiChatReplayWarning(snapshotInfo, session.AgentSessionID, replay)
 					}
 				}
 				if !stop() && loadErr == nil {
@@ -487,15 +545,7 @@ func (a *app) openLocalAIChatSession(id string) {
 				if client != nil {
 					go client.Close()
 				}
-				chat.starting = false
-				chat.sessionLoadCancel = nil
-				if chat.localID == "" {
-					chat.restoreFailed = true
-					chat.err = "AI Chat: workspace changed while restoring; retry or select a session."
-				} else {
-					chat.storeError = "AI Chat: workspace changed while loading the session."
-				}
-				a.invalidate()
+				a.discardAIChatLoad(chat, previous, "AI Chat: workspace changed while loading the session; retry or select a session.")
 				return
 			}
 			if !config.equal(aiChatResolveConfig(a.settings.Prefs, session.Provider, session.Cwd)) {
@@ -504,31 +554,21 @@ func (a *app) openLocalAIChatSession(id string) {
 			}
 			gate.Lock()
 			defer gate.Unlock()
-			if loadErr == nil && !aiChatBufferedUpdatesComparable(buffered) {
-				branchStatus = "agent sent conversation updates after replay; history cannot be verified"
-				loadErr = errAIChatReplayMismatch
-			}
+
 			if loadErr != nil && branchStatus == "" {
-				branchStatus = "agent session could not be loaded or verified"
+				branchStatus = "agent session could not be loaded or saved history is invalid"
 			}
 			if chat.localWriter != nil && !chat.localWriter.bindRevision(session.ID, session.Revision) {
 				if client != nil {
 					go client.Close()
 				}
-				chat.starting = false
-				chat.sessionLoadCancel = nil
-				chat.storeError = "AI Chat: session has unsaved changes; retry opening after the save completes."
-				if chat.localID == "" {
-					chat.restoreFailed = true
-					chat.err = "AI Chat: cannot restore the local session; retry or select a session."
-				}
-				a.invalidate()
+				a.discardAIChatLoad(chat, previous, "AI Chat: session has unsaved changes; retry opening after the save completes.")
 				return
 			}
 			if chat.snapshotScheduled {
-				a.saveLocalAIChat()
+				a.saveLocalAIChatFor(chat)
 			}
-			a.cancelAIChatPermissions()
+			a.cancelAIChatPermissionsFor(chat)
 			chat.mu.Lock()
 			oldClient := chat.client
 			chat.gen++
@@ -548,6 +588,8 @@ func (a *app) openLocalAIChatSession(id string) {
 			}
 			chat.starting = false
 			chat.sessionLoadCancel = nil
+			chat.sessionLoadWorkspace = ""
+			chat.sessionLoadPrevious = nil
 			chat.attempted = true
 			chat.restoreFailed = false
 			chat.newSessionDraft = nil
@@ -563,15 +605,12 @@ func (a *app) openLocalAIChatSession(id string) {
 			chat.branch = nil
 			chat.contextLost = false
 			chat.pending = nil
-			chat.warning = ""
+			chat.warning = replayWarning
 			chat.err = ""
-			a.rememberAIChatSession(session.ID)
+			a.rememberAIChatSessionFor(chat, session.ID)
 			if loadErr == nil {
-				for _, update := range buffered {
-					chat.recordAIChatUpdate(update)
-				}
-				if len(buffered) > 0 {
-					a.saveLocalAIChat()
+				if aiChatApplyBufferedMetadata(chat, buffered) {
+					chat.warning += " Agent sent updates after replay; some updates were omitted to avoid duplicating history, so the agent's context may differ."
 				}
 				active = true
 			}

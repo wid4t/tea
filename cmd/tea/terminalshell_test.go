@@ -83,7 +83,7 @@ func TestLocalShell(t *testing.T) {
 // user's shell.
 func TestLocalShellName(t *testing.T) {
 	t.Setenv("SHELL", "/bin/fish")
-	a := &app{settings: settings.Default()}
+	a := &app{aiChatState: &aiChat{}, settings: settings.Default()}
 	if got := a.localShellName(); got != "fish" {
 		t.Errorf("without terminalShell %q", got)
 	}
@@ -152,7 +152,7 @@ func TestWindowsShellPathTitle(t *testing.T) {
 // terminalShell is the program of a local terminal of Mayoi's only: a
 // remote folder's runs its host's shell, and one of herdr-core hc.
 func TestTerminalLaunchKeepsOthers(t *testing.T) {
-	a := &app{settings: settings.Default()}
+	a := &app{aiChatState: &aiChat{}, settings: settings.Default()}
 	a.settings.TerminalShell, a.settings.TerminalShellArgs = "/opt/bin/fish", []string{"-l"}
 	dir := t.TempDir()
 	if l := a.terminalLaunch(&session{}, dir); !slices.Equal(l.command, []string{"/opt/bin/fish", "-l"}) || !l.own || l.dir != dir {

@@ -150,7 +150,7 @@ func TestPanelTerminalChipsStayClickable(t *testing.T) {
 // A terminal renamed keeps its name over the titles its programs give
 // it, and an empty name shows those again.
 func TestRenameTerminal(t *testing.T) {
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	s := &session{title: "zsh"}
 	a.askRenameTerminal(s)
 	if a.prompt == nil || a.prompt.value != "zsh" {

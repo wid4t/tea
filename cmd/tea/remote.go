@@ -817,13 +817,10 @@ func (a *app) loadingView(c *ui.Context, col *column, d *editor) {
 // shutdown stops watching the folder and lets go of its connection, as
 // the project closes for good.
 func (a *app) shutdown() {
-	a.closeCommitModels()
-	a.closeAIChat()
-	if writer := a.aiChatState.localWriter; writer != nil {
-		if writer.flush(true) {
-			a.aiChatState.localWriter = nil
-		}
+	if !a.closeAllAIChats() {
+		return
 	}
+	a.closeCommitModels()
 	a.closeCompletion()
 	a.closePluginWindow()
 	a.loadsClosed = true

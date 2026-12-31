@@ -96,8 +96,10 @@ type Client struct {
 	loadSessionSupported     bool
 	listSessionsSupported    bool
 	archiveSessionsSupported bool
+	deleteSessionSupported   bool
 	sessions                 map[string]*sessionState
 	permissionTurns          map[string]chan struct{}
+	deletedSessions          map[string]bool
 	closeOnce                sync.Once
 	closed                   chan struct{}
 	closeErr                 error
@@ -209,6 +211,7 @@ func (c *Client) Initialize(ctx context.Context) (InitializeResult, error) {
 	c.loadSessionSupported = resp.AgentCapabilities.LoadSession
 	c.listSessionsSupported = resp.AgentCapabilities.SessionCapabilities.List != nil
 	c.archiveSessionsSupported = resp.AgentCapabilities.SessionCapabilities.Archive != nil
+	c.deleteSessionSupported = resp.AgentCapabilities.SessionCapabilities.Delete != nil
 	c.mu.Unlock()
 	return result, nil
 }
@@ -265,6 +268,7 @@ func (c *Client) LoadSession(ctx context.Context, cwd, sessionID string) (Sessio
 func (c *Client) applySessionInfo(sessionID string, options []sdk.SessionConfigOption, modes *sdk.SessionModeState, configVersion, modeVersion uint64) SessionInfo {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	delete(c.deletedSessions, sessionID)
 	state := c.sessionLocked(sessionID)
 	if state.configVersion == configVersion {
 		state.info.ConfigOptions = cloneConfigOptions(options)
@@ -355,6 +359,9 @@ func (c *Client) PromptBlocks(ctx context.Context, sessionID string, prompt []Co
 func (c *Client) BeginPermissionTurn(sessionID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.deletedSessions[sessionID] {
+		return
+	}
 	if c.permissionTurns == nil {
 		c.permissionTurns = make(map[string]chan struct{})
 	}
@@ -466,11 +473,20 @@ func (c *Client) RequestPermission(ctx context.Context, req sdk.RequestPermissio
 		return cancelled, nil
 	}
 	c.mu.Lock()
-	turn, tracked := c.permissionTurns[string(req.SessionId)]
-	c.mu.Unlock()
-	if tracked && turn == nil {
+	sessionID := string(req.SessionId)
+	turn, tracked := c.permissionTurns[sessionID]
+	if c.deletedSessions[sessionID] || (tracked && turn == nil) {
+		c.mu.Unlock()
 		return cancelled, nil
 	}
+	if !tracked {
+		if c.permissionTurns == nil {
+			c.permissionTurns = make(map[string]chan struct{})
+		}
+		turn = make(chan struct{})
+		c.permissionTurns[sessionID] = turn
+	}
+	c.mu.Unlock()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	result := make(chan sdk.PermissionOptionId, 1)

@@ -1991,7 +1991,7 @@ func TestMarkdownCalloutFolds(t *testing.T) {
 	if got := shown(); got != "Why?|After." {
 		t.Fatalf("folded shows %q", got)
 	}
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	a.toggleCallout(doc, "[!faq]- Why?", '-')
 	if got := shown(); got != "Why?|Because.|Inner|Deep.|After." {
 		t.Fatalf("opened shows %q", got)

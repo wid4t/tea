@@ -179,11 +179,33 @@ func (f *frame) beforeClose() bool {
 	m := f.m
 	switch {
 	case f.life == lifeClosing || m.life == lifeClosing:
+		for _, h := range f.tabs {
+			if !h.a.canCloseAIChats() {
+				f.life = lifeOpen
+				return false
+			}
+		}
+		for _, h := range f.tabs {
+			if !h.a.closeAllAIChats() {
+				f.life = lifeOpen
+				return false
+			}
+		}
 		return true
 	case m.settling():
 		m.frontAsking()
 		return false
 	case !slices.ContainsFunc(f.tabs, func(d *desktop) bool { return d.a.anyDirty() }):
+		for _, h := range f.tabs {
+			if !h.a.canCloseAIChats() {
+				return false
+			}
+		}
+		for _, h := range f.tabs {
+			if !h.a.closeAllAIChats() {
+				return false
+			}
+		}
 		f.life = lifeClosing
 		return true
 	}
@@ -349,6 +371,9 @@ func (h *desktop) closeProjectThen(done func()) {
 		return
 	}
 	drop := func() {
+		if !a.closeAllAIChats() {
+			return
+		}
 		m.dropProject(h)
 		if done != nil {
 			done()

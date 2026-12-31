@@ -239,7 +239,7 @@ func TestInFolder(t *testing.T) {
 }
 
 func TestInHead(t *testing.T) {
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	g := &a.git
 	// d is a merge of b and c on main; e is on a branch off a.
 	g.history = []git.Commit{
@@ -262,7 +262,7 @@ func TestInHead(t *testing.T) {
 }
 
 func TestPRHeadsAt(t *testing.T) {
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	g := &a.git
 	r, other := &git.Repo{Root: "/r"}, &git.Repo{Root: "/o"}
 	g.repo, g.prHeadsRepo = r, r

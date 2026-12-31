@@ -27,7 +27,7 @@ func TestProgLine(t *testing.T) {
 // TestProgramStatusAlert: a program that finishes marks the project on
 // the rail; one that goes on working, or says the same again, does not.
 func TestProgramStatusAlert(t *testing.T) {
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	s := &session{}
 	working := terminal.ProgramStatus{Records: []terminal.StatusRecord{{State: terminal.StatusWorking, App: "codex"}}}
 	a.programStatus(s, nil, working)
@@ -71,7 +71,7 @@ func TestProjectWork(t *testing.T) {
 		return terminal.StatusRecord{ID: id, State: st, Progress: -1}
 	}
 	since := time.Now()
-	a := &app{terms: []*session{
+	a := &app{aiChatState: &aiChat{}, terms: []*session{
 		{status: terminal.ProgramStatus{Records: []terminal.StatusRecord{rec("", terminal.StatusWorking), rec("a", terminal.StatusWorking)}}},
 		// Its record most in need of the user waits; one of its others works.
 		{status: terminal.ProgramStatus{Records: []terminal.StatusRecord{rec("", terminal.StatusBlocked), rec("b", terminal.StatusWorking)}}, statusSince: since},
@@ -85,7 +85,7 @@ func TestProjectWork(t *testing.T) {
 	if got := w.records(); got[0].State != terminal.StatusBlocked {
 		t.Errorf("records start with %v, want the one that waits", got[0].State)
 	}
-	if w := projectWork(&app{}); len(w.working)+len(w.blocked) != 0 {
+	if w := projectWork(&app{aiChatState: &aiChat{}}); len(w.working)+len(w.blocked) != 0 {
 		t.Errorf("a project without terminals works: %+v", w)
 	}
 }
@@ -148,7 +148,7 @@ func TestStatusIn(t *testing.T) {
 // TestProgPilled: the pill shows work going on and, for a moment, work
 // that finished as it was shown; not work that finished unseen.
 func TestProgPilled(t *testing.T) {
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	s := &session{}
 	rec := func(st terminal.StatusState) terminal.ProgramStatus {
 		return terminal.ProgramStatus{Records: []terminal.StatusRecord{{State: st, App: "codex", Progress: -1}}}
@@ -198,7 +198,7 @@ func TestWorkProgress(t *testing.T) {
 // fades, filled when the work just finished.
 func TestRingDone(t *testing.T) {
 	now := time.Now()
-	a := &app{}
+	a := &app{aiChatState: &aiChat{}}
 	working := railWork{working: []terminal.StatusRecord{{State: terminal.StatusWorking, Progress: 40}}, progress: 0.4}
 	if got := ringDone(a, working, now); got != 0.4 {
 		t.Fatalf("working at 40%% fills %v", got)

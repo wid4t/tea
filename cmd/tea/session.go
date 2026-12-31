@@ -46,12 +46,14 @@ func (a *app) stash(ses settings.Session) {
 
 // openSession opens dir in the window, with the tabs it had when a
 // window last closed it.
-func (a *app) openSession(dir string) {
-	a.openFolder(dir)
+func (a *app) openSession(dir string) bool {
+	if !a.openFolder(dir) {
+		return false
+	}
 	a.window.AdditionalRoots, a.window.AdditionalExpanded = nil, nil
 	ses := a.settings.TakeSession(dir)
 	if ses == nil {
-		return
+		return true
 	}
 	// The panel and its terminals are the window's still, and the
 	// folder's layout its own.
@@ -66,6 +68,7 @@ func (a *app) openSession(dir string) {
 		a.window.SidebarWidth, a.window.SidebarClosed = width, closed
 	}
 	a.restoreTabs()
+	return true
 }
 
 // switchTo closes the window's folder, keeping its session, and opens dir
@@ -79,6 +82,9 @@ func (a *app) switchTo(dir string) {
 	}
 	ses, root := a.session(), a.root
 	a.closeAll(func() {
+		if !a.closeAllAIChats() {
+			return
+		}
 		a.stash(ses)
 		// The comments are the folder's: kept with its session.
 		a.restoreReview(nil)

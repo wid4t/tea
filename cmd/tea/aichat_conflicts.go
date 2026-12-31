@@ -133,20 +133,27 @@ func freezeAIChatConflict(w *aiChatLocalWriter, id string) bool {
 	if owner == nil {
 		return true
 	}
-	chat := &owner.aiChatState
-	if chat.localWriter != w || chat.localID != id || chat.archive {
-		return true
+	var matches []*aiChat
+	for _, chat := range owner.allAIChatRuntimes() {
+		if chat.localWriter != w || chat.localID != id || chat.archive {
+			continue
+		}
+		if aiChatBusyForClose(chat) {
+			return false
+		}
+		matches = append(matches, chat)
 	}
-	if chat.sending || chat.starting || chat.configuring || chat.editing || chat.branch != nil {
-		return false
+	for _, chat := range matches {
+		cwd, revision := chat.localCwd, chat.localRevision
+		owner.closeAIChatFor(chat)
+		chat.localID, chat.localCwd, chat.localRevision = id, cwd, revision
+		chat.archive = true
+		chat.archiveStatus = "conflicting local transcript"
+		chat.attempted = true
 	}
-	cwd, revision := chat.localCwd, chat.localRevision
-	owner.closeAIChat()
-	chat.localID, chat.localCwd, chat.localRevision = id, cwd, revision
-	chat.archive = true
-	chat.archiveStatus = "conflicting local transcript"
-	chat.attempted = true
-	owner.invalidate()
+	if len(matches) != 0 {
+		owner.invalidate()
+	}
 	return true
 }
 
@@ -176,6 +183,7 @@ func (a *app) aiChatConflictsView(c *ui.Context) {
 }
 
 func (a *app) copyAIChatConflict(w *aiChatLocalWriter, id string, sequence uint64) {
+	chat := a.aiChatState
 	item, ok := w.conflict(id)
 	if !ok || item.sequence != sequence {
 		a.aiChatState.storeError = "AI Chat: conflict changed; review it again."
@@ -198,15 +206,15 @@ func (a *app) copyAIChatConflict(w *aiChatLocalWriter, id string, sequence uint6
 			failure := w.failed[newID]
 			w.mu.Unlock()
 			if failure != nil {
-				a.aiChatState.storeError = "AI Chat: recovery copy could not be saved; snapshots remain in memory."
+				chat.storeError = "AI Chat: recovery copy could not be saved; snapshots remain in memory."
 			} else if !pending {
 				if _, stillConflicted := w.conflict(id); stillConflicted {
-					a.aiChatState.storeError = "AI Chat: recovery copy saved, but the original conflict changed and still needs resolution."
+					chat.storeError = "AI Chat: recovery copy saved, but the original conflict changed and still needs resolution."
 				} else {
-					a.aiChatState.storeError = "AI Chat: recovery copy saved as " + newID + " (read-only)."
+					chat.storeError = "AI Chat: recovery copy saved as " + newID + " (read-only)."
 				}
 			}
-			a.aiChatState.sessionsLoaded = false
+			chat.sessionsLoaded = false
 			a.invalidate()
 		})
 	}) {
@@ -218,21 +226,22 @@ func (a *app) copyAIChatConflict(w *aiChatLocalWriter, id string, sequence uint6
 }
 
 func (a *app) confirmDiscardAIChatConflict(w *aiChatLocalWriter, id string, sequence uint64) {
+	chat := a.aiChatState
 	a.present(&confirm{title: "Discard unsaved chat snapshot?", message: "This permanently discards the unsaved local snapshot for " + id + ". The SQLite session is not changed.", ok: "Discard snapshot", danger: true, run: func() {
 		item, ok := w.conflict(id)
 		if !ok || item.sequence != sequence {
-			a.aiChatState.storeError = "AI Chat: conflict changed; review it again."
+			chat.storeError = "AI Chat: conflict changed; review it again."
 			return
 		}
 		if !freezeAIChatConflict(w, id) {
-			a.aiChatState.storeError = "AI Chat: finish or cancel the active turn before resolving this conflict."
+			chat.storeError = "AI Chat: finish or cancel the active turn before resolving this conflict."
 			return
 		}
 		item, ok = w.conflict(id)
 		if !ok || !w.discardConflict(id, item.sequence) {
-			a.aiChatState.storeError = "AI Chat: conflict changed; review it again."
+			chat.storeError = "AI Chat: conflict changed; review it again."
 		} else {
-			a.aiChatState.storeError = ""
+			chat.storeError = ""
 		}
 		a.invalidate()
 	}})
@@ -245,62 +254,24 @@ func (a *app) newAIChatFromArchive() {
 }
 
 func (a *app) newAIChatSession() {
-	chat := &a.aiChatState
-	if chat.starting || chat.sending || chat.promptPreparing || chat.configuring || chat.editing {
-		return
-	}
-	draft := aiChatDraft{input: chat.input, attachments: slices.Clone(chat.attachments)}
-	if draft.input != "" || len(draft.attachments) != 0 {
-		chat.mu.Lock()
-		gen := chat.gen
-		chat.mu.Unlock()
-		workspace := a.aiChatWorkspaceKey()
-		a.present(&confirm{title: "Discard chat draft?", message: "Starting a new session will discard the current draft and attachments after the new session is created.", ok: "New Session", danger: true, run: func() {
-			chat.mu.Lock()
-			current := chat.gen == gen
-			chat.mu.Unlock()
-			if !current || workspace != a.aiChatWorkspaceKey() || chat.input != draft.input || !slices.Equal(chat.attachments, draft.attachments) {
-				chat.storeError = "AI Chat: draft or session changed; confirm again to start a new session."
-				a.invalidate()
-				return
-			}
-			a.beginNewAIChatSession(draft)
-		}})
-		return
-	}
-	a.beginNewAIChatSession(draft)
+	a.beginNewAIChatSession(aiChatDraft{})
 }
 
 func (a *app) beginNewAIChatSession(draft aiChatDraft) {
-	chat := &a.aiChatState
-	if chat.starting || chat.sending || chat.promptPreparing || chat.configuring || chat.editing {
+	a.beginNewAIChatSessionFor(a.aiChatState, draft)
+}
+
+func (a *app) beginNewAIChatSessionFor(chat *aiChat, draft aiChatDraft) {
+	if chat != a.aiChatState {
 		return
 	}
 	if chat.snapshotScheduled {
-		a.saveLocalAIChat()
+		a.saveLocalAIChatFor(chat)
 	}
-	if chat.localWriter != nil && chat.localWriter.hasPending(chat.localID) {
-		chat.storeError = "AI Chat: wait for the current session to save before starting a new session."
-		a.invalidate()
+	next := &aiChat{restoreChecked: true}
+	if !a.selectAIChatRuntime(next) {
 		return
 	}
-	a.closeAIChat()
-	chat.restoreChecked = true
-	chat.restoreFailed = false
-	chat.archive = false
-	chat.archiveStatus = ""
-	chat.localID = ""
-	chat.localCwd = ""
-	chat.localRevision = 0
-	chat.messages = nil
-	chat.rawUpdates = nil
-	chat.failedBranch = nil
-	chat.branch = nil
-	chat.editing = false
-	chat.contextLost = false
-	chat.err = ""
-	chat.storeError = ""
-	chat.newSessionDraft = &draft
-	a.startAIChat()
+	a.startAIChatFor(next)
 	a.invalidate()
 }

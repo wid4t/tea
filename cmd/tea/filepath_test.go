@@ -70,7 +70,7 @@ func TestDocumentLookupKeepsCaseSensitiveFilesDistinct(t *testing.T) {
 	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {
 			doc := &document{path: path}
-			a := &app{docs: []*document{doc}}
+			a := &app{aiChatState: &aiChat{}, docs: []*document{doc}}
 			col := &column{tabs: []*colTab{{ed: &editor{document: doc}}}}
 			other := strings.Replace(path, "Target", "target", 1)
 			if a.docIndex(other) >= 0 || col.showingFile(other) >= 0 {
