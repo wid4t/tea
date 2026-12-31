@@ -40,7 +40,7 @@ func (a *app) deleteAIChatConfirmation(session chatstore.Session) *confirm {
 	return &confirm{
 		title:   "Delete session?",
 		message: "This permanently deletes the local transcript and, if supported, the agent session. This cannot be undone. If agent deletion is unsupported or there is no agent session, only the local transcript is deleted. Shared agent sessions and active or open sessions cannot be deleted. The UI will freeze during deletion; the agent request has a 15-second timeout and other local session writes may wait. Active agents, including those in other Tea processes, cannot be reliably detected or protected. If agent deletion fails or times out, its outcome may be uncertain and the local session will be kept.",
-		ok:      "Delete session", danger: true,
+		ok:      "Delete session", danger: true, centered: true,
 		run: func() { a.deleteAIChatSession(session, session.AgentSessionID != "") },
 	}
 }
@@ -178,7 +178,7 @@ func (a *app) closeIdleAIChatRuntime(chat *aiChat, id string) {
 		a.registerAIChatRuntime(a.aiChatState)
 	}
 	a.aiChatState.storeError = ""
-	a.aiChatState.warning = "Session closed. The local transcript and agent session were not deleted."
+
 	a.aiChatState.sessionsLoaded = false
 	a.invalidate()
 }
@@ -190,8 +190,12 @@ func (a *app) closeIdleAIChatRuntime(chat *aiChat, id string) {
 func (a *app) deleteAIChatSession(session chatstore.Session, deleteAgent bool) {
 	projects := a.aiChatDeleteProjects()
 	if aiChatDeleteRuntimeBusy(projects, session.ID) {
-		a.aiChatState.storeError = "AI Chat: this session is open or active in a window. Close its workspace or window before deleting it."
-		a.invalidate()
+		a.present(&confirm{
+			title:   "Cannot delete session",
+			message: "AI Chat: this session is open or active in a window. Close its workspace or window before deleting it.",
+			ok:      "Close",
+			notice:  true,
+		})
 		return
 	}
 	if deleteAgent && (session.Provider == "" || session.AgentSessionID == "" || aiChatDeleteAgentRuntimeBusy(projects, session.AgentSessionID)) {

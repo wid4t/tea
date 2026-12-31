@@ -5,6 +5,10 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- AI Chat centers the delete session confirmation and the dialog shown when an open or active session cannot be deleted.
+
+- AI Chat shows the close idle session action only for unselected sessions and no longer displays a confirmation message after closing one.
+
 ## 0.1.5
 
 - AI Chat saves session history locally and groups workspace sessions by provider in a resizable pane, ordered by creation time. Older sessions use their last update time as an estimate.

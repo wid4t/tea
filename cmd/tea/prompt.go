@@ -146,6 +146,8 @@ func (a *app) promptView(c *ui.Context) {
 type confirm struct {
 	title, message, ok string
 	danger             bool
+	notice             bool
+	centered           bool
 	run                func()
 	alternate          string
 	runAlternate       func()
@@ -237,8 +239,15 @@ func (a *app) confirmView(c *ui.Context) {
 	}
 	ui.Overlay(c, func() {
 		back := a.dialogBack(c)
+		if cf.notice || cf.centered {
+			back.Justify(ui.Center)
+		}
 		back.Children(func() {
-			box := a.floating(c, ui.Column(c).Width(width).MaxWidthPercent(92).Margin(titleBarH+8, 0, 0, 0).Padding(14, 16).Gap(10).Radius(10), true).
+			column := ui.Column(c).Width(width).MaxWidthPercent(92).Padding(14, 16).Gap(10).Radius(10)
+			if !cf.notice && !cf.centered {
+				column.Margin(titleBarH+8, 0, 0, 0)
+			}
+			box := a.floating(c, column, true).
 				Role(ui.RoleDialog).Label(cf.title)
 			box.Children(func() {
 				ui.Text(c, cf.title).FontSize(13).FontWeight(600).TextColor(p.text)
@@ -271,12 +280,14 @@ func (a *app) confirmView(c *ui.Context) {
 				}
 				buttons := ui.Row(c).Gap(8).Justify(ui.End)
 				buttons.Children(func() {
-					cancel := ui.Button(c, locales.ButtonCancel())
-					if compact {
-						cancel.FontSize(12).Padding(6, 8)
-					}
-					if cancel.Clicked() {
-						a.dismiss()
+					if !cf.notice {
+						cancel := ui.Button(c, locales.ButtonCancel())
+						if compact {
+							cancel.FontSize(12).Padding(6, 8)
+						}
+						if cancel.Clicked() {
+							a.dismiss()
+						}
 					}
 					if alternate != "" {
 						button := ui.Button(c, alternate)
@@ -303,8 +314,12 @@ func (a *app) confirmView(c *ui.Context) {
 						ok.Background(bg).TextColor(p.dangerText)
 					}
 					if ok.Clicked() {
-						a.confirm = nil
-						cf.run()
+						if cf.notice {
+							a.dismiss()
+						} else {
+							a.confirm = nil
+							cf.run()
+						}
 					}
 				})
 			})

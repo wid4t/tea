@@ -396,7 +396,7 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 							if button.Clicked() {
 								a.openLocalAIChatSession(session.ID)
 							}
-							if runtime != nil && a.iconButton(c.Key("close-local-session-"+session.ID), iconX, "Close idle session", false).Clicked() {
+							if runtime != nil && session.ID != chat.localID && a.iconButton(c.Key("close-local-session-"+session.ID), iconX, "Close idle session", false).Clicked() {
 								a.confirmCloseIdleAIChatRuntime(runtime, session.ID)
 							}
 							if a.iconButton(c.Key("delete-local-session-"+session.ID), iconTrash, "Delete session", false).Clicked() {
