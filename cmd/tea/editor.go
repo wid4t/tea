@@ -1088,13 +1088,23 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 				pt.Fill(ui.Rect{X: x, Y: r.Y + stuck - 1, W: view.W, H: 1}, p.border, 0)
 			}
 
-			if a.debug.session != nil && a.debug.stopped && debugSamePath(d.path, a.debug.executionPath) {
-				line := a.debug.executionLine - 1
-				if line >= 0 && line >= from && line <= to && line < lines && !g.hidden(line) {
-					pt.Clip(ui.Rect{X: x, Y: r.Y + stuck, W: textX - 2, H: r.H - stuck}, 0, func() {
-						pt.Fill(ui.Rect{X: x, Y: lineY(r, line), W: textX - 2, H: lineHeight(line)}, ui.Hex("#ff9800").Alpha(0.18), 0)
-					})
-				}
+			if !live {
+				pt.Clip(ui.Rect{X: x, Y: r.Y + stuck, W: textX - 2, H: r.H - stuck}, 0, func() {
+					if y := lineY(r, caretLine); !selecting && y+lineH > r.Y && y < r.Y+r.H {
+						pt.Fill(ui.Rect{X: x, Y: y, W: textX - 2, H: lineHeight(caretLine)}, p.line, 0)
+					}
+					for _, line := range caretLines {
+						if !g.hidden(line) {
+							pt.Fill(ui.Rect{X: x, Y: lineY(r, line), W: textX - 2, H: lineHeight(line)}, p.line, 0)
+						}
+					}
+					if a.debug.session != nil && a.debug.stopped && debugSamePath(d.path, a.debug.executionPath) {
+						line := a.debug.executionLine - 1
+						if line >= 0 && line >= from && line <= to && line < lines && !g.hidden(line) {
+							pt.Fill(ui.Rect{X: x, Y: lineY(r, line), W: textX - 2, H: lineHeight(line)}, ui.Hex("#ff9800").Alpha(0.18), 0)
+						}
+					}
+				})
 			}
 			pt.Clip(ui.Rect{X: x, Y: r.Y + stuck, W: gutterW, H: r.H - stuck}, 0, func() {
 				// The lines changed since the last commit: a bar by their

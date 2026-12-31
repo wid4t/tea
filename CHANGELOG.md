@@ -5,9 +5,13 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The current editor line highlight extends through the line-number gutter.
+
+- The sidebar toggle is at the left of the status bar, and AI Chat and debugger toggles sit beside the terminal toggle.
+
 - The editor previews a breakpoint in the gutter when hovering before placing it.
 
-- Breakpoints and their enabled state are restored when reopening a local project.
+- Breakpoints are stored in a local SQLite database and restored when reopening a project; existing project breakpoint files are imported without being deleted.
 
 - The debugger panel groups execution controls in a toolbar, with separate Frames and Breakpoints tabs and a left-aligned Variables pane. Breakpoints have checkboxes for individual enablement, and Disable All unchecks them.
 

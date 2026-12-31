@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"sort"
 	"sync"
+
+	"tea/internal/breakpointstore"
 )
 
 const breakpointColW = 16
@@ -33,6 +35,8 @@ type breakpointState struct {
 	onChange func(BreakpointSnapshot)
 	root     string
 	loadErr  error
+	store    *breakpointstore.Store
+	revision int64
 }
 
 // The registry must be released when an app closes; it holds strong app references.
@@ -112,8 +116,12 @@ func (a *app) SetBreakpointChangeHook(hook func(BreakpointSnapshot)) {
 // Call it when the app closes, after stopping any concurrent breakpoint updates.
 func (a *app) ReleaseBreakpoints() {
 	debugBreakpoints.Lock()
+	state := debugBreakpoints.apps[a]
 	delete(debugBreakpoints.apps, a)
 	debugBreakpoints.Unlock()
+	if state != nil && state.store != nil {
+		_ = state.store.Close()
+	}
 }
 
 // SetBreakpoint adds or removes a location. It returns false for invalid input.

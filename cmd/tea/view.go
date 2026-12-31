@@ -468,45 +468,15 @@ func (a *app) titleBar(c *ui.Context) {
 		BorderWidth(0, 0, 1, 0).BorderColor(p.hairline()).DragWindow()
 	a.grained(row)
 	row.Children(func() {
-
-		right := a.settings.SidebarRight
-		sidebarButton := func() {
-			icon := iconSidebar
-			if right {
-				icon = iconSidebarRight
-			}
-			if a.iconButton(c, icon, a.withKey(locales.CmdViewSidebar(), "view.sidebar"), !a.window.SidebarClosed).Clicked() {
-				a.toggleSidebar()
-			}
-		}
-
-		aiChatButton := func() {
-			if a.iconButtonOf(c, a.withKey(locales.CmdViewAIChat(), "view.aichat"), a.window.AIPanelOpen, func(col ui.Color) {
-				ui.Icon(c, iconSparkles).FontSize(12).TextColor(col)
-			}).Clicked() {
-				a.toggleAIChat()
-			}
-		}
 		ui.Row(c).Basis(0).Grow(1).MinWidth(56).Gap(2).Children(func() {
 			if hostOS != "darwin" {
 				a.iconButton(c, iconMenu, locales.Menu(), false).Menu(a.appUIMenu)
 			}
-			if !right {
-				sidebarButton()
-			}
 		})
 		ui.Row(c).Width(450).MaxWidthPercent(68).Shrink(1).MinWidth(140).Gap(2).AlignItems(ui.Center).Children(func() {
 			ui.Row(c).Grow(1).MinWidth(0).Children(func() { a.commandCenter(c) })
-			aiChatButton()
-			if a.iconButton(c.Key("debug-toggle"), iconBug, "Debugger", a.debug.open && !a.window.AIPanelOpen).Clicked() {
-				a.toggleDebugger()
-			}
 		})
-		ui.Row(c).Basis(0).Grow(1).MinWidth(56).Justify(ui.End).Gap(2).Children(func() {
-			if right {
-				sidebarButton()
-			}
-		})
+		ui.Row(c).Basis(0).Grow(1).MinWidth(56)
 	})
 }
 
@@ -1298,7 +1268,7 @@ func (a *app) statusFit(c *ui.Context, width float32) statusVisibility {
 		return w
 	}
 	var v statusVisibility
-	used := float32(2*6) + measure("", true) - 5
+	used := float32(2*6) + 4*(measure("", true)-5)
 	type part struct {
 		on *bool
 		w  float32
@@ -1555,6 +1525,11 @@ func (a *app) statusBar(c *ui.Context) {
 			b.Children(func() { text(label) })
 			b.Menu(build)
 		}
+		sidebarIcon := iconSidebar
+		if a.settings.SidebarRight {
+			sidebarIcon = iconSidebarRight
+		}
+		item("sidebar-toggle", "", a.withKey(locales.CmdViewSidebar(), "view.sidebar"), sidebarIcon, a.toggleSidebar)
 		if m := a.themeMascot(); m != nil {
 			a.statusMascot(c, m)
 		} else {
@@ -1608,6 +1583,8 @@ func (a *app) statusBar(c *ui.Context) {
 		}
 
 		item("terminal-toggle", "", a.withKey(locales.CmdViewTerminal(), "view.terminal"), iconTerminal, a.togglePanel)
+		item("ai-chat-toggle", "", a.withKey(locales.CmdViewAIChat(), "view.aichat"), iconSparkles, a.toggleAIChat)
+		item("debug-toggle", "", "Debugger", iconBug, a.toggleDebugger)
 		if a.indexRead.Running() {
 			ui.Row(c.Key("status:indexing")).Height(statusBarH).Padding(0, 6).Gap(5).AlignItems(ui.Center).
 				Transition(revealFade).Children(func() {
