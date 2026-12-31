@@ -2,6 +2,8 @@ package main
 
 import (
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"tea/locales"
@@ -43,6 +45,63 @@ func TestSidebarOutlineResize(t *testing.T) {
 	handle, ok = tt.Find("Resize Outline")
 	if !ok || handle.Y < 0 || handle.Y+handle.H > 250 {
 		t.Fatalf("outline handle outside small window: %v", handle)
+	}
+}
+
+func TestSidebarCollapsedSections(t *testing.T) {
+	for _, first := range []string{"explorer", "outline"} {
+		t.Run(first, func(t *testing.T) {
+			hs := newHarness(t, true)
+			a, tt := hs.a, hs.tt
+			if err := os.WriteFile(hs.path("outline.go"), []byte("package p\n\nfunc OutlineTarget() {}\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			a.openFile(hs.path("outline.go"), true)
+			hs.settle()
+			root := strings.ToUpper(filepath.Base(hs.root))
+			click := func(label string) {
+				t.Helper()
+				if err := tt.Click(label); err != nil {
+					t.Fatal(err)
+				}
+				hs.settle()
+			}
+			if !tt.HasText("go.mod") || !tt.HasText("OutlineTarget") {
+				t.Fatal("expanded sections missing tree contents")
+			}
+			click(root)
+			click("Outline")
+			if tt.HasText("go.mod") || tt.HasText("OutlineTarget") {
+				t.Fatal("collapsed sections still show tree contents")
+			}
+			explorer, ok := tt.Find(root)
+			if !ok {
+				t.Fatal("missing explorer header")
+			}
+			outline, ok := tt.Find("OUTLINE")
+			if !ok {
+				t.Fatal("missing outline header")
+			}
+			if outline.Y-explorer.Y != 24 {
+				t.Fatalf("outline header at %v, explorer header at %v; want 24 points between them", outline.Y, explorer.Y)
+			}
+			if first == "explorer" {
+				click(root)
+				if !tt.HasText("go.mod") || tt.HasText("OutlineTarget") {
+					t.Fatal("reopened explorer did not restore only its tree")
+				}
+				click("Outline")
+			} else {
+				click("Outline")
+				if tt.HasText("go.mod") || !tt.HasText("OutlineTarget") {
+					t.Fatal("reopened outline did not restore only its tree")
+				}
+				click(root)
+			}
+			if !tt.HasText("go.mod") || !tt.HasText("OutlineTarget") {
+				t.Fatal("reopened sections missing tree contents")
+			}
+		})
 	}
 }
 

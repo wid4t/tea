@@ -214,6 +214,9 @@ func (a *app) sidebar(c *ui.Context) {
 					treePane.Height(0).Grow(1)
 				}
 				treePane.Children(func() {
+					if a.explorerClosed {
+						return
+					}
 					if t := a.tree; len(a.window.AdditionalRoots) == 0 && t.Loaded(a.root) && len(t.Children(a.root)) == 0 {
 						a.emptyFolder(c)
 					}
