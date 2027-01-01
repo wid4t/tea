@@ -17,11 +17,18 @@ Tea is a fork of [Mayoi](https://github.com/sorrycc/Mayoi), originally created b
 - **AI agent controls:** Select provider, model and thinking level, with loading states, searchable/scrollable model selection and per-provider defaults.
 - **AI agent activity:** Follow thinking, messages, plans, file reads/edits, command execution and summaries, with automatic scrolling while the agent works. Approve or reject tool permission requests in chat.
 - **AI conversation editing:** Edit a sent message and regenerate the conversation from that point.
+- **AI Chat sessions:** Save conversation history locally, switch between workspace sessions and resume sessions supported by the agent.
+- **Inline Transform:** Select code and press `Ctrl+I` to preview and apply a transformation using an ACP agent.
 - **AI change previews:** View file edits as unified diff cards showing only changed hunks and nearby context, plus command output in terminal-style cards.
 - **AI file context:** Attach workspace files with `@`, add editor selections from any workspace project to AI Chat as `@file (line:line)` chips, and keep selected ranges as request scope.
 - **Ayu Mirage:** Updated to Zed's color palette based on [EnhancedJax/vscode-ayu-zed](https://github.com/EnhancedJax/vscode-ayu-zed).
 - **Language servers:** Automatically install missing plugin language servers using npm, or pnpm when available.
 - **Svelte:** Bundled language server support for Svelte and SvelteKit files.
+- **TypeScript:** Start the built-in TypeScript 7 language server automatically when the workspace has no TypeScript installation.
+- **Debugger:** Set persistent breakpoints, control execution, inspect the call stack and explore variable values.
+- **Call hierarchy:** Explore incoming and outgoing calls from the editor.
+- **Rename All:** Preview symbol changes across files, apply them and reset unchanged buffers.
+- **Git change blocks:** Stage or restore individual changes and unstage individual staged changes.
 - **Outline:** Navigate symbols in the active editor from the Explorer's collapsible Outline section, with selection highlighting and a draggable divider.
 - **Multi-root workspaces:** Open multiple project folders in one workspace, save or reopen them using `.tea-workspace` files, and choose a project in Source Control.
 

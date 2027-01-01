@@ -5,9 +5,10 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+## 0.1.8
+
 - Staging or unstaging a change no longer reports a stale diff solely because the file ends with a newline.
 - Git changes show Stage and Restore beside each separate change, and staged changes show Unstage beside each change, including nearby changes.
-
 - Rename symbols with separate Preview and Apply buttons; Reset safely reverses the applied rename across unchanged buffers, and Close dismisses the popover. Closed local targets open as editable buffers, including versioned targets.
 - Editor code sits closer to line numbers.
 
