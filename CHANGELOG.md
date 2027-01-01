@@ -9,20 +9,23 @@ needs a `## <version>` section here, or its build fails.
 - The sidebar title beside its view icons uses the editor's configured font, with correct narrow-pane sizing.
 - Open file names in editor tabs and breadcrumbs use the editor's configured font.
 - AI Chat conversation text, composer, title, and session list use the editor's configured font.
-- Outgoing Calls shows only functions defined in the project’s workspace roots; builtins and external libraries are hidden.
-- Incoming call sites show their file name and line number, such as `caller.go:8`, instead of `Line 8`.
+- Outgoing Calls hides builtins and external libraries, showing only functions defined in the workspace.
+- Incoming call sites show `filename:line number` instead of `Line 8`.
 - Outline has refresh and close actions; a highlighted status-bar toggle beside Search shows or hides the pane.
 - The editor context menu labels call hierarchy actions “Incoming Calls” and “Outgoing Calls” without “List”.
-- Outgoing calls include calls to Go struct fields declared as `func`, such as `data.GetMemberTemplate()`, when the language server omits them; selecting one jumps to its call site.
-- The incoming calls header shows `INCOMING CALLS (N)` and a refresh button that reruns the original function's query, even after navigating to another file.
-- Clicking a function in Outline navigates to it without moving keyboard focus to the editor; clicking the editor still moves focus there.
+- Outgoing Calls shows Go `func` fields omitted by the language server; selecting one opens its call site.
+- Incoming Calls shows `INCOMING CALLS (N)` and refreshes the original function's calls after navigating away.
+- Clicking an Outline function navigates to it without moving keyboard focus from the sidebar.
 - Editor tabs have 2px of space above their active highlight instead of touching the window edge.
-- The separate title bar is removed; minimize, maximize/restore, and close buttons sit after Split Right in a single top-right tab strip, including when no file is open.
+- Window controls sit after Split Right in the top-right tab strip, even when no file is open.
+- The separate title bar is gone.
 - Terminal, AI Chat, and debugger toggles stay at the far right of the status bar, after the language label.
 - Quick Open moves from the title bar to a search icon in the status bar.
 - The app menu button sits before Explorer in the sidebar, or before editor tabs when the sidebar is hidden.
-- Debugger configurations can launch a local stdio DAP adapter with `adapter_command`, without `tcp_connection`; TCP configurations still work.
-- The debugger uses a prohibition icon to disable all breakpoints; the highlighted state means disabled, while each checkbox keeps its previous state.
+- Debugger starts local stdio DAP adapters with `adapter_command` without requiring `tcp_connection`.
+- Existing TCP debugger configurations still work.
+- The debugger prohibition icon disables all breakpoints without changing their individual checkbox settings.
+- The debugger prohibition icon highlights while all breakpoints are disabled.
 - Editor line numbers align left and sit closer to breakpoint markers.
 - The debugger offers a delete-all-breakpoints button beside Disable All, with a centered Yes or Cancel confirmation.
 - Toggle icons highlight when their panel is open or all breakpoints are disabled.
