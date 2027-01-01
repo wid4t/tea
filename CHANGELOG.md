@@ -3,7 +3,7 @@
 The update window shows the section of the version it offers. Every release
 needs a `## <version>` section here, or its build fails.
 
-## Unreleased
+## 0.1.7
 
 - TypeScript 7's built-in language server starts automatically when no workspace TypeScript installation exists.
 - AI Chat `@` file search includes files from every project folder in the workspace.
