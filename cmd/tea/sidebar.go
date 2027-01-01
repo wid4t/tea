@@ -587,6 +587,11 @@ func (a *app) fileTree(c *ui.Context) {
 				action = func() { a.searchInFolder(t.Rel(path)) }
 			}
 			m.Separator()
+			ctx := a.repositoryForPath(path)
+			restore := a.explorerRestoreEntries(ctx, path, isDir)
+			if m.Item("Git : restore").Disabled(multi || len(restore) == 0 || !ctx.git.canMutate()).Chosen() {
+				action = func() { ctx.discardWithPosition(true, restore...) }
+			}
 			if _, changed := a.repositoryForPath(path).git.entries[path]; changed && !isDir {
 				if m.Item(locales.CmdGitOpenChanges()).Chosen() {
 					action = func() { a.repositoryForPath(path).showChanges(diffTarget{path: path, any: true}, true) }

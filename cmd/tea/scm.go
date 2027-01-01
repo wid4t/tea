@@ -2184,6 +2184,10 @@ func (a *gitContext) stageAll() {
 // again, and one Git does not track goes to the Trash. Submodules are
 // left as they are, as git restore leaves them.
 func (a *gitContext) discard(es ...git.Entry) {
+	a.discardWithPosition(false, es...)
+}
+
+func (a *gitContext) discardWithPosition(centered bool, es ...git.Entry) {
 	if !a.live() {
 		return
 	}
@@ -2213,7 +2217,7 @@ func (a *gitContext) discard(es ...git.Entry) {
 			msg = locales.UntrackedDeleted()
 		}
 	}
-	a.app.present(&confirm{title: a.repositoryQuestion(title), message: msg, ok: locales.ButtonDiscard(), danger: true, run: func() {
+	a.app.present(&confirm{title: a.repositoryQuestion(title), message: msg, ok: locales.ButtonDiscard(), danger: true, centered: centered, run: func() {
 		if !a.live() {
 			return
 		}

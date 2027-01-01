@@ -8,10 +8,27 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"tea/internal/git"
 	"tea/internal/remote"
 	"tea/internal/workspace"
 	"tea/locales"
 )
+
+// explorerRestoreEntries selects only worktree changes belonging to this repository.
+func (a *app) explorerRestoreEntries(ctx *gitContext, path string, dir bool) []git.Entry {
+	if !ctx.live() || ctx.git.status == nil {
+		return nil
+	}
+	var entries []git.Entry
+	for _, e := range ctx.git.status.Entries {
+		if !e.Submodule() && (e.Unstaged() || e.Untracked()) &&
+			(e.Path == path || dir && inFolder(path, e.Path)) &&
+			a.repositoryForPath(e.Path).git == ctx.git {
+			entries = append(entries, e)
+		}
+	}
+	return entries
+}
 
 // explorerTree is the visible tree. A compact row keeps the last folder's
 // real path as its identity, so every file action uses that folder.

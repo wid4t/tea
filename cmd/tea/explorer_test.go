@@ -16,6 +16,56 @@ import (
 	"tea/locales"
 )
 
+func TestExplorerGitRestore(t *testing.T) {
+	hs := newHarness(t, true)
+	git := hs.gitRepo()
+	a := hs.a
+	if err := os.WriteFile(hs.path("main.go"), []byte("changed\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hs.path("README.md"), []byte("staged\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "README.md")
+	if err := os.WriteFile(hs.path("junk.txt"), []byte("untracked\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	hs.settleGit()
+	ctx := a.repositoryForPath(hs.path("main.go"))
+	entries := a.explorerRestoreEntries(ctx, hs.root, true)
+	if len(entries) != 2 {
+		t.Fatalf("folder restore entries: %+v", entries)
+	}
+	if got := a.explorerRestoreEntries(ctx, hs.path("README.md"), false); len(got) != 0 {
+		t.Fatalf("staged-only file selected: %+v", got)
+	}
+	if err := hs.tt.RightClick("main.go"); err != nil {
+		t.Fatal(err)
+	}
+	if err := hs.tt.ChooseMenuItem("Git : restore"); err != nil {
+		t.Fatal(err)
+	}
+	if a.confirm == nil {
+		t.Fatal("restore did not ask for confirmation")
+	}
+	if !a.confirm.centered {
+		t.Fatal("restore confirmation is not centered")
+	}
+	if data, _ := os.ReadFile(hs.path("main.go")); string(data) != "changed\n" {
+		t.Fatalf("file changed before confirmation: %q", data)
+	}
+	run := a.confirm.run
+	a.confirm = nil
+	run()
+	hs.settleGit()
+	if data, _ := os.ReadFile(hs.path("main.go")); string(data) == "changed\n" {
+		t.Fatal("confirmed restore did not restore file")
+	}
+	if data, _ := os.ReadFile(hs.path("junk.txt")); string(data) != "untracked\n" {
+		t.Fatalf("restore touched another file: %q", data)
+	}
+}
+
 const packageChain = "src/main/java/com/example"
 
 func compactExplorerHarness(t *testing.T) *harness {
