@@ -102,7 +102,7 @@ func Serve(in io.Reader, out io.Writer) {
 			}
 			caps := map[string]any{
 				"hoverProvider": true, "definitionProvider": true, "completionProvider": map[string]any{"triggerCharacters": []string{"."}},
-				"documentFormattingProvider": true, "textDocumentSync": 1,
+				"documentFormattingProvider": true, "textDocumentSync": 1, "renameProvider": true,
 				"typeDefinitionProvider": map[string]any{}, "implementationProvider": true, "referencesProvider": true,
 				"executeCommandProvider": map[string]any{"commands": []string{"fake.sourceDefinition"}},
 			}
@@ -159,6 +159,12 @@ func Serve(in io.Reader, out io.Writer) {
 			json.Unmarshal(m.Params, &p)
 			delete(texts, p.TextDocument.URI)
 			delete(languages, p.TextDocument.URI)
+		case "textDocument/rename":
+			var changes []any
+			for uri := range texts {
+				changes = append(changes, map[string]any{"textDocument": map[string]any{"uri": uri, "version": versions[uri]}, "edits": []any{}})
+			}
+			reply(map[string]any{"documentChanges": changes})
 		case "textDocument/hover":
 			// "plain", "marked" and "long" answer as their names say, with
 			// the range of the word.

@@ -5,6 +5,7 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Rename symbols with separate Preview and Apply buttons; Reset safely reverses the applied rename across unchanged buffers, and Close dismisses the popover. Closed local targets open as editable buffers, including versioned targets.
 - Editor code sits closer to line numbers.
 
 ## 0.1.7

@@ -38,7 +38,7 @@ func aiChatApplyBufferedMetadata(chat *aiChat, updates []json.RawMessage) bool {
 
 func aiChatReplayWarning(snapshot aiChatSnapshot, session string, updates []json.RawMessage) string {
 	warning := ""
-	if reason := aiChatVerifyReplay(snapshot, session, updates); reason != "" {
+	if reason := aiChatVerifyReplay(snapshot, session, updates); reason != "" && reason != "saved prompt contains attachments or uncomparable content" {
 		warning = "AI Chat: " + reason + "; the agent's context may differ from the saved history."
 	}
 	for _, message := range snapshot.Messages {

@@ -242,6 +242,7 @@ type app struct {
 	aiChatState     *aiChat
 	aiChatRuntimes  map[string][]*aiChat
 	inlineTransform *inlineTransform
+	renameSymbol    *renameSymbol
 	// crumbs is the box a folder of the breadcrumbs opens.
 	crumbs  crumbsPicker
 	fileRow int

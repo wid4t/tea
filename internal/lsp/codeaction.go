@@ -16,6 +16,7 @@ const (
 )
 
 type syncedDocument struct {
+	serial            uint64
 	version           int
 	language, text    string
 	synced, diagnosed bool
@@ -32,6 +33,11 @@ func (c *Client) OpenContext(ctx context.Context, uri, language, text string) (i
 		return 0, ctx.Err()
 	}
 	defer func() { <-c.opening }()
+	return c.openContextLocked(ctx, uri, language, text)
+}
+
+// openContextLocked requires opening to be held.
+func (c *Client) openContextLocked(ctx context.Context, uri, language, text string) (int, error) {
 	c.mu.Lock()
 	doc, open := c.documents[uri]
 	if open && doc.synced && doc.text == text && doc.language == language {
@@ -40,7 +46,8 @@ func (c *Client) OpenContext(ctx context.Context, uri, language, text string) (i
 		return version, nil
 	}
 	if !open {
-		doc = &syncedDocument{changed: make(chan struct{})}
+		c.documentSerial++
+		doc = &syncedDocument{serial: c.documentSerial, changed: make(chan struct{})}
 		c.documents[uri] = doc
 	}
 	doc.version++
@@ -196,7 +203,12 @@ type CodeAction struct {
 type WorkspaceEdit struct {
 	Changes         map[string][]TextEdit `json:"changes"`
 	DocumentChanges []struct {
-		Kind         string `json:"kind"`
+		Kind         string          `json:"kind"`
+		URI          string          `json:"uri,omitempty"`
+		OldURI       string          `json:"oldUri,omitempty"`
+		NewURI       string          `json:"newUri,omitempty"`
+		Options      json.RawMessage `json:"options,omitempty"`
+		AnnotationID string          `json:"annotationId,omitempty"`
 		TextDocument *struct {
 			URI     string `json:"uri"`
 			Version *int   `json:"version"`

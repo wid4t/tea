@@ -90,7 +90,8 @@ func parameterURIs(method string) uriFields {
 		return uriFields{"rootUri": nil, "workspaceFolders": folderURIs}
 	case "textDocument/didOpen", "textDocument/didChange", "textDocument/didSave", "textDocument/didClose",
 		"textDocument/hover", "textDocument/definition", "textDocument/typeDefinition", "textDocument/implementation",
-		"textDocument/references", "textDocument/completion", "textDocument/formatting", "textDocument/prepareCallHierarchy":
+		"textDocument/references", "textDocument/completion", "textDocument/formatting", "textDocument/prepareCallHierarchy",
+		"textDocument/rename":
 		return documentURI
 	case "callHierarchy/incomingCalls", "callHierarchy/outgoingCalls":
 		return uriFields{"item": {"uri": nil}}
@@ -218,6 +219,8 @@ func mapResult(method string, data json.RawMessage, mappings []PathMapping, toSe
 		return mapURIFields(data, folderURIs, mappings, toServer)
 	case "textDocument/codeAction":
 		return mapURIFields(data, uriFields{"*": {"edit": editURIs}}, mappings, toServer)
+	case "textDocument/rename":
+		return mapURIFields(data, editURIs, mappings, toServer)
 	default:
 		return data
 	}

@@ -119,7 +119,7 @@ type Client struct {
 	caps struct {
 		Hover, Definition, Completion, Formatting  bool
 		TypeDefinition, Implementation, References bool
-		CallHierarchy                              bool
+		CallHierarchy, Rename                      bool
 		Commands                                   []string
 		Experimental                               map[string]json.RawMessage
 		// Sync is the text document sync kind: 1 full, 2 incremental.
@@ -137,7 +137,8 @@ type Client struct {
 	done    chan struct{}
 	err     error
 
-	documents map[string]*syncedDocument
+	documents      map[string]*syncedDocument
+	documentSerial uint64
 	// opening serializes document notifications; acquiring it can be cancelled.
 	opening            chan struct{}
 	configuration      map[string]any
@@ -250,6 +251,7 @@ func Start(ctx context.Context, opts Options) (*Client, error) {
 				"typeDefinition":     map[string]any{"linkSupport": true},
 				"implementation":     map[string]any{"linkSupport": true},
 				"references":         map[string]any{},
+				"rename":             map[string]any{},
 				"callHierarchy":      map[string]any{},
 				"completion":         map[string]any{"contextSupport": true, "completionItem": map[string]any{"snippetSupport": true}},
 				"formatting":         map[string]any{},
@@ -283,6 +285,7 @@ func Start(ctx context.Context, opts Options) (*Client, error) {
 			ImplementationProvider json.RawMessage `json:"implementationProvider"`
 			ReferencesProvider     json.RawMessage `json:"referencesProvider"`
 			CallHierarchyProvider  json.RawMessage `json:"callHierarchyProvider"`
+			RenameProvider         json.RawMessage `json:"renameProvider"`
 			ExecuteCommandProvider struct {
 				Commands []string `json:"commands"`
 			} `json:"executeCommandProvider"`
@@ -307,6 +310,7 @@ func Start(ctx context.Context, opts Options) (*Client, error) {
 	c.caps.Implementation = on(cp.ImplementationProvider)
 	c.caps.References = on(cp.ReferencesProvider)
 	c.caps.CallHierarchy = on(cp.CallHierarchyProvider)
+	c.caps.Rename = on(cp.RenameProvider)
 	c.caps.CodeActions = on(cp.CodeActionProvider)
 	var actions struct {
 		Kinds []string `json:"codeActionKinds"`
@@ -336,6 +340,9 @@ func (c *Client) Definition() bool             { return c.caps.Definition }
 func (c *Client) Completion() bool             { return c.caps.Completion }
 func (c *Client) CompletionTriggers() []string { return c.caps.CompletionTriggers }
 func (c *Client) Formatting() bool             { return c.caps.Formatting }
+
+// Rename reports whether the server supports textDocument/rename.
+func (c *Client) Rename() bool { return c.caps.Rename }
 
 // Done is closed once the server stopped.
 func (c *Client) Done() <-chan struct{} { return c.done }

@@ -26,6 +26,71 @@ func actionClient(t *testing.T, mode string) *Client {
 	return c
 }
 
+func TestRenameSynchronized(t *testing.T) {
+	c := actionClient(t, "")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	open := URI("/work/open.fake")
+	closed := URI("/work/closed.fake")
+	docs := []RenameDocument{
+		{URI: open, Language: "fake", Text: "foo"},
+		{URI: closed, Language: "fake", Text: "foo", Temporary: true},
+	}
+	first, err := c.RenameSynchronized(ctx, docs[:1], open, Position{}, "bar")
+	if err != nil || first == nil || len(first.DocumentChanges) != 1 {
+		t.Fatalf("first rename: %+v, %v", first, err)
+	}
+	edit, err := c.RenameSynchronized(ctx, docs, open, Position{}, "bar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if edit == nil || len(edit.DocumentChanges) != 2 {
+		t.Fatalf("rename edit: %+v", edit)
+	}
+	for _, change := range edit.DocumentChanges {
+		if change.TextDocument == nil || change.TextDocument.Version == nil || *change.TextDocument.Version != 1 {
+			t.Fatalf("wrong version: %+v", change.TextDocument)
+		}
+	}
+	if !c.DocumentCurrent(open, docs[0].Serial, docs[0].Version, "foo") || c.IsOpen(closed) {
+		t.Fatal("incorrect document state after rename")
+	}
+	if _, err := c.OpenContext(ctx, open, "fake", "changed"); err != nil {
+		t.Fatal(err)
+	}
+	if c.DocumentCurrent(open, docs[0].Serial, docs[0].Version, "foo") {
+		t.Fatal("changed document accepted as original snapshot")
+	}
+	c.Closed(open)
+	if _, err := c.OpenContext(ctx, open, "fake", "foo"); err != nil {
+		t.Fatal(err)
+	}
+	if c.DocumentCurrent(open, docs[0].Serial, docs[0].Version, "foo") {
+		t.Fatal("reopened document accepted as original snapshot")
+	}
+}
+
+func TestRenameSynchronizedRejectsOpenTemporaryDocument(t *testing.T) {
+	c := actionClient(t, "")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	uri := URI("/work/open.fake")
+	version, err := c.OpenContext(ctx, uri, "fake", "unsaved")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.mu.Lock()
+	serial := c.documents[uri].serial
+	c.mu.Unlock()
+	docs := []RenameDocument{{URI: uri, Language: "fake", Text: "disk", Temporary: true}}
+	if _, err := c.RenameSynchronized(ctx, docs, uri, Position{}, "bar"); err == nil {
+		t.Fatal("existing document accepted as temporary")
+	}
+	if !c.DocumentCurrent(uri, serial, version, "unsaved") {
+		t.Fatal("existing document changed")
+	}
+}
+
 func TestSourceActions(t *testing.T) {
 	c := actionClient(t, "")
 	if !c.CodeActionsSupported(OrganizeImports) || !c.CodeActionsSupported(FixAll) || c.CodeActionsSupported("quickfix") {

@@ -340,6 +340,9 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 				// Paste and Select All, which ContextMenu would otherwise hide.
 				a.pluginMenuItems(m, "editor/context", d.path, a.pluginContext("editor/context", d.document))
 				m.EditItems()
+				if m.Item("Rename All").Disabled(d.locked() || d.path == "").Chosen() {
+					a.openRenameSymbol(d)
+				}
 				if m.Item("Incoming Calls").Chosen() {
 					a.askCallHierarchy(d, false)
 				}

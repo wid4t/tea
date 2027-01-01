@@ -81,6 +81,30 @@ func TestProtocolMappingPreservesOpaqueJSON(t *testing.T) {
 	}
 }
 
+func TestRenameWorkspaceEditURIMapping(t *testing.T) {
+	mappings := []PathMapping{{ClientURI: "file:///alias", ServerURI: "file:///server"}}
+	params := json.RawMessage(`{"textDocument":{"uri":"file:///alias/a.go"},"position":{"line":2,"character":3},"newName":"file:///alias/literal"}`)
+	wantParams := `{"textDocument":{"uri":"file:///server/a.go"},"position":{"line":2,"character":3},"newName":"file:///alias/literal"}`
+	for _, method := range []string{"textDocument/prepareRename", "textDocument/rename"} {
+		t.Run(method, func(t *testing.T) {
+			got := mapParams(method, params, mappings, true)
+			if normalizedJSON(t, got) != normalizedJSON(t, []byte(wantParams)) {
+				t.Fatalf("parameters = %s; want %s", got, wantParams)
+			}
+		})
+	}
+
+	result := json.RawMessage(`{"changes":{"file:///server/a.go":[{"newText":"file:///server/literal"}]},"documentChanges":[{"textDocument":{"uri":"file:///server/b.go","version":7},"edits":[{"newText":"file:///server/text"}]},{"kind":"rename","oldUri":"file:///server/old.go","newUri":"file:///server/new.go"}],"changeAnnotations":{"id":{"label":"file:///server/label"}}}`)
+	wantResult := `{"changes":{"file:///alias/a.go":[{"newText":"file:///server/literal"}]},"documentChanges":[{"textDocument":{"uri":"file:///alias/b.go","version":7},"edits":[{"newText":"file:///server/text"}]},{"kind":"rename","oldUri":"file:///alias/old.go","newUri":"file:///alias/new.go"}],"changeAnnotations":{"id":{"label":"file:///server/label"}}}`
+	got := mapResult("textDocument/rename", result, mappings, false)
+	if normalizedJSON(t, got) != normalizedJSON(t, []byte(wantResult)) {
+		t.Fatalf("result = %s; want %s", got, wantResult)
+	}
+	if got := mapResult("textDocument/rename", json.RawMessage(`null`), mappings, false); string(got) != "null" {
+		t.Fatalf("null result = %s", got)
+	}
+}
+
 func TestProtocolURIFields(t *testing.T) {
 	mappings := []PathMapping{{"file:///workspace", "file:///canonical"}}
 	for _, tc := range []struct{ method, body, want string }{
