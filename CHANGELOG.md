@@ -5,6 +5,7 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Explorer section headers, including Incoming Calls, Outgoing Calls, and Outline, use the editor's configured font.
 - The sidebar title beside its view icons uses the editor's configured font, with correct narrow-pane sizing.
 - Open file names in editor tabs and breadcrumbs use the editor's configured font.
 - AI Chat conversation text, composer, title, and session list use the editor's configured font.

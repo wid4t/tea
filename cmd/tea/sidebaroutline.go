@@ -23,7 +23,7 @@ func (a *app) sidebarOutline(c *ui.Context) {
 			}
 			ui.Icon(c, icon).FontSize(12).TextColor(p.muted)
 			size, spacing := p.titleLook(11, 0.4)
-			ui.Text(c, p.title("Outline")).FontSize(size).FontWeight(700).LetterSpacing(spacing).
+			ui.Text(c, p.title("Outline")).Font(a.font.family).FontSize(size).FontWeight(700).LetterSpacing(spacing).
 				TextColor(p.text).SingleLine().Grow(1)
 		})
 		if a.iconButton(c.Key("outline-refresh"), iconRefresh, "Refresh Outline", false).Clicked() {

@@ -175,7 +175,7 @@ func (a *app) sidebar(c *ui.Context) {
 					}
 					size, spacing = 12, 0
 				}
-				ui.Text(c, name).FontSize(size).FontWeight(700).LetterSpacing(spacing).
+				ui.Text(c, name).Font(a.font.family).FontSize(size).FontWeight(700).LetterSpacing(spacing).
 					TextColor(p.text).SingleLine().Grow(1)
 				if a.explorerClosed || !hovered && !a.files.List.FocusWithin(c) {
 					return
