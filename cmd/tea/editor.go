@@ -19,7 +19,7 @@ import (
 const (
 	nearRows   = 3  // how far past an edge of the view an edit scrolls as little as it takes
 	editorPadY = 8  // above the first line
-	gutterGap  = 10 // between the line numbers and the text
+	gutterGap  = 1  // between the line numbers and the text
 	textPadR   = 32 // right of the widest line
 	barInset   = 2  // between a scroll bar and the edge of the view
 	// widestWhole is the size of the largest text, in bytes, whose longest
@@ -182,7 +182,7 @@ func (f codeFont) indentWidth(s indentStyle) float32 {
 // gutterWidth is the width of the line numbers of a document of n lines.
 func (f codeFont) gutterWidth(n int) float32 {
 	digits := max(len(strconv.Itoa(n)), 3)
-	return float32(digits)*f.charW + 28
+	return float32(digits)*f.charW + 18
 }
 
 // editorView shows a document: its text in a text area inside a container
@@ -1176,7 +1176,7 @@ func (a *app) editorView(c *ui.Context, d *editor) {
 					}
 					number(i, lineY(r, i), col)
 				}
-				a.paintFoldChevrons(pt, d, snap, g, foldRanges, from, to, x+gutterW-14-foldColW, func(i int) float32 { return lineY(r, i) })
+				a.paintFoldChevrons(pt, d, snap, g, foldRanges, from, to, x+gutterW-14-foldColW+(14+gutterGap)/2, func(i int) float32 { return lineY(r, i) })
 			})
 			for k, row := range sticky {
 				number(row.line, r.Y+float32(k)*lineH, p.muted)

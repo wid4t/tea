@@ -3,6 +3,10 @@
 The update window shows the section of the version it offers. Every release
 needs a `## <version>` section here, or its build fails.
 
+## Unreleased
+
+- Editor code sits closer to line numbers.
+
 ## 0.1.7
 
 - TypeScript 7's built-in language server starts automatically when no workspace TypeScript installation exists.

@@ -607,7 +607,7 @@ func (a *app) foldClick(d *editor, x, y float32) bool {
 	if line, ok := a.breakpointHoverLine(d, a.geometry(d, snap.LineCount()), x, y); ok && a.ToggleBreakpoint(d.path, line+1) {
 		return true
 	}
-	if gx < d.gutterW-14-foldColW || gx >= d.gutterW-14 || y < float32(len(d.sticky))*a.font.lineH {
+	if gx < d.gutterW-14-foldColW+(14+gutterGap)/2 || gx >= d.gutterW-14+(14+gutterGap)/2 || y < float32(len(d.sticky))*a.font.lineH {
 		return false
 	}
 	line := a.geometry(d, snap.LineCount()).at(y + d.vscroll.Y - editorPadY)

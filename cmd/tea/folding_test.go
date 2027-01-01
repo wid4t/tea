@@ -233,7 +233,7 @@ func TestFoldRevealsJumps(t *testing.T) {
 func TestFoldGutterClicks(t *testing.T) {
 	hs, d := foldHarness(t, "main.go", "package main\n\nfunc main() {\n\tprintln(1)\n\tprintln(2)\n}\n", false)
 	a := hs.a
-	x := a.window.SidebarWidth + d.gutterW - 14 - foldColW/2
+	x := a.window.SidebarWidth + d.gutterW - 14 - foldColW/2 + (14+gutterGap)/2
 	y := titleBarH + tabStripH + crumbsH + editorPadY + 2.5*a.font.lineH
 	hs.tt.Move(x, y)
 	hs.settle()
