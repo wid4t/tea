@@ -221,6 +221,9 @@ func (a *app) restartServer(key string) {
 		return
 	}
 	s := newServer(p, *sc, root, 1)
+	if old != nil && old.failure == lspFailNoTypeScript && old.nativeTSC {
+		s.nativeTSC = true
+	}
 	s.asked = true
 	lspServers.m[key] = s
 	lspServers.Unlock()

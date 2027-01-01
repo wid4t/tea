@@ -213,6 +213,37 @@ func TestLanguageServerQuitsCleanly(t *testing.T) {
 
 // typescript-language-server that finds no TypeScript in the folder says
 // so, and how to add it; with TypeScript 7's tsc, how to run its server.
+func TestLanguageServerNativeTypeScriptRestart(t *testing.T) {
+	hs := newHarness(t, false)
+	manifest, _ := json.Marshal(map[string]any{"name": "fake", "contributes": map[string]any{
+		"languages": []any{map[string]any{"id": "fake", "extensions": []string{".fake"}}},
+		"settings": map[string]any{
+			"path": map[string]any{"type": "string", "default": "typescript-language-server"},
+			"args": map[string]any{"type": "array", "default": []string{"--stdio"}},
+		},
+		"languageServers": []any{map[string]any{
+			"id": "fake.fake", "languages": []string{"fake"}, "command": "${settings.path}", "args": []string{"${settings.args}"},
+			"programArgs": map[string]any{"tsc": []string{"--lsp", "--stdio"}},
+		}},
+	}})
+	withPlugins(hs, map[string]map[string]string{"fake": {"plugin.json": string(manifest)}})
+	p, sc := serverByID("fake.fake")
+	old := newServer(p, *sc, hs.a.root, 1)
+	old.failure, old.nativeTSC = lspFailNoTypeScript, true
+	close(old.ready)
+	lspServers.Lock()
+	lspServers.m[old.key] = old
+	lspServers.Unlock()
+	hs.a.restartServer(old.key)
+	next := serverOf(old.key)
+	if next == old || !next.nativeTSC {
+		t.Fatal("restart did not select TypeScript 7 native server")
+	}
+	next.cancel()
+	<-next.ready
+	stopServers()
+}
+
 func TestLanguageServerNoTypeScript(t *testing.T) {
 	t.Setenv("MAYOI_FAKE_LSP", "1")
 	old := tscVersion

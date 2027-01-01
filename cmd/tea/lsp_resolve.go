@@ -235,6 +235,10 @@ func (s *lspServer) resolve(ctx context.Context) (serverLaunch, error) {
 	launch, err := s.resolveLaunch(ctx)
 	if err == nil {
 		launch.Options = s.withUserOptions(launch.Options)
+		if args, ok := s.contrib.ProgramArgs["tsc"]; s.nativeTSC && ok {
+			launch.Command = "tsc"
+			launch.Args = slices.Clone(args)
+		}
 	}
 	return launch, err
 }

@@ -306,6 +306,24 @@ func TestServerSettingLists(t *testing.T) {
 
 // The program a server's path names may have arguments of its own, as tsc
 // serves with --lsp --stdio, while its args are left as they are.
+func TestNativeTypeScriptRestartLaunch(t *testing.T) {
+	p := &plugin.Plugin{Contributes: plugin.Contributes{Settings: map[string]plugin.SettingContrib{
+		"path": {Default: json.RawMessage(`"typescript-language-server"`)},
+		"args": {Default: json.RawMessage(`["--stdio"]`)},
+	}}}
+	s := &lspServer{plugin: p, nativeTSC: true, contrib: plugin.ServerContrib{
+		Command: "${settings.path}", Args: []string{"${settings.args}"},
+		ProgramArgs: map[string][]string{"tsc": {"--lsp", "--stdio"}},
+	}}
+	launch, err := s.resolve(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if launch.Command != "tsc" || strings.Join(launch.Args, " ") != "--lsp --stdio" {
+		t.Fatalf("native TypeScript launch = %q %q", launch.Command, launch.Args)
+	}
+}
+
 func TestServerProgramArgs(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "plugins", "typescript-language-server", "plugin.json"))
 	if err != nil {
