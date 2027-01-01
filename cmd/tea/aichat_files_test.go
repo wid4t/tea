@@ -54,9 +54,78 @@ func TestAIChatFilePickerIndexesOnMention(t *testing.T) {
 	if !a.aiChatState.picker.open || a.aiChatState.picker.query != "main.go" || !tt.HasText("main.go") {
 		t.Fatalf("file picker did not show the match: %+v, %q", a.aiChatState.picker, tt.Texts())
 	}
+	popup, ok := tt.Find("AI Chat file suggestions")
+	if !ok {
+		t.Fatal("file suggestions popup not found")
+	}
+	input, ok := tt.Find(locales.AiChatPlaceholder())
+	if !ok {
+		t.Fatal("chat input not found")
+	}
+	if popup.W <= 0 || popup.H <= 0 || popup.Y+popup.H > input.Y || popup.X != input.X {
+		t.Fatalf("file suggestions not aligned above input: popup=%+v input=%+v", popup, input)
+	}
+	file, ok := tt.Find("main.go")
+	if !ok {
+		t.Fatal("file suggestion not found")
+	}
+	if file.X < popup.X || file.X > popup.X+20 {
+		t.Fatalf("file suggestion not left aligned: file=%+v popup=%+v", file, popup)
+	}
 	hs.key(0, ui.KeyEnter)
 	if len(a.aiChatState.attachments) != 1 || a.aiChatState.attachments[0].path != "main.go" {
 		t.Fatalf("file not attached: %+v", a.aiChatState.attachments)
+	}
+}
+
+func TestAIChatFilePickerArrowNavigation(t *testing.T) {
+	hs := newHarness(t, true)
+	a, tt := hs.a, hs.tt
+	a.aiChatState.attempted = true
+	a.aiChatState.config = a.aiChatConfig()
+	a.window.AIPanelOpen = true
+	hs.settle()
+	hs.until("workspace index idle", func() bool { return !a.indexRead.Running() })
+	if a.indexRead.Stale() {
+		key := a.folderKey()
+		if !a.indexRead.Start(key) || !a.indexRead.Done(key) {
+			t.Fatal("could not mark workspace index current")
+		}
+	}
+	a.index = []string{"main.go", "README.md"}
+	if err := tt.Click(locales.AiChatPlaceholder()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("@")
+	hs.settle()
+	choices := a.aiChatFileChoices()
+	if len(choices) != 2 {
+		t.Fatalf("expected two choices, got %v", choices)
+	}
+	check := func(want int) {
+		t.Helper()
+		picker := a.aiChatState.picker
+		if !picker.open || picker.selected != want || picker.start != 0 || picker.end != 1 || picker.query != "" || a.aiChatState.input != "@" {
+			t.Fatalf("picker or caret changed: picker=%+v input=%q, want selection %d", picker, a.aiChatState.input, want)
+		}
+	}
+	check(0)
+	for _, step := range []struct {
+		key  ui.Key
+		want int
+	}{
+		{ui.KeyUp, 0},
+		{ui.KeyDown, 1},
+		{ui.KeyDown, 1},
+		{ui.KeyUp, 0},
+		{ui.KeyDown, 1},
+	} {
+		hs.key(0, step.key)
+		check(step.want)
+	}
+	hs.key(0, ui.KeyEnter)
+	if a.aiChatState.picker.open || len(a.aiChatState.attachments) != 1 || a.aiChatState.attachments[0].path != choices[1] {
+		t.Fatalf("highlighted file not attached: picker=%+v attachments=%+v, want %q", a.aiChatState.picker, a.aiChatState.attachments, choices[1])
 	}
 }
 

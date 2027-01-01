@@ -81,12 +81,6 @@ func (a *app) aiChatFileInput(in ui.Element) {
 	}
 	if picker.open {
 		choices := a.aiChatFileChoices()
-		if in.Shortcut(0, ui.KeyDown) {
-			picker.selected = max(0, min(picker.selected+1, len(choices)-1))
-		}
-		if in.Shortcut(0, ui.KeyUp) {
-			picker.selected = max(0, picker.selected-1)
-		}
 		if in.Shortcut(0, ui.KeyEscape) {
 			picker.open = false
 		}
@@ -139,27 +133,42 @@ func (a *app) aiChatFilePickerView(c *ui.Context, in ui.Element) {
 		return
 	}
 	p := a.pal
-	if a.root == "" || remote.Is(a.root) || a.conn != nil {
-		ui.Text(c, "File attachments require a local workspace; remote workspaces are not supported.").FontSize(11).TextColor(p.muted)
-		return
+	local := a.root != "" && !remote.Is(a.root) && a.conn == nil
+	var choices []string
+	if local {
+		a.refreshIndex()
+		choices = a.aiChatFileChoices()
+		picker.selected = max(0, min(picker.selected, len(choices)-1))
 	}
-	a.refreshIndex()
-	choices := a.aiChatFileChoices()
-	picker.selected = max(0, min(picker.selected, len(choices)-1))
-	ui.Scroll(c.Key("ai-chat-files")).MaxHeight(160).FillWidth().Children(func() {
-		if len(choices) == 0 {
-			ui.Text(c, "No indexed files match.").FontSize(11).TextColor(p.muted).Padding(4)
-		}
-		for i, path := range choices {
-			row := ui.ButtonBase(c.Key("ai-chat-file:"+path)).FillWidth().Padding(4, 6).Radius(4).Label(path)
-			if i == picker.selected || row.Hovered() {
-				row.Background(p.selected)
+	ui.Overlay(c, func() {
+		panel := a.floating(c, ui.Column(c.Key("ai-chat-files-popover")).Role(ui.RolePopup).
+			AttachTo(in, ui.AnchorTopLeft, ui.AnchorBottomLeft).Margin(4, 0, 0, 0).
+			Width(in.Bounds().W).MaxHeight(160).Padding(4).AlignItems(ui.Start).
+			Clip().KeepFocus().Label("AI Chat file suggestions"), false)
+		panel.Children(func() {
+			if !local {
+				ui.Text(c, "File attachments require a local workspace; remote workspaces are not supported.").FontSize(11).TextColor(p.muted).Padding(4)
+				return
 			}
-			row.Children(func() { ui.Text(c, path).FontSize(11).TextColor(p.text).SingleLine() })
-			if row.Clicked() {
-				a.aiChatChooseFile(in, path)
-			}
-		}
+			ui.Scroll(c.Key("ai-chat-files")).MaxHeight(152).FillWidth().Children(func() {
+				ui.Column(c).FillWidth().AlignItems(ui.Start).Children(func() {
+					if len(choices) == 0 {
+						ui.Text(c, "No indexed files match.").FontSize(11).TextColor(p.muted).Padding(4)
+					}
+					for i, path := range choices {
+						row := ui.ButtonBase(c.Key("ai-chat-file:"+path)).FillWidth().Padding(4, 6).Radius(4).
+							Justify(ui.Start).AlignItems(ui.Center).Label(path)
+						if i == picker.selected || row.Hovered() {
+							row.Background(p.selected)
+						}
+						row.Children(func() { ui.Text(c, path).Font(a.font.family).FontSize(11).TextColor(p.text).SingleLine().Shrink(1) })
+						if row.Clicked() {
+							a.aiChatChooseFile(in, path)
+						}
+					}
+				})
+			})
+		})
 	})
 }
 

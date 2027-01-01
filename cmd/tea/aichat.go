@@ -276,6 +276,16 @@ func (a *app) aiChatView(c *ui.Context) {
 					in := a.textKeys(ui.TextAreaBase(c.Key("ai-chat-input"), &chat.input)).
 						FillWidth().Lines(3, 8).MinHeight(72).Padding(8).Font(a.font.family).FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder()).
 						OnTextKey(func(k ui.TextKey) bool {
+							if k.Mods == 0 && chat.picker.open {
+								switch k.Key {
+								case ui.KeyDown:
+									chat.picker.selected = max(0, min(chat.picker.selected+1, len(a.aiChatFileChoices())-1))
+									return true
+								case ui.KeyUp:
+									chat.picker.selected = max(0, chat.picker.selected-1)
+									return true
+								}
+							}
 							if k.Key == ui.KeyEnter && k.Mods == 0 {
 								chat.input = k.Text()
 								chat.inputSubmit = true

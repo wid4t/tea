@@ -5,6 +5,7 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Typing `@` in AI Chat opens left-aligned file suggestions above the composer, navigable with Up and Down.
 - **Add to Chat** copies only selected AI response text into the composer, enclosed in quotation marks.
 - Explorer section headers, including Incoming Calls, Outgoing Calls, and Outline, use the editor's configured font.
 - The sidebar title beside its view icons uses the editor's configured font, with correct narrow-pane sizing.
