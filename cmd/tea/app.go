@@ -236,6 +236,7 @@ type app struct {
 	outlineMarkdown bool
 	outlineClosed   bool
 	explorerClosed  bool
+	calls           callHierarchyState
 	// aiChatState is the AI Chat pane's state.
 	aiChatState     *aiChat
 	aiChatRuntimes  map[string][]*aiChat

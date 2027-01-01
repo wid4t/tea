@@ -5,6 +5,9 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The editor context menu labels call hierarchy actions “Incoming Calls” and “Outgoing Calls” without “List”.
+- Outgoing calls include calls to Go struct fields declared as `func`, such as `data.GetMemberTemplate()`, when the language server omits them; selecting one jumps to its call site.
+- The incoming calls header shows `INCOMING CALLS (N)` and a refresh button that reruns the original function's query, even after navigating to another file.
 - Clicking a function in Outline navigates to it without moving keyboard focus to the editor; clicking the editor still moves focus there.
 - Editor tabs have 2px of space above their active highlight instead of touching the window edge.
 - The separate title bar is removed; minimize, maximize/restore, and close buttons sit after Split Right in a single top-right tab strip, including when no file is open.

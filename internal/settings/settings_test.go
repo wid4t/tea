@@ -16,6 +16,7 @@ func TestRoundTrip(t *testing.T) {
 	w := s.NewWindow()
 	w.Folder, w.Columns = "/tmp/x", []Column{{Tabs: []Tab{{File: "/tmp/x/a.go"}}}}
 	w.SidebarWidth = 300
+	w.CallsHeight = 240
 	w.AISessionsWidth = 310
 	w.ScmChangesRatio = 0.65
 	// Laid out as the window focused last, then as it chooses.
@@ -28,9 +29,27 @@ func TestRoundTrip(t *testing.T) {
 		got.Windows[1].Folder != "/tmp/x" || len(got.Windows[1].Columns) != 1 {
 		t.Errorf("loaded %+v", got)
 	}
-	if x, y := got.Windows[1].Layout, got.Windows[0].Layout; x.SidebarWidth != 300 || x.SidebarView != "" || x.AISessionsWidth != 310 || x.ScmChangesRatio != 0.65 ||
+	if x, y := got.Windows[1].Layout, got.Windows[0].Layout; x.SidebarWidth != 300 || x.SidebarView != "" || x.CallsHeight != 240 || x.AISessionsWidth != 310 || x.ScmChangesRatio != 0.65 ||
 		y.SidebarWidth != 300 || y.SidebarView != "git" || y.PanelHeight != DefaultLayout.PanelHeight {
 		t.Errorf("layouts %+v and %+v", x, y)
+	}
+}
+
+func TestCallsHeightNormalize(t *testing.T) {
+	for _, tc := range []struct {
+		height, want float32
+	}{
+		{0, 180},
+		{1, 80},
+		{240, 240},
+		{3000, 2000},
+	} {
+		layout := DefaultLayout
+		layout.CallsHeight = tc.height
+		layout.Normalize(DefaultLayout)
+		if layout.CallsHeight != tc.want {
+			t.Errorf("height %v normalized to %v, want %v", tc.height, layout.CallsHeight, tc.want)
+		}
 	}
 }
 

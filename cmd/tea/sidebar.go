@@ -232,8 +232,40 @@ func (a *app) sidebar(c *ui.Context) {
 						a.fileTree(c)
 					}
 				})
+				if len(a.calls.rows) > 0 && a.calls.root == a.root {
+					reservedTree := minimum
+					if a.explorerClosed {
+						reservedTree = 0
+					}
+					reservedOutline := min(float32(24), height)
+					if !a.outlineClosed {
+						reservedOutline = minimum
+						if !a.explorerClosed {
+							reservedOutline = min(outlineHeight, max(minimum, height-reservedTree-minimum))
+						}
+					}
+					maxCalls := max(0, height-reservedTree-reservedOutline)
+					minCalls := min(minimum, maxCalls)
+					callHeight := clamp(a.window.CallsHeight, minCalls, maxCalls)
+					if a.calls.closed {
+						callHeight = min(float32(24), height)
+					}
+					if a.explorerClosed {
+						outlineHeight = max(0, height-callHeight)
+					} else if !a.outlineClosed {
+						outlineHeight = min(outlineHeight, max(0, height-callHeight-minimum))
+					}
+					ui.Column(c.Key("explorer-calls-pane")).Height(callHeight).Shrink(0).MinHeight(0).Children(func() {
+						a.sidebarCalls(c)
+						if !a.calls.closed && !a.explorerClosed {
+							a.splitter(c.Key("calls-splitter"), edgeTop, func(delta float32) {
+								a.window.CallsHeight = clamp(callHeight-delta, minCalls, maxCalls)
+							}).Label("Resize Calls")
+						}
+					})
+				}
 				pane := ui.Column(c.Key("explorer-outline-pane")).MinHeight(0)
-				if a.explorerClosed {
+				if a.explorerClosed && (len(a.calls.rows) == 0 || a.calls.root != a.root) {
 					pane.Height(0).Grow(1)
 				} else {
 					pane.Height(outlineHeight).Shrink(0)

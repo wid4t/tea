@@ -555,6 +555,7 @@ type Layout struct {
 	SidebarClosed bool    `json:"sidebarClosed,omitempty"`
 	SidebarWidth  float32 `json:"sidebarWidth,omitempty"`
 	OutlineHeight float32 `json:"outlineHeight,omitempty"`
+	CallsHeight   float32 `json:"callsHeight,omitempty"`
 	PanelHeight   float32 `json:"panelHeight,omitempty"`
 	PanelWidth    float32 `json:"panelWidth,omitempty"`
 	// AIPanelOpen is whether the AI Chat pane is shown on the right of
@@ -572,7 +573,7 @@ type Layout struct {
 }
 
 // DefaultLayout is the layout of a first launch.
-var DefaultLayout = Layout{SidebarWidth: 248, PanelHeight: 260, PanelWidth: 400, CommitFilesWidth: 240, AIPanelWidth: 420, AISessionsWidth: 220}
+var DefaultLayout = Layout{SidebarWidth: 248, CallsHeight: 180, PanelHeight: 260, PanelWidth: 400, CommitFilesWidth: 240, AIPanelWidth: 420, AISessionsWidth: 220}
 
 // Normalize keeps the layout in its bounds, as base has it where it has
 // none, as a session an older version kept.
@@ -582,6 +583,9 @@ func (l *Layout) Normalize(base Layout) {
 	}
 	if l.PanelWidth == 0 {
 		l.PanelWidth = base.PanelWidth
+	}
+	if l.CallsHeight == 0 {
+		l.CallsHeight = base.CallsHeight
 	}
 	if l.CommitFilesWidth == 0 {
 		l.CommitFilesWidth = base.CommitFilesWidth
@@ -598,6 +602,7 @@ func (l *Layout) Normalize(base Layout) {
 	l.AISessionsWidth = clamp(l.AISessionsWidth, 160, 2000)
 	l.CommitFilesWidth = clamp(l.CommitFilesWidth, 140, 800)
 	l.PanelHeight = clamp(l.PanelHeight, 100, 2000)
+	l.CallsHeight = clamp(l.CallsHeight, 80, 2000)
 }
 
 // Column is a column of the editor area, as the settings keep it.

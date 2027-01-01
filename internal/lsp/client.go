@@ -119,6 +119,7 @@ type Client struct {
 	caps struct {
 		Hover, Definition, Completion, Formatting  bool
 		TypeDefinition, Implementation, References bool
+		CallHierarchy                              bool
 		Commands                                   []string
 		Experimental                               map[string]json.RawMessage
 		// Sync is the text document sync kind: 1 full, 2 incremental.
@@ -249,6 +250,7 @@ func Start(ctx context.Context, opts Options) (*Client, error) {
 				"typeDefinition":     map[string]any{"linkSupport": true},
 				"implementation":     map[string]any{"linkSupport": true},
 				"references":         map[string]any{},
+				"callHierarchy":      map[string]any{},
 				"completion":         map[string]any{"contextSupport": true, "completionItem": map[string]any{"snippetSupport": true}},
 				"formatting":         map[string]any{},
 				"publishDiagnostics": map[string]any{"relatedInformation": false, "versionSupport": true, "dataSupport": true},
@@ -280,6 +282,7 @@ func Start(ctx context.Context, opts Options) (*Client, error) {
 			TypeDefinitionProvider json.RawMessage `json:"typeDefinitionProvider"`
 			ImplementationProvider json.RawMessage `json:"implementationProvider"`
 			ReferencesProvider     json.RawMessage `json:"referencesProvider"`
+			CallHierarchyProvider  json.RawMessage `json:"callHierarchyProvider"`
 			ExecuteCommandProvider struct {
 				Commands []string `json:"commands"`
 			} `json:"executeCommandProvider"`
@@ -303,6 +306,7 @@ func Start(ctx context.Context, opts Options) (*Client, error) {
 	c.caps.TypeDefinition = on(cp.TypeDefinitionProvider)
 	c.caps.Implementation = on(cp.ImplementationProvider)
 	c.caps.References = on(cp.ReferencesProvider)
+	c.caps.CallHierarchy = on(cp.CallHierarchyProvider)
 	c.caps.CodeActions = on(cp.CodeActionProvider)
 	var actions struct {
 		Kinds []string `json:"codeActionKinds"`
