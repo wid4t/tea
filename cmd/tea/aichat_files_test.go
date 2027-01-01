@@ -37,8 +37,8 @@ func TestAIChatFilePickerIndexesOnMention(t *testing.T) {
 	a.aiChatState.attempted = true
 	a.aiChatState.config = a.aiChatConfig()
 	a.window.AIPanelOpen = true
-	a.index = nil
-	a.indexRead.Invalidate()
+	a.aiChatFiles = nil
+	a.aiChatFilesKey = ""
 	hs.settle()
 	if err := tt.Click(locales.AiChatPlaceholder()); err != nil {
 		t.Fatal(err)
@@ -48,7 +48,7 @@ func TestAIChatFilePickerIndexesOnMention(t *testing.T) {
 	if !a.aiChatState.picker.open {
 		t.Fatal("typing @ did not open the file picker")
 	}
-	hs.until("AI chat workspace index", func() bool { return a.index != nil })
+	hs.until("AI chat workspace index", func() bool { return a.aiChatFiles != nil })
 	tt.Type("main.go")
 	hs.settle()
 	if !a.aiChatState.picker.open || a.aiChatState.picker.query != "main.go" || !tt.HasText("main.go") {
@@ -85,14 +85,11 @@ func TestAIChatFilePickerArrowNavigation(t *testing.T) {
 	a.aiChatState.config = a.aiChatConfig()
 	a.window.AIPanelOpen = true
 	hs.settle()
-	hs.until("workspace index idle", func() bool { return !a.indexRead.Running() })
-	if a.indexRead.Stale() {
-		key := a.folderKey()
-		if !a.indexRead.Start(key) || !a.indexRead.Done(key) {
-			t.Fatal("could not mark workspace index current")
-		}
+	a.aiChatFiles = []aiChatFileChoice{
+		{root: a.root, path: "main.go", label: "main.go"},
+		{root: a.root, path: "README.md", label: "README.md"},
 	}
-	a.index = []string{"main.go", "README.md"}
+	a.aiChatFilesKey = a.aiChatWorkspaceKey()
 	if err := tt.Click(locales.AiChatPlaceholder()); err != nil {
 		t.Fatal(err)
 	}
@@ -124,8 +121,40 @@ func TestAIChatFilePickerArrowNavigation(t *testing.T) {
 		check(step.want)
 	}
 	hs.key(0, ui.KeyEnter)
-	if a.aiChatState.picker.open || len(a.aiChatState.attachments) != 1 || a.aiChatState.attachments[0].path != choices[1] {
-		t.Fatalf("highlighted file not attached: picker=%+v attachments=%+v, want %q", a.aiChatState.picker, a.aiChatState.attachments, choices[1])
+	if a.aiChatState.picker.open || len(a.aiChatState.attachments) != 1 || a.aiChatState.attachments[0].path != choices[1].path {
+		t.Fatalf("highlighted file not attached: picker=%+v attachments=%+v, want %+v", a.aiChatState.picker, a.aiChatState.attachments, choices[1])
+	}
+}
+
+func TestAIChatFilePickerIndexesAdditionalRoots(t *testing.T) {
+	hs := newHarness(t, true)
+	a, tt := hs.a, hs.tt
+	additional := filepath.Join(t.TempDir(), "ProjectB")
+	if err := os.MkdirAll(filepath.Join(additional, "src"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(additional, "src", "extra.go"), []byte("package extra\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.window.AdditionalRoots = []string{additional}
+	a.aiChatState.attempted = true
+	a.aiChatState.config = a.aiChatConfig()
+	a.window.AIPanelOpen = true
+	hs.settle()
+	if err := tt.Click(locales.AiChatPlaceholder()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("@extra.go")
+	hs.until("additional workspace AI chat index", func() bool {
+		return a.aiChatFilesKey == a.aiChatWorkspaceKey() && tt.HasText("ProjectB/src/extra.go")
+	})
+	hs.key(0, ui.KeyEnter)
+	if len(a.aiChatState.attachments) != 1 {
+		t.Fatalf("additional file not attached: %+v", a.aiChatState.attachments)
+	}
+	item := a.aiChatState.attachments[0]
+	if item.root != additional || item.path != filepath.ToSlash(filepath.Join("src", "extra.go")) {
+		t.Fatalf("attached %+v, want root %q", item, additional)
 	}
 }
 

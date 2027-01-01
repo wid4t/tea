@@ -130,6 +130,7 @@ func (a *app) pasted(dir, first string) {
 	}
 	a.tree.Refresh()
 	a.indexRead.Invalidate()
+	a.aiChatFilesRead.Invalidate()
 	a.indexed = time.Time{}
 	a.selectInTree = first
 }

@@ -115,6 +115,7 @@ func (a *app) openWorkspaceRoots(roots []string) {
 			a.removeAdditionalRoot(root)
 		}
 		a.window.AdditionalRoots = slices.Clone(roots[1:])
+		a.aiChatFilesRead.Invalidate()
 		a.cancelStaleAIChatLoads()
 		a.window.AdditionalExpanded = nil
 		if a.tree != nil {

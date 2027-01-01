@@ -94,6 +94,7 @@ func (a *app) chooseAdditionalFolder() {
 			a.files.Open.Add(a.root)
 		}
 		a.window.AdditionalRoots = append(a.window.AdditionalRoots, dir)
+		a.aiChatFilesRead.Invalidate()
 		a.cancelStaleAIChatLoads()
 		a.tree.AddRoot(dir)
 		a.files.Open.Add(dir)
@@ -149,6 +150,7 @@ func (a *app) removeAdditionalRoot(root string) {
 		}
 	}
 	a.window.AdditionalRoots = slices.DeleteFunc(a.window.AdditionalRoots, func(dir string) bool { return dir == root })
+	a.aiChatFilesRead.Invalidate()
 	a.cancelStaleAIChatLoads()
 	if a.repositories.project == root {
 		a.repositories.project = ""

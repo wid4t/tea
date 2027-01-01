@@ -154,6 +154,7 @@ func (a *app) renamedInTree(to string, reselect bool) {
 	}
 	a.tree.Refresh()
 	a.indexRead.Invalidate()
+	a.aiChatFilesRead.Invalidate()
 	if reselect {
 		a.selectInTree = to
 	}

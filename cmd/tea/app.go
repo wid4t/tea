@@ -284,6 +284,11 @@ type app struct {
 	index     []string
 	recent    []string // the files shown last, latest first
 	indexRead bg.Refresher[folderKey]
+	// aiChatFiles lists every local workspace root for @ file attachments.
+	aiChatFiles     []aiChatFileChoice
+	aiChatFilesKey  string
+	aiChatFilesRun  string
+	aiChatFilesRead bg.Refresher[string]
 	// wikiSug is the box of suggestions of a wiki link being typed.
 	wikiSug wikiSuggest
 	// opening is set while a file opens as a preview tab.
@@ -651,7 +656,9 @@ func (a *app) openFolder(dir string) bool {
 	a.clearExplorerSelection()
 	a.files.List.Selected = &a.fileRow
 	a.index, a.ignored = nil, nil
+	a.aiChatFiles, a.aiChatFilesKey = nil, ""
 	a.indexRead.Invalidate()
+	a.aiChatFilesRead.Invalidate()
 	a.ignoredRead.Invalidate()
 	a.resetRepositories()
 	a.git = gitState{}
@@ -866,6 +873,7 @@ func (a *app) diskChanged(changed, removed []string) {
 		}
 	}
 	a.indexRead.Invalidate()
+	a.aiChatFilesRead.Invalidate()
 	a.ignoredRead.Invalidate()
 	// A note made or removed may be one a wiki link names: the previews
 	// find their links again.
