@@ -116,12 +116,12 @@ func (a *app) fileSymbols(c *ui.Context, d *editor) {
 	// The box goes before the symbol is read: closing it empties it.
 	sym := k.syms[clicked]
 	a.closeCrumbs()
-	a.openSymbolAt(d, sym)
+	a.openSymbolAt(d, sym, true)
 }
 
 // openSymbolAt goes to a symbol of a document: in its text, as go to symbol
 // goes, and in the Reading view of a note, to the heading there.
-func (a *app) openSymbolAt(d *editor, sym symbols.Symbol) {
+func (a *app) openSymbolAt(d *editor, sym symbols.Symbol, focus bool) {
 	if d.preview != nil {
 		if d.preview.markdown != nil {
 			a.goToHeading(d, sym.Line)
@@ -131,5 +131,5 @@ func (a *app) openSymbolAt(d *editor, sym symbols.Symbol) {
 	}
 	// This editor, not the one with the keyboard: the box's column may
 	// be another.
-	a.goToSymbol(d, sym)
+	a.goToSymbolWithFocus(d, sym, focus)
 }

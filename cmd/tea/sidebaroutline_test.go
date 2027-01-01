@@ -105,6 +105,47 @@ func TestSidebarCollapsedSections(t *testing.T) {
 	}
 }
 
+func TestSidebarOutlineNavigationDoesNotFocusEditor(t *testing.T) {
+	hs := newHarness(t, true)
+	a, tt := hs.a, hs.tt
+	text := "package p\n" + strings.Repeat("// padding\n", 100) + "func OutlineTarget() {}\n"
+	if err := os.WriteFile(hs.path("outline.go"), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.openFile(hs.path("outline.go"), true)
+	hs.settle()
+	d := a.activeEditor()
+	if err := tt.Click("OutlineTarget"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if line := d.buf.Snapshot().LineAt(d.sel[1]); line != 101 {
+		t.Fatalf("symbol navigation reached line %d, want 101", line)
+	}
+	if d.vscroll.Y <= 0 {
+		t.Fatal("symbol navigation did not scroll editor")
+	}
+	if a.outline.List.Selected != &a.outlineRow || a.outlineRow != 0 {
+		t.Fatalf("clicked symbol selection = %d, want 0", a.outlineRow)
+	}
+	tt.Type("unexpected")
+	hs.settle()
+	if got := d.buf.String(); got != text {
+		t.Fatalf("typing after outline click changed editor: %q", got)
+	}
+	area, ok := tt.Find(locales.EditorLabel(d.name()))
+	if !ok {
+		t.Fatal("missing editor")
+	}
+	tt.ClickAt(area.X+d.gutterW+gutterGap+2, area.Y+editorPadY+a.font.lineH/2)
+	hs.settle()
+	tt.Type("edited")
+	hs.settle()
+	if got := d.buf.String(); got == text || !strings.Contains(got, "edited") {
+		t.Fatalf("typing after editor click did not edit buffer: %q", got)
+	}
+}
+
 func TestSidebarOutline(t *testing.T) {
 	hs := newHarness(t, true)
 	a, tt := hs.a, hs.tt

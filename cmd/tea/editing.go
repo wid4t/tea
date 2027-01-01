@@ -965,6 +965,10 @@ func (a *app) queueEdit(d *editor, cmd func(d *editor)) {
 // a block, scrolling it to the top of the editor, under the lines that
 // stick above it.
 func (a *app) jumpToScope(d *editor, line int) {
+	a.jumpToScopeWithFocus(d, line, true)
+}
+
+func (a *app) jumpToScopeWithFocus(d *editor, line int, focus bool) {
 	snap := d.buf.Snapshot()
 	line = min(max(line, 0), snap.LineCount()-1)
 	s, e := snap.LineRange(line)
@@ -972,7 +976,9 @@ func (a *app) jumpToScope(d *editor, line int) {
 	above := float32(len(scopes(snap, line)))
 	d.vscroll.Y = max(0, a.geometry(d, snap.LineCount()).top(line)-above*a.font.lineH)
 	d.selectRange(at, at, false)
-	d.vscroll.Focus()
+	if focus {
+		d.vscroll.Focus()
+	}
 }
 
 // reindent converts the indent of every line to a style, keeping how

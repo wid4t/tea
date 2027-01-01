@@ -72,6 +72,8 @@ func (a *app) sidebarOutline(c *ui.Context) {
 	}
 	if clicked >= 0 && clicked < len(syms) {
 		a.outlineRow = clicked
-		a.openSymbolAt(d, syms[clicked])
+		a.focus = paneNone
+		a.outline.List.Focus(c)
+		a.openSymbolAt(d, syms[clicked], false)
 	}
 }

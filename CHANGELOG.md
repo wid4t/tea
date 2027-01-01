@@ -5,6 +5,7 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Clicking a function in Outline navigates to it without moving keyboard focus to the editor; clicking the editor still moves focus there.
 - Editor tabs have 2px of space above their active highlight instead of touching the window edge.
 - The separate title bar is removed; minimize, maximize/restore, and close buttons sit after Split Right in a single top-right tab strip, including when no file is open.
 - Terminal, AI Chat, and debugger toggles stay at the far right of the status bar, after the language label.

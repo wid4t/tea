@@ -61,12 +61,16 @@ func (a *app) documentSymbols() ([]symbols.Symbol, []string) {
 // is on to the top of the view, with its name selected. The carets besides
 // the first go, as a jump of the app's takes them away.
 func (a *app) goToSymbol(d *editor, sym symbols.Symbol) {
+	a.goToSymbolWithFocus(d, sym, true)
+}
+
+func (a *app) goToSymbolWithFocus(d *editor, sym symbols.Symbol, focus bool) {
 	if d == nil {
 		return
 	}
 	a.queueEdit(d, func(d *editor) {
 		d.collapse()
-		a.jumpToScope(d, sym.Line)
+		a.jumpToScopeWithFocus(d, sym.Line, focus)
 		s, _ := d.buf.Snapshot().LineRange(sym.Line)
 		d.selectRange(s+sym.Col, s+sym.Col+utf8.RuneCountInString(sym.Name), false)
 	})
