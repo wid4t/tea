@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -29,7 +30,7 @@ func TestGoFuncFieldCallsFromStruct(t *testing.T) {
 		goFieldPosition(source, strings.Index(source, "Method()")):                def("Method"),
 		goFieldPosition(source, strings.Index(source, "Other()")):                 def("Other"),
 	}
-	rows := goFuncFieldCalls(context.Background(), stub, hs.a.root, serverURI(hs.path("caller.go")), source,
+	rows := goFuncFieldCalls(context.Background(), stub, []string{hs.a.root}, serverURI(hs.path("caller.go")), source,
 		goFieldPosition(source, strings.Index(source, "func A")+5), func(got string) (string, error) {
 			if got != path {
 				t.Fatalf("definition path = %q, want %q", got, path)
@@ -39,6 +40,53 @@ func TestGoFuncFieldCallsFromStruct(t *testing.T) {
 	if len(rows) != 1 || rows[0].label != "GetMemberTemplate" || rows[0].uri != serverURI(hs.path("caller.go")) ||
 		rows[0].span.Start != goFieldPosition(source, strings.Index(source, "GetMemberTemplate()")) || len(rows[0].children) != 0 {
 		t.Fatalf("Go func field calls = %+v", rows)
+	}
+}
+
+func TestGoFuncFieldCallsFilterDefinitionRoots(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "project")
+	extra := filepath.Join(base, "additional")
+	source := "package p\nfunc A(p T) { p.Field() }\n"
+	decl := "package p\ntype T struct { Field func() }\n"
+	callPos := goFieldPosition(source, strings.Index(source, "Field()"))
+	defPos := goFieldPosition(decl, strings.Index(decl, "Field"))
+	caller := serverURI(filepath.Join(root, "caller.go"))
+	for _, tc := range []struct {
+		name string
+		path string
+		uri  string
+		want bool
+	}{
+		{name: "primary root", path: filepath.Join(root, "data.go"), want: true},
+		{name: "additional root", path: filepath.Join(extra, "data.go"), want: true},
+		{name: "outside root", path: filepath.Join(base, "library", "data.go")},
+		{name: "sibling prefix", path: filepath.Join(base, "project-other", "data.go")},
+		{name: "builtin", uri: "builtin:///builtin.go"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			uri := tc.uri
+			if tc.path != "" {
+				uri = serverURI(tc.path)
+			}
+			stub := fieldDefinitionStub{callPos: {{URI: uri, Range: lsp.Range{Start: defPos}}}}
+			reads := 0
+			rows := goFuncFieldCalls(context.Background(), stub, []string{root, extra}, caller, source,
+				goFieldPosition(source, strings.Index(source, "func A")+5), func(path string) (string, error) {
+					reads++
+					if !tc.want || path != tc.path {
+						t.Fatalf("unexpected definition read: %q", path)
+					}
+					return decl, nil
+				})
+			if tc.want {
+				if reads != 1 || len(rows) != 1 || rows[0].label != "Field" || rows[0].uri != caller || rows[0].span.Start != callPos {
+					t.Fatalf("reads = %d, rows = %+v", reads, rows)
+				}
+			} else if reads != 0 || len(rows) != 0 {
+				t.Fatalf("external definition: reads = %d, rows = %+v", reads, rows)
+			}
+		})
 	}
 }
 

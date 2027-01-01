@@ -93,8 +93,8 @@ func (a *app) sidebar(c *ui.Context) {
 				room -= n*26 + (n-1)*3
 			}
 			size, spacing := p.titleLook(11, titleSpacing)
-			title = fitTitle(c, p.title(title), p.title(short), room, size, spacing)
-			ui.Text(c, title).FontSize(size).FontWeight(600).LetterSpacing(spacing).TextColor(p.muted).Grow(1).
+			title = fitTitle(c, p.title(title), p.title(short), room, size, spacing, a.font.family)
+			ui.Text(c, title).Font(a.font.family).FontSize(size).FontWeight(600).LetterSpacing(spacing).TextColor(p.muted).Grow(1).
 				Padding(0, 0, 0, 6).SingleLine()
 			if scm {
 				a.scmTitleActions(c)
@@ -213,6 +213,9 @@ func (a *app) sidebar(c *ui.Context) {
 				if a.explorerClosed {
 					outlineHeight = height
 				}
+				if a.outlineHidden {
+					outlineHeight = 0
+				}
 				treePane := ui.Column(c.Key("explorer-tree-pane")).MinHeight(0)
 				if a.explorerClosed {
 					treePane.Height(0).Shrink(0)
@@ -238,7 +241,9 @@ func (a *app) sidebar(c *ui.Context) {
 						reservedTree = 0
 					}
 					reservedOutline := min(float32(24), height)
-					if !a.outlineClosed {
+					if a.outlineHidden {
+						reservedOutline = 0
+					} else if !a.outlineClosed {
 						reservedOutline = minimum
 						if !a.explorerClosed {
 							reservedOutline = min(outlineHeight, max(minimum, height-reservedTree-minimum))
@@ -250,7 +255,9 @@ func (a *app) sidebar(c *ui.Context) {
 					if a.calls.closed {
 						callHeight = min(float32(24), height)
 					}
-					if a.explorerClosed {
+					if a.outlineHidden {
+						outlineHeight = 0
+					} else if a.explorerClosed {
 						outlineHeight = max(0, height-callHeight)
 					} else if !a.outlineClosed {
 						outlineHeight = min(outlineHeight, max(0, height-callHeight-minimum))
@@ -263,6 +270,9 @@ func (a *app) sidebar(c *ui.Context) {
 							}).Label("Resize Calls")
 						}
 					})
+				}
+				if a.outlineHidden {
+					return
 				}
 				pane := ui.Column(c.Key("explorer-outline-pane")).MinHeight(0)
 				if a.explorerClosed && (len(a.calls.rows) == 0 || a.calls.root != a.root) {
@@ -318,11 +328,11 @@ const (
 // would not fit in room, as the sidebar is narrow or the buttons beside it
 // are many: cut short, it would read as neither. It is of a size and a
 // letter spacing.
-func fitTitle(c *ui.Context, title, short string, room, size, spacing float32) string {
+func fitTitle(c *ui.Context, title, short string, room, size, spacing float32, family string) string {
 	if short == "" {
 		return title
 	}
-	w, _ := c.MeasureText(0, ui.Span{Text: title, Size: size, Weight: 600})
+	w, _ := c.MeasureText(0, ui.Span{Text: title, Font: family, Size: size, Weight: 600})
 	if w+spacing*float32(len(title)) <= room {
 		return title
 	}

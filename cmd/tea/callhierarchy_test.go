@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -30,7 +31,7 @@ func TestCallRowsShowFunctionAndEveryCallLine(t *testing.T) {
 			t.Fatalf("call site %d: %+v", i, rows[i+1])
 		}
 	}
-	if rows[1].label != "Line 8" || rows[2].label != "Line 16" {
+	if rows[1].label != "caller.go:8" || rows[2].label != "caller.go:16" {
 		t.Fatalf("call site labels: %q, %q", rows[1].label, rows[2].label)
 	}
 	if got := appendCallRows(nil, hs.a.root, item, callerURI, nil); len(got) != 1 || got[0].label != "Callee" {
@@ -53,11 +54,11 @@ func TestOutgoingCallsNavigateDirectlyToCallSite(t *testing.T) {
 	hs.settle()
 	item := lsp.CallHierarchyItem{Name: "calledFunction", Kind: 6, URI: serverURI(target), SelectionRange: lsp.Range{Start: lsp.Position{Line: 0}}}
 	sites := []lsp.Range{{Start: lsp.Position{Line: 1, Character: 4}}, {Start: lsp.Position{Line: 2, Character: 4}}}
-	rows := appendOutgoingCallRow(nil, a.root, item, serverURI(caller), sites)
+	rows := appendOutgoingCallRow(nil, []string{a.root}, item, serverURI(caller), sites)
 	if len(rows) != 1 || rows[0].label != item.Name || rows[0].uri != serverURI(caller) || rows[0].span != sites[0] || rows[0].site || len(rows[0].children) != 0 {
 		t.Fatalf("outgoing call row = %+v", rows)
 	}
-	if got := appendOutgoingCallRow(nil, a.root, item, serverURI(caller), nil); len(got) != 1 || got[0].uri != item.URI || got[0].span != item.SelectionRange || len(got[0].children) != 0 {
+	if got := appendOutgoingCallRow(nil, []string{a.root}, item, serverURI(caller), nil); len(got) != 1 || got[0].uri != item.URI || got[0].span != item.SelectionRange || len(got[0].children) != 0 {
 		t.Fatalf("method without call-site range = %+v", got)
 	}
 	a.calls.title, a.calls.root, a.calls.rows = "Outgoing Calls", a.root, rows
@@ -77,7 +78,7 @@ func TestOutgoingCallsNavigateDirectlyToCallSite(t *testing.T) {
 	if got := a.activeEditor().buf.String(); got != text {
 		t.Fatalf("typing after outgoing call selection changed editor: %q", got)
 	}
-	a.calls.rows = appendOutgoingCallRow(nil, a.root, item, serverURI(caller), nil)
+	a.calls.rows = appendOutgoingCallRow(nil, []string{a.root}, item, serverURI(caller), nil)
 	hs.settle()
 	if err := tt.Click("calledFunction"); err != nil {
 		t.Fatal(err)
@@ -88,6 +89,42 @@ func TestOutgoingCallsNavigateDirectlyToCallSite(t *testing.T) {
 	})
 }
 
+func TestOutgoingCallsFilterDefinitionRoots(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "project")
+	extra := filepath.Join(base, "additional")
+	caller := serverURI(filepath.Join(root, "caller.go"))
+	site := lsp.Range{Start: lsp.Position{Line: 2, Character: 3}}
+	for _, tc := range []struct {
+		name string
+		uri  string
+		want bool
+	}{
+		{"primary root", serverURI(filepath.Join(root, "pkg", "target.go")), true},
+		{"additional root", serverURI(filepath.Join(extra, "target.go")), true},
+		{"outside root", serverURI(filepath.Join(base, "library", "target.go")), false},
+		{"sibling prefix", serverURI(filepath.Join(base, "project-other", "target.go")), false},
+		{"builtin", "builtin:///builtin.go", false},
+		{"non-file URI", "https://example.com/target.go", false},
+		{"empty URI", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			item := lsp.CallHierarchyItem{Name: "Target", Kind: 6, URI: tc.uri}
+			rows := appendOutgoingCallRow([]callRow{{label: "existing"}}, []string{root, extra}, item, caller, []lsp.Range{site})
+			wantLen := 1
+			if tc.want {
+				wantLen++
+			}
+			if len(rows) != wantLen || rows[0].label != "existing" {
+				t.Fatalf("rows = %+v, want %d rows preserving existing row", rows, wantLen)
+			}
+			if tc.want && (rows[1].label != item.Name || rows[1].uri != caller || rows[1].span != site) {
+				t.Fatalf("outgoing row = %+v", rows[1])
+			}
+		})
+	}
+}
+
 func TestIncomingCallsHeaderCountsDistinctLines(t *testing.T) {
 	hs := newHarness(t, true)
 	a, tt := hs.a, hs.tt
@@ -95,10 +132,10 @@ func TestIncomingCallsHeaderCountsDistinctLines(t *testing.T) {
 	other := serverURI(hs.path("other.go"))
 	rows := []callRow{
 		{label: "Caller", uri: uri, children: []int{1, 2, 3, 4}},
-		{label: "Line 8", uri: uri, span: lsp.Range{Start: lsp.Position{Line: 7, Character: 2}}, site: true},
-		{label: "Line 8", uri: uri, span: lsp.Range{Start: lsp.Position{Line: 7, Character: 8}}, site: true},
-		{label: "Line 8", uri: other, span: lsp.Range{Start: lsp.Position{Line: 7}}, site: true},
-		{label: "Line 16", uri: uri, span: lsp.Range{Start: lsp.Position{Line: 15}}, site: true},
+		{label: "caller.go:8", uri: uri, span: lsp.Range{Start: lsp.Position{Line: 7, Character: 2}}, site: true},
+		{label: "caller.go:8", uri: uri, span: lsp.Range{Start: lsp.Position{Line: 7, Character: 8}}, site: true},
+		{label: "other.go:8", uri: other, span: lsp.Range{Start: lsp.Position{Line: 7}}, site: true},
+		{label: "caller.go:16", uri: uri, span: lsp.Range{Start: lsp.Position{Line: 15}}, site: true},
 	}
 	title := incomingCallTitle(rows)
 	if title != "INCOMING CALLS (3)" {
@@ -276,24 +313,24 @@ func TestCallHierarchyPaneNavigation(t *testing.T) {
 	a.calls.row = -1
 	a.calls.rows = []callRow{
 		{label: "Call target", uri: serverURI(path), span: lsp.Range{Start: lsp.Position{Line: 0}}, children: []int{1, 2}},
-		{label: "Line 2", uri: serverURI(path), span: lsp.Range{Start: lsp.Position{Line: 1, Character: 7}}, site: true},
-		{label: "Line 3", uri: serverURI(path), span: lsp.Range{Start: lsp.Position{Line: 2, Character: 2}}, site: true},
+		{label: "calls.txt:2", uri: serverURI(path), span: lsp.Range{Start: lsp.Position{Line: 1, Character: 7}}, site: true},
+		{label: "calls.txt:3", uri: serverURI(path), span: lsp.Range{Start: lsp.Position{Line: 2, Character: 2}}, site: true},
 	}
 	a.calls.list.Indent = treeStep
 	a.calls.list.Open.Add(0)
 	hs.settle()
-	if !tt.HasText("Line 2") || !tt.HasText("Line 3") {
+	if !tt.HasText("calls.txt:2") || !tt.HasText("calls.txt:3") {
 		t.Fatal("call sites missing below function")
 	}
 
 	a.calls.list.Open.Remove(0)
 	hs.settle()
-	if tt.HasText("Line 2") || tt.HasText("Line 3") {
+	if tt.HasText("calls.txt:2") || tt.HasText("calls.txt:3") {
 		t.Fatal("collapsed function still shows call lines")
 	}
 	a.calls.list.Open.Add(0)
 	hs.settle()
-	if !tt.HasText("Line 2") || !tt.HasText("Line 3") {
+	if !tt.HasText("calls.txt:2") || !tt.HasText("calls.txt:3") {
 		t.Fatal("expanded function missing call lines")
 	}
 	if err := tt.Click("Call target"); err != nil {
@@ -303,7 +340,7 @@ func TestCallHierarchyPaneNavigation(t *testing.T) {
 		name, line, _ := caretAt(a)
 		return name == "calls.txt" && line == 0
 	})
-	if err := tt.Click("Line 3"); err != nil {
+	if err := tt.Click("calls.txt:3"); err != nil {
 		t.Fatal(err)
 	}
 	hs.until("call site navigation", func() bool {

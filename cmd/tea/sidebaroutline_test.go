@@ -9,6 +9,53 @@ import (
 	"tea/locales"
 )
 
+func TestSidebarOutlineHeaderActions(t *testing.T) {
+	hs := newHarness(t, true)
+	a, tt := hs.a, hs.tt
+	if err := os.WriteFile(hs.path("outline.go"), []byte("package p\n\nfunc OutlineTarget() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.openFile(hs.path("outline.go"), true)
+	hs.settle()
+	if err := tt.Click("OutlineTarget"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if a.outlineRow != 0 || a.quick.syms.symbols == nil {
+		t.Fatal("outline selection or symbol cache not initialized")
+	}
+	if err := tt.Click("Outline"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if err := tt.Click("Refresh Outline"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if a.quick.syms.symbols != nil || a.outlineRow != -1 {
+		t.Fatalf("refresh left cached symbols or selection: %v, %d", a.quick.syms.symbols, a.outlineRow)
+	}
+	if a.outlineHidden || !a.outlineClosed {
+		t.Fatal("refresh hid or expanded the outline")
+	}
+	if _, ok := tt.Find("Outline"); !ok {
+		t.Fatal("refresh removed the outline header")
+	}
+	if err := tt.Click("Close Outline"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if !a.outlineHidden {
+		t.Fatal("close did not hide the outline")
+	}
+	if _, ok := tt.Find("Outline"); ok {
+		t.Fatal("closed outline still has a header")
+	}
+	if _, ok := tt.Find("Resize Outline"); ok {
+		t.Fatal("closed outline still has a resize handle")
+	}
+}
+
 func TestSidebarOutlineResize(t *testing.T) {
 	hs := newHarness(t, true)
 	a, tt := hs.a, hs.tt

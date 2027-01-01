@@ -185,6 +185,9 @@ func (a *app) tabStrip(c *ui.Context, col *column) {
 							iconElement(c, icon, 14, tint)
 						}
 						name := ui.Text(c, t.name()).FontSize(12.5).SingleLine().MaxWidth(220)
+						if t.ed != nil || t.view != nil || t.merge != nil {
+							name.Font(a.font.family)
+						}
 						if t.transient {
 							// A preview, which the next file chosen replaces.
 							name.Italic()

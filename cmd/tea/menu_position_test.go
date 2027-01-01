@@ -8,6 +8,54 @@ import (
 	"tea/locales"
 )
 
+func TestOutlineStatusBarToggle(t *testing.T) {
+	hs := newHarness(t, true)
+	a, tt := hs.a, hs.tt
+	hs.settle()
+	outline, ok := tt.Find("Toggle Outline")
+	if !ok || outline.W <= 0 || outline.H <= 0 {
+		t.Fatal("missing outline status bar toggle")
+	}
+	quick, ok := tt.Find(a.withKey(locales.QuickOpenLabel(), "go.quickOpen"))
+	if !ok || outline.X+outline.W > quick.X || outline.Y != quick.Y || outline.H != quick.H {
+		t.Fatalf("outline toggle %v should be immediately left of Quick Open %v", outline, quick)
+	}
+	texts := tt.Texts()
+	for i, text := range texts {
+		if text == a.withKey(locales.QuickOpenLabel(), "go.quickOpen") {
+			if i == 0 || texts[i-1] != "Toggle Outline" {
+				t.Fatal("outline toggle does not immediately precede Quick Open")
+			}
+			break
+		}
+	}
+	if a.outlineHidden {
+		t.Fatal("outline should initially be visible")
+	}
+	if err := tt.Click("Toggle Outline"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if !a.outlineHidden {
+		t.Fatal("toggle did not hide outline")
+	}
+	if _, ok := tt.Find("Outline"); ok {
+		t.Fatal("hidden outline still has a header")
+	}
+	a.window.SidebarClosed = true
+	hs.settle()
+	if err := tt.Click("Toggle Outline"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if a.outlineHidden || a.window.SidebarClosed {
+		t.Fatal("toggle did not show outline and open sidebar")
+	}
+	if _, ok := tt.Find("Outline"); !ok {
+		t.Fatal("toggle did not show outline header")
+	}
+}
+
 func TestQuickOpenStatusBarPosition(t *testing.T) {
 	hs := newHarness(t, true)
 	a, tt := hs.a, hs.tt

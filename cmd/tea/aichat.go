@@ -167,7 +167,7 @@ func (a *app) aiChatView(c *ui.Context) {
 		ui.Row(c).Height(28).Padding(0, 10, 0, 12).Gap(6).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(p.border).Children(func() {
 			ui.Icon(c, iconSparkles).FontSize(14).TextColor(p.accent)
-			ui.Text(c, p.title("AI Chat")).FontSize(12).FontWeight(700).LetterSpacing(0.4).
+			ui.Text(c, p.title("AI Chat")).Font(a.font.family).FontSize(12).FontWeight(700).LetterSpacing(0.4).
 				TextColor(p.text).SingleLine().Grow(1)
 			if a.iconButton(c.Key("ai-chat-new-session"), iconPlus, "New Session", false).Clicked() {
 				a.newAIChatSession()
@@ -272,7 +272,7 @@ func (a *app) aiChatView(c *ui.Context) {
 				var chatInput ui.Element
 				ui.Column(c).MinHeight(72).FillWidth().Children(func() {
 					in := a.textKeys(ui.TextAreaBase(c.Key("ai-chat-input"), &chat.input)).
-						FillWidth().Lines(3, 8).MinHeight(72).Padding(8).FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder()).
+						FillWidth().Lines(3, 8).MinHeight(72).Padding(8).Font(a.font.family).FontSize(13).TextColor(p.text).Placeholder(locales.AiChatPlaceholder()).Label(locales.AiChatPlaceholder()).
 						OnTextKey(func(k ui.TextKey) bool {
 							if k.Key == ui.KeyEnter && k.Mods == 0 {
 								chat.input = k.Text()
@@ -330,7 +330,7 @@ func (a *app) aiChatPermissionView(c *ui.Context, permission *aiChatPermission) 
 	}
 	ui.Column(c).FillWidth().Padding(8, 12).Gap(6).Border(1, p.border).Children(func() {
 		ui.Text(c, "Tool permission requested").FontSize(12).FontWeight(700).TextColor(p.text)
-		ui.Text(c, string(detail)).FontSize(12).TextColor(p.text)
+		ui.Text(c, string(detail)).Font(a.font.family).FontSize(12).TextColor(p.text)
 		for i, option := range permission.request.Options {
 			label := option.Name + " (" + string(option.Kind) + ")"
 			button := ui.ButtonBase(c.Key(fmt.Sprintf("option-%d", i))).Label(label).Padding(4, 8).Background(p.fill).Radius(6).Disabled(option.OptionId == "")
@@ -655,13 +655,13 @@ func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
 			chat := a.aiChatState
 			ui.Column(c).FillWidth().Gap(4).Background(p.editor).Border(1, p.border).Children(func() {
 				if chat.starting {
-					ui.Text(c, chat.editText).FontSize(13).TextColor(p.text).FillWidth()
+					ui.Text(c, chat.editText).Font(a.font.family).FontSize(13).TextColor(p.text).FillWidth()
 				} else {
 					a.textKeys(ui.TextAreaBase(c.Key(fmt.Sprintf("ai-chat-edit-%d", i)), &chat.editText)).
-						FillWidth().Lines(3, 8).MinHeight(72).Padding(8).FontSize(13).TextColor(p.text).Label("Edit message")
+						FillWidth().Lines(3, 8).MinHeight(72).Padding(8).Font(a.font.family).FontSize(13).TextColor(p.text).Label("Edit message")
 				}
 				for _, item := range m.attachments {
-					ui.Text(c, aiChatAttachmentLabel(item)).FontSize(11).TextColor(p.muted)
+					ui.Text(c, aiChatAttachmentLabel(item)).Font(a.font.family).FontSize(11).TextColor(p.muted)
 				}
 				ui.Row(c).Gap(6).Padding(0, 8, 8, 8).Children(func() {
 					save := ui.ButtonBase(c.Key(fmt.Sprintf("ai-chat-edit-save-%d", i))).Label("Send").Padding(4, 8).Background(p.fill).Radius(6).Disabled(chat.sending || chat.starting || chat.configuring)
@@ -693,7 +693,7 @@ func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
 		if m.role == "user" && m.promptStatus != "" && m.promptStatus != "completed" {
 			text += "\n[" + aiChatPromptStatusText(m.promptStatus) + "]"
 		}
-		ui.Text(c, text).FontSize(13).TextColor(col).Grow(1)
+		ui.Text(c, text).Font(a.font.family).FontSize(13).TextColor(col).Grow(1)
 		if i >= 0 && m.role == "user" && !a.aiChatState.archive && !a.aiChatState.editing && !a.aiChatState.sending && !a.aiChatState.starting && !a.aiChatState.configuring {
 			if a.iconButtonOf(c, "Edit message", false, func(col ui.Color) { ui.Icon(c, iconPencil).FontSize(11).TextColor(col) }).Clicked() {
 				a.aiChatState.editing = true

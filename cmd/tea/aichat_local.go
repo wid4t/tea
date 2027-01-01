@@ -313,7 +313,7 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 	slices.Sort(names)
 	ui.Column(c.Key("ai-chat-sessions")).FillWidth().Grow(1).MinWidth(0).Background(p.chrome).BorderWidth(0, 0, 0, 1).BorderColor(p.seam()).Children(func() {
 		ui.Row(c).Height(28).Padding(0, 6, 0, 12).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(p.border).Children(func() {
-			ui.Text(c, "Sessions").FontSize(12).FontWeight(700).TextColor(p.text).Grow(1)
+			ui.Text(c, "Sessions").Font(a.font.family).FontSize(12).FontWeight(700).TextColor(p.text).Grow(1)
 			if a.iconButton(c.Key("ai-chat-sessions-refresh"), iconRefresh, "Refresh local sessions", false).Clicked() {
 				chat.sessionsLoaded = false
 				a.invalidate()
@@ -322,9 +322,9 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 		ui.Scroll(c.Key("ai-chat-sessions-list")).TrackScroll(&chat.sessionsScroll).Grow(1).MinHeight(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(8, 12).Gap(8).Children(func() {
 				if chat.sessionsError != "" {
-					ui.Text(c, chat.sessionsError).FontSize(11).TextColor(p.danger)
+					ui.Text(c, chat.sessionsError).Font(a.font.family).FontSize(11).TextColor(p.danger)
 				} else if len(names) == 0 {
-					ui.Text(c, "No local sessions for this workspace.").FontSize(11).TextColor(p.muted)
+					ui.Text(c, "No local sessions for this workspace.").Font(a.font.family).FontSize(11).TextColor(p.muted)
 				}
 				for i, runtime := range a.aiChatRuntimeSessions() {
 					found := false
@@ -347,7 +347,7 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 					}
 					button.Children(func() {
 						ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
-							ui.Text(c, title).FontSize(12).TextColor(p.text).Grow(1).Shrink(1)
+							ui.Text(c, title).Font(a.font.family).FontSize(12).TextColor(p.text).Grow(1).Shrink(1)
 							if runtime.starting || runtime.sending || runtime.configuring || runtime.promptPreparing {
 								ui.Spinner(c.Key("runtime-session-spinner-"+strconv.Itoa(i))).Size(10, 10).TextColor(p.muted).Label("Session busy")
 							}
@@ -361,7 +361,7 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 					}
 				}
 				for _, name := range names {
-					ui.Text(c, name).FontSize(12).FontWeight(700).TextColor(p.text)
+					ui.Text(c, name).Font(a.font.family).FontSize(12).FontWeight(700).TextColor(p.text)
 					for _, session := range groups[name] {
 						title := session.Title
 						if title == "" {
@@ -381,7 +381,7 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 							button.Children(func() {
 								ui.Column(c).FillWidth().Gap(2).Children(func() {
 									ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
-										ui.Text(c, title).FontSize(12).TextColor(p.text).Grow(1).Shrink(1)
+										ui.Text(c, title).Font(a.font.family).FontSize(12).TextColor(p.text).Grow(1).Shrink(1)
 										if runtime != nil && (runtime.starting || runtime.sending || runtime.configuring || runtime.promptPreparing) {
 											ui.Spinner(c.Key("local-session-spinner-"+session.ID)).Size(10, 10).TextColor(p.muted).Label("Session busy")
 										}
@@ -389,8 +389,8 @@ func (a *app) aiChatSessionsView(c *ui.Context) {
 											ui.Text(c, "Permission").FontSize(10).TextColor(p.danger).Padding(0, 4).Radius(5).Background(p.danger.Alpha(0.12))
 										}
 									})
-									ui.Text(c, session.ID).FontSize(10).TextColor(p.muted)
-									ui.Text(c, session.Cwd).FontSize(10).TextColor(p.muted)
+									ui.Text(c, session.ID).Font(a.font.family).FontSize(10).TextColor(p.muted)
+									ui.Text(c, session.Cwd).Font(a.font.family).FontSize(10).TextColor(p.muted)
 								})
 							})
 							if button.Clicked() {

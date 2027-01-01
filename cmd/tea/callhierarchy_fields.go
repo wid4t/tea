@@ -198,7 +198,7 @@ func mergeGoFieldCalls(rows, fields []callRow) []callRow {
 	return rows
 }
 
-func goFuncFieldCalls(ctx context.Context, c goFieldNavigator, root, sourceURI, sourceText string, at lsp.Position, targetText func(string) (string, error)) []callRow {
+func goFuncFieldCalls(ctx context.Context, c goFieldNavigator, roots []string, sourceURI, sourceText string, at lsp.Position, targetText func(string) (string, error)) []callRow {
 	if c == nil || targetText == nil || ctx.Err() != nil {
 		return nil
 	}
@@ -219,7 +219,7 @@ func goFuncFieldCalls(ctx context.Context, c goFieldNavigator, root, sourceURI, 
 			if ctx.Err() != nil {
 				break
 			}
-			path := serverPath(root, loc.URI)
+			path := outgoingCallPath(roots, loc.URI)
 			if path == "" {
 				continue
 			}

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -26,24 +27,33 @@ func appendCallRows(rows []callRow, root string, item lsp.CallHierarchyItem, sit
 	}
 	parent := len(rows)
 	rows = append(rows, callRow{label: item.Name, uri: item.URI, span: item.SelectionRange})
-	if serverPath(root, siteURI) != "" {
+	if path := serverPath(root, siteURI); path != "" {
 		for _, site := range ranges {
 			rows[parent].children = append(rows[parent].children, len(rows))
-			rows = append(rows, callRow{label: fmt.Sprintf("Line %d", site.Start.Line+1), uri: siteURI, span: site, site: true})
+			rows = append(rows, callRow{label: fmt.Sprintf("%s:%d", filepath.Base(path), site.Start.Line+1), uri: siteURI, span: site, site: true})
 		}
 	}
 	return rows
 }
 
-func appendOutgoingCallRow(rows []callRow, root string, item lsp.CallHierarchyItem, callerURI string, ranges []lsp.Range) []callRow {
-	if item.Name == "" {
+// outgoingCallPath accepts only definitions inside a workspace root.
+func outgoingCallPath(roots []string, uri string) string {
+	if len(roots) == 0 || roots[0] == "" {
+		return ""
+	}
+	path := serverPath(roots[0], uri)
+	if !pathWithin(roots, path) {
+		return ""
+	}
+	return path
+}
+
+func appendOutgoingCallRow(rows []callRow, roots []string, item lsp.CallHierarchyItem, callerURI string, ranges []lsp.Range) []callRow {
+	if item.Name == "" || outgoingCallPath(roots, item.URI) == "" {
 		return rows
 	}
-	if len(ranges) > 0 && serverPath(root, callerURI) != "" {
+	if len(ranges) > 0 && serverPath(roots[0], callerURI) != "" {
 		return append(rows, callRow{label: item.Name, uri: callerURI, span: ranges[0]})
-	}
-	if serverPath(root, item.URI) == "" {
-		return rows
 	}
 	return append(rows, callRow{label: item.Name, uri: item.URI, span: item.SelectionRange})
 }
@@ -105,6 +115,7 @@ func (a *app) askCallHierarchyAt(d *editor, pos lsp.Position, outgoing, refresh 
 		return
 	}
 	uri, root := serverURI(d.path), a.root
+	roots := append([]string{root}, a.window.AdditionalRoots...)
 	lang, text := languageOf(d.document), d.buf.String()
 	openGoSources := make(map[string]string)
 	openGoVersions := make(map[*document]uint64)
@@ -150,7 +161,7 @@ func (a *app) askCallHierarchyAt(d *editor, pos lsp.Position, outgoing, refresh 
 				var calls []lsp.OutgoingCall
 				calls, err = c.OutgoingCalls(ctx, item)
 				for _, call := range calls {
-					rows = appendOutgoingCallRow(rows, root, call.To, item.URI, call.FromRanges)
+					rows = appendOutgoingCallRow(rows, roots, call.To, item.URI, call.FromRanges)
 				}
 			} else {
 				var calls []lsp.IncomingCall
@@ -162,7 +173,7 @@ func (a *app) askCallHierarchyAt(d *editor, pos lsp.Position, outgoing, refresh 
 		}
 		var fieldRows []callRow
 		if err == nil && outgoing && lang == "go" && c.Definition() {
-			fieldRows = goFuncFieldCalls(ctx, c, root, uri, text, pos, func(path string) (string, error) {
+			fieldRows = goFuncFieldCalls(ctx, c, roots, uri, text, pos, func(path string) (string, error) {
 				if source, ok := openGoSources[path]; ok {
 					return source, nil
 				}

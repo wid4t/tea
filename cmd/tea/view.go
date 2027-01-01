@@ -1040,7 +1040,7 @@ func (a *app) breadcrumbs(c *ui.Context, col *column, t *colTab) {
 				b.Transition(hoverFade)
 				b.Children(func() {
 					// A long name, as a commit's subject, ends in an ellipsis.
-					ui.Text(c, part.name).FontSize(12).SingleLine().TextColor(p.text).Shrink(1).MinWidth(24)
+					ui.Text(c, part.name).Font(a.font.family).FontSize(12).SingleLine().TextColor(p.text).Shrink(1).MinWidth(24)
 				})
 				if b.Clicked() {
 					a.openFileSymbols(col, t)
@@ -1049,10 +1049,13 @@ func (a *app) breadcrumbs(c *ui.Context, col *column, t *colTab) {
 					a.crumbsBox(c, b)
 				}
 			} else {
-				t := ui.Text(c, part.name).FontSize(12).SingleLine().TextColor(p.muted).Shrink(0)
+				label := ui.Text(c, part.name).FontSize(12).SingleLine().TextColor(p.muted).Shrink(0)
 				if last {
 					// A long name, as a commit's subject, ends in an ellipsis.
-					t.TextColor(p.text).Shrink(1).MinWidth(24)
+					label.TextColor(p.text).Shrink(1).MinWidth(24)
+					if d != nil || t.path() != "" {
+						label.Font(a.font.family)
+					}
 				}
 			}
 			if !last || len(scope) > 0 {
@@ -1542,6 +1545,18 @@ func (a *app) statusBar(c *ui.Context) {
 			item("chord", locales.ChordWaiting(strings.Join(chordCaps(a.chord), " ")), "", iconKeyboard, nil)
 		}
 
+		if a.root != "" {
+			outlineVisible := !a.outlineHidden && !a.window.SidebarClosed && a.window.SidebarView == ""
+			toggle("outline-toggle", "Toggle Outline", iconListTree, outlineVisible, func() {
+				if outlineVisible {
+					a.outlineHidden = true
+				} else {
+					a.outlineHidden = false
+					a.window.SidebarClosed, a.window.SidebarView = false, ""
+					a.settings.Changed()
+				}
+			})
+		}
 		item("quick-open", "", a.withKey(locales.QuickOpenLabel(), "go.quickOpen"), iconSearch, func() { a.openQuick("") })
 		if a.indexRead.Running() {
 			ui.Row(c.Key("status:indexing")).Height(statusBarH).Padding(0, 6).Gap(5).AlignItems(ui.Center).

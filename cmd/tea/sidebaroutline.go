@@ -9,20 +9,30 @@ import (
 // sidebarOutline lists symbols of the editor currently shown beside the Explorer.
 func (a *app) sidebarOutline(c *ui.Context) {
 	p := a.pal
-	head := ui.ButtonBase(c.Key("outline-header")).Height(24).Padding(0, 6, 0, 16).Gap(2).AlignItems(ui.Center).
-		BorderWidth(1, 0, 0, 0).BorderColor(p.border).Label("Outline")
-	if head.Clicked() {
-		a.outlineClosed = !a.outlineClosed
-	}
-	head.Children(func() {
-		icon := iconChevronDown
-		if a.outlineClosed {
-			icon = iconChevronRight
+	ui.Row(c).Height(24).Padding(0, 6, 0, 0).AlignItems(ui.Center).
+		BorderWidth(1, 0, 0, 0).BorderColor(p.border).Children(func() {
+		head := ui.ButtonBase(c.Key("outline-header")).Grow(1).Height(24).Padding(0, 0, 0, 16).Gap(2).
+			AlignItems(ui.Center).Label("Outline")
+		if head.Clicked() {
+			a.outlineClosed = !a.outlineClosed
 		}
-		ui.Icon(c, icon).FontSize(12).TextColor(p.muted)
-		size, spacing := p.titleLook(11, 0.4)
-		ui.Text(c, p.title("Outline")).FontSize(size).FontWeight(700).LetterSpacing(spacing).
-			TextColor(p.text).SingleLine().Grow(1)
+		head.Children(func() {
+			icon := iconChevronDown
+			if a.outlineClosed {
+				icon = iconChevronRight
+			}
+			ui.Icon(c, icon).FontSize(12).TextColor(p.muted)
+			size, spacing := p.titleLook(11, 0.4)
+			ui.Text(c, p.title("Outline")).FontSize(size).FontWeight(700).LetterSpacing(spacing).
+				TextColor(p.text).SingleLine().Grow(1)
+		})
+		if a.iconButton(c.Key("outline-refresh"), iconRefresh, "Refresh Outline", false).Clicked() {
+			a.quick.syms.symbols = nil
+			a.outlineRow = -1
+		}
+		if a.iconButton(c.Key("outline-close"), iconX, "Close Outline", false).Clicked() {
+			a.outlineHidden = true
+		}
 	})
 	if a.outlineClosed {
 		return

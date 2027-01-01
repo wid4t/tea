@@ -5,6 +5,12 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- The sidebar title beside its view icons uses the editor's configured font, with correct narrow-pane sizing.
+- Open file names in editor tabs and breadcrumbs use the editor's configured font.
+- AI Chat conversation text, composer, title, and session list use the editor's configured font.
+- Outgoing Calls shows only functions defined in the project’s workspace roots; builtins and external libraries are hidden.
+- Incoming call sites show their file name and line number, such as `caller.go:8`, instead of `Line 8`.
+- Outline has refresh and close actions; a highlighted status-bar toggle beside Search shows or hides the pane.
 - The editor context menu labels call hierarchy actions “Incoming Calls” and “Outgoing Calls” without “List”.
 - Outgoing calls include calls to Go struct fields declared as `func`, such as `data.GetMemberTemplate()`, when the language server omits them; selecting one jumps to its call site.
 - The incoming calls header shows `INCOMING CALLS (N)` and a refresh button that reruns the original function's query, even after navigating to another file.
