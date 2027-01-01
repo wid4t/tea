@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	sdk "github.com/coder/acp-go-sdk"
 	"github.com/egoist/mygo/ui"
@@ -69,6 +70,7 @@ type aiChat struct {
 	permissionEpoch      uint64
 	input                string
 	inputSubmit          bool
+	quoteFocus           bool
 	editing              bool
 	editIndex            int
 	editText             string
@@ -284,6 +286,12 @@ func (a *app) aiChatView(c *ui.Context) {
 						})
 					chatInput = in
 					a.aiChatFileInput(in)
+					if chat.quoteFocus {
+						chat.quoteFocus = false
+						in.Focus()
+						end := utf8.RuneCountInString(chat.input)
+						in.SetTextSelection(end, end)
+					}
 				})
 				a.aiChatAttachmentsView(c)
 				a.aiChatFilePickerView(c, chatInput)
@@ -634,6 +642,26 @@ func (a *app) finishAIChatConfigFor(chat *aiChat, client *acp.Client, sid string
 	return true
 }
 
+func aiChatQuoteSelection(text string) string {
+	return "\"" + text + "\""
+}
+
+func aiChatAppendQuote(draft, selection string) string {
+	if selection == "" {
+		return draft
+	}
+	if draft == "" {
+		return aiChatQuoteSelection(selection)
+	}
+	separator := "\n\n"
+	if strings.HasSuffix(draft, "\n\n") {
+		separator = ""
+	} else if strings.HasSuffix(draft, "\n") {
+		separator = "\n"
+	}
+	return draft + separator + aiChatQuoteSelection(selection)
+}
+
 func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
 	p := a.pal
 	ui.Row(c.Key(fmt.Sprintf("ai-chat-msg-%d", i))).FillWidth().Padding(4, 12).Gap(6).AlignItems(ui.Start).Children(func() {
@@ -693,7 +721,25 @@ func (a *app) aiChatMessageView(c *ui.Context, i int, m aiChatMessage) {
 		if m.role == "user" && m.promptStatus != "" && m.promptStatus != "completed" {
 			text += "\n[" + aiChatPromptStatusText(m.promptStatus) + "]"
 		}
-		ui.Text(c, text).Font(a.font.family).FontSize(13).TextColor(col).Grow(1)
+		body := ui.Text(c, text).Font(a.font.family).FontSize(13).TextColor(col).Grow(1)
+		if m.role == "assistant" {
+			body.Selectable().ContextMenu(func(menu *ui.Menu) {
+				start, end := body.TextSelection()
+				runes := []rune(text)
+				selection := string(runes[min(start, len(runes)):min(end, len(runes))])
+				chat := a.aiChatState
+				if menu.Item("Add to Chat").Disabled(chat.archive).Chosen() {
+					if selection == "" {
+						a.tell(note{message: "Select response text before adding it to chat"})
+					} else {
+						chat.input = aiChatAppendQuote(chat.input, selection)
+						chat.quoteFocus = true
+					}
+				}
+				menu.Separator()
+				menu.EditItems()
+			})
+		}
 		if i >= 0 && m.role == "user" && !a.aiChatState.archive && !a.aiChatState.editing && !a.aiChatState.sending && !a.aiChatState.starting && !a.aiChatState.configuring {
 			if a.iconButtonOf(c, "Edit message", false, func(col ui.Color) { ui.Icon(c, iconPencil).FontSize(11).TextColor(col) }).Clicked() {
 				a.aiChatState.editing = true
