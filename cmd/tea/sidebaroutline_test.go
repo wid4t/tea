@@ -193,6 +193,56 @@ func TestSidebarOutlineNavigationDoesNotFocusEditor(t *testing.T) {
 	}
 }
 
+func TestOutlineAddFunctionToChat(t *testing.T) {
+	hs := newHarness(t, true)
+	a, tt := hs.a, hs.tt
+	text := "package p\n// 日本語\ntype Service struct{}\nfunc (s *Service) Do() {\n\tprintln(\"hi\")\n}\nfunc Other() {}\n"
+	if err := os.WriteFile(hs.path("outline.go"), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.openFile(hs.path("outline.go"), true)
+	hs.settle()
+	if err := tt.RightClick("Service"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("Add to Chat"); err == nil {
+		t.Fatal("non-function outline item enabled Add to Chat")
+	}
+	if err := tt.RightClick("Do"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("Add to Chat"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if !a.window.AIPanelOpen || len(a.aiChatState.attachments) != 1 {
+		t.Fatalf("function was not attached: %+v", a.aiChatState.attachments)
+	}
+	if got := aiChatAttachmentLabel(a.aiChatState.attachments[0]); got != "@outline.go (4:6)" {
+		t.Fatalf("attachment label = %q", got)
+	}
+	d := a.activeEditor()
+	selected := string([]rune(d.buf.String())[d.sel[0]:d.sel[1]])
+	if selected != "func (s *Service) Do() {\n\tprintln(\"hi\")\n}" {
+		t.Fatalf("selected %q", selected)
+	}
+}
+
+func TestOutlineAddFunctionUnsupportedLanguage(t *testing.T) {
+	hs := newHarness(t, true)
+	if err := os.WriteFile(hs.path("module.py"), []byte("def task():\n    pass\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	hs.a.openFile(hs.path("module.py"), true)
+	hs.settle()
+	if err := hs.tt.RightClick("task"); err != nil {
+		t.Fatal(err)
+	}
+	if err := hs.tt.ChooseMenuItem("Add to Chat"); err == nil {
+		t.Fatal("unsupported language enabled Add to Chat")
+	}
+}
+
 func TestSidebarOutline(t *testing.T) {
 	hs := newHarness(t, true)
 	a, tt := hs.a, hs.tt

@@ -5,6 +5,7 @@ needs a `## <version>` section here, or its build fails.
 
 ## Unreleased
 
+- Explorer files have Add to Chat; Outline can select and attach complete Go functions and methods.
 - Typing `@` in AI Chat opens left-aligned file suggestions above the composer, navigable with Up and Down.
 - **Add to Chat** copies only selected AI response text into the composer, enclosed in quotation marks.
 - Explorer section headers, including Incoming Calls, Outgoing Calls, and Outline, use the editor's configured font.

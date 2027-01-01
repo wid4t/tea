@@ -574,6 +574,9 @@ func (a *app) fileTree(c *ui.Context) {
 			if a.conn == nil && m.Item(revealLabel()).Chosen() {
 				action = func() { a.host.reveal(path) }
 			}
+			if !isDir && m.Item("Add to Chat").Disabled(multi).Chosen() {
+				action = func() { a.sendSelectionToAIChat(path, 0, 0) }
+			}
 			if !isDir && m.Item(locales.OpenInTerminal()).Chosen() {
 				action = func() { a.openTerminal(dir) }
 			}

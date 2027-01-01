@@ -494,6 +494,30 @@ func TestExplorerMenuBelowTheFiles(t *testing.T) {
 	}
 }
 
+func TestExplorerAddFileToChat(t *testing.T) {
+	hs := newHarness(t, true)
+	a, tt := hs.a, hs.tt
+	if err := tt.RightClick("internal"); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(tt.Menu(), "Add to Chat") {
+		t.Fatal("folder context menu offers Add to Chat")
+	}
+	if err := tt.RightClick("main.go"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("Add to Chat"); err != nil {
+		t.Fatal(err)
+	}
+	hs.settle()
+	if !a.window.AIPanelOpen || len(a.aiChatState.attachments) != 1 {
+		t.Fatalf("file was not attached: %+v", a.aiChatState.attachments)
+	}
+	if got := aiChatAttachmentLabel(a.aiChatState.attachments[0]); got != "@main.go" {
+		t.Fatalf("attachment label = %q", got)
+	}
+}
+
 func TestExplorerMarksLinks(t *testing.T) {
 	hs := newHarness(t, true)
 	hs.root = filepath.Join(t.TempDir(), "linked")
