@@ -260,6 +260,13 @@ func (s *lspServer) start(a *app, prev *lspServer) {
 			}
 			s.failedAt = time.Now()
 			if s.ctx.Err() == nil && s.current() {
+				// TypeScript 7 includes its own language server. Retry it
+				// automatically instead of reporting the wrapper's failure.
+				if _, ok := s.contrib.ProgramArgs["tsc"]; s.failure == lspFailNoTypeScript && s.nativeTSC && ok {
+					a.post(func() { a.restartNativeTypeScript(s) })
+					close(s.ready)
+					return
+				}
 				// A missing program whose install command the plugin gives is
 				// auto-installed once, and the server restarted; if that fails,
 				// or it was tried, the failure is told of as it would be.
@@ -375,6 +382,25 @@ func (s *lspServer) start(a *app, prev *lspServer) {
 				action: func() { a.restartServer(s.key) }})
 		})
 	}()
+}
+
+// restartNativeTypeScript replaces a failed TypeScript wrapper with tsc's
+// built-in language server, provided the failed server is still current.
+func (a *app) restartNativeTypeScript(old *lspServer) {
+	p, sc := serverByID(old.contrib.ID)
+	if p == nil {
+		return
+	}
+	lspServers.Lock()
+	if lspServers.m[old.key] != old {
+		lspServers.Unlock()
+		return
+	}
+	s := newServer(p, *sc, old.root, old.starts)
+	s.nativeTSC = true
+	lspServers.m[old.key] = s
+	lspServers.Unlock()
+	go s.start(a, old)
 }
 
 // autoInstall installs the server's program as its plugin's install

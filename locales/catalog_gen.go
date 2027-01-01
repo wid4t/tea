@@ -19398,11 +19398,11 @@ func (msgs Messages) LspNoTypeScript() string {
 	return Catalog.Format(msgs.locale, "lspNoTypeScript", nil)
 }
 
-// LspNoTypeScriptNative says "there's no TypeScript in this folder, and tsc is TypeScript 7, which has its own server; Restart to use it"
+// LspNoTypeScriptNative says "there's no TypeScript in this folder, and tsc is TypeScript 7, which has its own server"
 // in the language the app shows.
 func LspNoTypeScriptNative() string { return In(i18n.Locale()).LspNoTypeScriptNative() }
 
-// LspNoTypeScriptNative says "there's no TypeScript in this folder, and tsc is TypeScript 7, which has its own server; Restart to use it"
+// LspNoTypeScriptNative says "there's no TypeScript in this folder, and tsc is TypeScript 7, which has its own server"
 // in the language of msgs.
 func (msgs Messages) LspNoTypeScriptNative() string {
 	return Catalog.Format(msgs.locale, "lspNoTypeScriptNative", nil)

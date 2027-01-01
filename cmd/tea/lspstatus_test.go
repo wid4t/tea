@@ -211,9 +211,8 @@ func TestLanguageServerQuitsCleanly(t *testing.T) {
 	}
 }
 
-// typescript-language-server that finds no TypeScript in the folder says
-// so, and how to add it; with TypeScript 7's tsc, how to run its server.
-func TestLanguageServerNativeTypeScriptRestart(t *testing.T) {
+// TypeScript 7's tsc replaces a wrapper that found no workspace TypeScript.
+func TestLanguageServerNativeTypeScriptFallback(t *testing.T) {
 	hs := newHarness(t, false)
 	manifest, _ := json.Marshal(map[string]any{"name": "fake", "contributes": map[string]any{
 		"languages": []any{map[string]any{"id": "fake", "extensions": []string{".fake"}}},
@@ -234,10 +233,10 @@ func TestLanguageServerNativeTypeScriptRestart(t *testing.T) {
 	lspServers.Lock()
 	lspServers.m[old.key] = old
 	lspServers.Unlock()
-	hs.a.restartServer(old.key)
+	hs.a.restartNativeTypeScript(old)
 	next := serverOf(old.key)
 	if next == old || !next.nativeTSC {
-		t.Fatal("restart did not select TypeScript 7 native server")
+		t.Fatal("fallback did not select TypeScript 7 native server")
 	}
 	next.cancel()
 	<-next.ready
@@ -256,7 +255,7 @@ func TestLanguageServerNoTypeScript(t *testing.T) {
 	for _, c := range []struct {
 		version string
 		want    string
-	}{{"", locales.LspNoTypeScript()}, {"Version 7.0.2", locales.LspNoTypeScriptNative()}, {"Version 5.9.3", locales.LspNoTypeScript()}} {
+	}{{"", locales.LspNoTypeScript()}, {"Version 5.9.3", locales.LspNoTypeScript()}} {
 		tscVersion = func(context.Context, string, []string, []string) string { return c.version }
 		hs := newHarness(t, false)
 		withPlugins(hs, map[string]map[string]string{"fake": {"plugin.json": string(manifest)}})
