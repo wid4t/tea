@@ -318,7 +318,8 @@ func (a *app) diffPaneUI(c *ui.Context, v *diffView) {
 				}
 			}
 		}
-		var buttons, hunkButtons, cardRect, commentButton ui.Rect
+		var buttons, cardRect, commentButton ui.Rect
+		var hunkButtons []ui.Rect
 		buttonRow := -1
 		buttonSpace := func(row int) float32 {
 			if row == buttonRow {
@@ -379,17 +380,18 @@ func (a *app) diffPaneUI(c *ui.Context, v *diffView) {
 				y += (lineH - lineCommentSize) / 2
 				commentButton = a.lineCommentButton(c, v, hovered, v.scroll.X+x, y)
 			}
-			// The buttons of the run of changes under the pointer, or chosen.
-			for _, i := range []int{hovered, v.cursor} {
-				h := v.hunkHead(i)
-				if h < first || h > last || hunkButtons.W > 0 {
+			// Each change has its own actions, even when context joins nearby changes.
+			for _, h := range v.starts {
+				if h < first || h > last {
 					continue
 				}
-				// Not under the header that sticks at the top.
-				if y := editorPadY + float32(v.tops[h])*lineH; sticky >= 0 && y < stickyY+lineH {
+				y := editorPadY + float32(v.tops[h])*lineH
+				if sticky >= 0 && y < stickyY+lineH {
 					continue
 				}
-				hunkButtons = a.hunkButtons(c, v, h, v.scroll.X+view.W, contentW, editorPadY+float32(v.tops[h])*lineH)
+				if r := a.hunkButtons(c, v, h, v.scroll.X+view.W, contentW, y); r.W > 0 {
+					hunkButtons = append(hunkButtons, r)
+				}
 			}
 			// The arrow of every change in view that can be applied: the
 			// lines of one of its sides put in place of its lines of the
@@ -414,7 +416,8 @@ func (a *app) diffPaneUI(c *ui.Context, v *diffView) {
 				}
 			}
 		})
-		v.controls = append(v.controls[:0], buttons, hunkButtons, cardRect, commentButton)
+		v.controls = append(v.controls[:0], buttons, cardRect, commentButton)
+		v.controls = append(v.controls, hunkButtons...)
 		v.controls = append(append(v.controls, arrowRects...), viewedRects...)
 		// Dragging from a row chooses the rows to the one under the pointer.
 		if box.Pressed() {
@@ -443,7 +446,7 @@ func (a *app) diffPaneUI(c *ui.Context, v *diffView) {
 			return slices.ContainsFunc(arrowRects, in) || slices.ContainsFunc(viewedRects, in)
 		}
 		if clicked, double := box.Clicked(), box.DoubleClicked(); clicked || double {
-			if x, y, ok := box.PointerPosition(); ok && len(rows) > 0 && !buttons.Contains(x, y) && !hunkButtons.Contains(x, y) && !cardRect.Contains(x, y) &&
+			if x, y, ok := box.PointerPosition(); ok && len(rows) > 0 && !buttons.Contains(x, y) && !slices.ContainsFunc(hunkButtons, func(r ui.Rect) bool { return r.Contains(x, y) }) && !cardRect.Contains(x, y) &&
 				!commentButton.Contains(x, y) && !arrowed(x, y) {
 				i := a.rowUnder(v, x, y, l)
 				stuck := onSticky(y)

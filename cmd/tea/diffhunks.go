@@ -83,7 +83,7 @@ func hunkActions(f *diffFile) []hunkAction {
 	}
 	switch {
 	case f.base == diffIndex && f.group == groupChanges:
-		return []hunkAction{hunkDiscard, hunkStage, hunkAppend}
+		return []hunkAction{hunkStage, hunkDiscard, hunkAppend}
 	case f.base == diffStaged:
 		return []hunkAction{hunkUnstage}
 	}
@@ -175,19 +175,19 @@ func (a *app) hunkButtons(c *ui.Context, v *diffView, i int, right, contentW, y 
 		case hunkUnstage:
 			bs = append(bs, button{iconMinus, locales.HunkUnstage(), locales.HunkUnstageLabel(), locales.HunkUnstageTip(), act})
 		case hunkDiscard:
-			bs = append(bs, button{iconUndo, locales.HunkDiscard(), locales.HunkDiscardLabel(), locales.HunkDiscardTip(), act})
+			bs = append(bs, button{iconUndo, locales.MergeRestoreOk(), locales.HunkDiscardLabel(), locales.HunkDiscardTip(), act})
 		case hunkAppend:
 			bs = append(bs, button{iconArrowRight, locales.HunkAppend(), locales.HunkAppend(), locales.HunkAppendTip(), act})
 		}
 	}
 	h := a.font.lineH - 2
-	row := ui.Row(c.Key("hunk-buttons")).Absolute().Right(contentW - right + 18).Top(y + 1).Gap(4)
+	row := ui.Row(c.Key(fmt.Sprintf("hunk-buttons:%d", i))).Absolute().Right(contentW - right + 18).Top(y + 1).Gap(4)
 	// Its left is not known until it is laid out: a box as wide as the
 	// buttons can be keeps clicks from the row under them.
 	w := float32(len(bs)) * 84
 	row.Children(func() {
 		for _, b := range bs {
-			btn := ui.ButtonBase(c.Key("hunk:"+b.label)).Height(h).Padding(0, 7).Gap(4).Radius(4).AlignItems(ui.Center).
+			btn := ui.ButtonBase(c.Key(fmt.Sprintf("hunk:%d:%d", i, b.act))).Height(h).Padding(0, 7).Gap(4).Radius(4).AlignItems(ui.Center).
 				Background(p.editor).Border(1, p.border).Label(b.name).Tooltip(b.tip)
 			col := p.muted
 			if btn.Hovered() {
@@ -222,11 +222,16 @@ func (a *app) applyHunks(v *diffView, f *diffFile, hs []linediff.Hunk, act hunkA
 		return
 	}
 	path := f.path
+	if f.running || f.gitStale {
+		a.fail("%s", locales.DiffCatchingUpFiles())
+		return
+	}
 	// The changes are of the editor's text as the diff last compared it.
 	if doc := a.diffDoc(f); doc != nil && doc.buf.Version() != f.docVersion && act != hunkUnstage {
 		a.fail("%s", locales.DiffCatchingUp())
 		return
 	}
+	oldText, newText := f.old.text, f.new.text
 	switch act {
 	case hunkStage:
 		work, crlf, ok := a.workText(f)
@@ -242,7 +247,10 @@ func (a *app) applyHunks(v *diffView, f *diffFile, hs []linediff.Hunk, act hunkA
 				return err
 			}
 			index, lines := strings.Split(text, "\n"), strings.Split(work, "\n")
-			picked := overlapping(splitHunks(index, lines), hs)
+			if text != oldText || work != newText {
+				return fmt.Errorf("%s", locales.DiffChangedSinceDrawn(filepath.Base(path)))
+			}
+			picked := overlapping(splitHunks(splitLines(text, true), splitLines(work, true)), hs)
 			if len(picked) == 0 {
 				return nil
 			}
@@ -260,7 +268,10 @@ func (a *app) applyHunks(v *diffView, f *diffFile, hs []linediff.Hunk, act hunkA
 			}
 			_, crlf, _ := readWork(path)
 			from, index := strings.Split(head, "\n"), strings.Split(text, "\n")
-			picked := overlapping(splitHunks(from, index), hs)
+			if head != oldText || text != newText {
+				return fmt.Errorf("%s", locales.DiffChangedSinceDrawn(filepath.Base(path)))
+			}
+			picked := overlapping(splitHunks(splitLines(head, true), splitLines(text, true)), hs)
 			if len(picked) == 0 {
 				return nil
 			}

@@ -1476,6 +1476,93 @@ func TestDiffStickyHeader(t *testing.T) {
 	}
 }
 
+func TestDiffNearbyHunkActions(t *testing.T) {
+	hs := newHarness(t, true)
+	git := hs.gitRepo()
+	a := hs.a
+	orig := "one\ntwo\nthree\nfour\nfive\nsix\nseven\n"
+	changed := "one\nTWO\nTHREE\nfour\nFIVE\nSIX\nseven\n"
+	os.WriteFile(hs.path("near.txt"), []byte(orig), 0o644)
+	git("add", ".")
+	git("commit", "-qm", "near")
+	os.WriteFile(hs.path("near.txt"), []byte(changed), 0o644)
+	hs.settleGit()
+	a.showChanges(diffTarget{path: hs.path("near.txt"), base: diffIndex}, true)
+	hs.settleGit()
+	hs.settle()
+	v := a.activeTab().diff
+	var starts []int
+	for _, i := range v.starts {
+		if v.files[v.rows[i].file].base == diffIndex {
+			starts = append(starts, i)
+		}
+	}
+	if len(starts) != 2 {
+		t.Fatalf("nearby changes: %v, %s", starts, kinds(v))
+	}
+	for _, i := range starts {
+		_, hunks := v.hunksAt(i)
+		if len(hunks) != 1 {
+			t.Fatalf("row %d selects %v", i, hunks)
+		}
+	}
+	f, hunks := v.hunksAt(starts[1])
+	a.applyHunks(v, f, hunks, hunkStage)
+	hs.settleGit()
+	if staged := git("diff", "--cached"); !strings.Contains(staged, "+FIVE") || strings.Contains(staged, "+TWO") {
+		t.Fatalf("staged nearby changes: %q", staged)
+	}
+	hs.settle()
+	for _, i := range v.starts {
+		if v.files[v.rows[i].file].base == diffStaged {
+			f, hunks = v.hunksAt(i)
+			a.applyHunks(v, f, hunks, hunkUnstage)
+			break
+		}
+	}
+	hs.settleGit()
+	if staged := git("diff", "--cached"); staged != "" {
+		t.Fatalf("still staged: %q", staged)
+	}
+}
+
+func TestDiffHunkStageRejectsChangedWorkTree(t *testing.T) {
+	hs := newHarness(t, true)
+	git := hs.gitRepo()
+	a := hs.a
+	path := hs.path("stale.txt")
+	os.WriteFile(path, []byte("one\ntwo\n"), 0o644)
+	git("add", ".")
+	git("commit", "-qm", "initial")
+	os.WriteFile(path, []byte("one\nTWO\n"), 0o644)
+	hs.settleGit()
+	a.showChanges(diffTarget{path: path, base: diffIndex}, true)
+	hs.settleGit()
+	hs.settle()
+	v := a.activeTab().diff
+	var f *diffFile
+	var row int
+	for _, i := range v.starts {
+		if v.files[v.rows[i].file].base == diffIndex {
+			f, row = v.files[v.rows[i].file], i
+			break
+		}
+	}
+	if f == nil {
+		t.Fatal("missing work tree diff")
+	}
+	_, hunks := v.hunksAt(row)
+	if len(hunks) == 0 {
+		t.Fatal("missing hunk")
+	}
+	os.WriteFile(path, []byte("one\nnewer\n"), 0o644)
+	a.applyHunks(v, f, hunks, hunkStage)
+	hs.settleGit()
+	if staged := git("diff", "--cached"); staged != "" {
+		t.Fatalf("staged stale change: %q", staged)
+	}
+}
+
 func TestDiffHunkActions(t *testing.T) {
 	hs := newHarness(t, true)
 	git := hs.gitRepo()
